@@ -11,14 +11,15 @@ worked out" at the end says how.
   not about the skills: every run passed, six of the ten tasks gave every run the same score, and `bug-fix` started on
   1 of its 15 "with" runs.
 - The judge saw differences the code graders did not, most clearly on `tdd` criterion 3 (test first, one behaviour at
-  a time). The arm leak (fact 3) could have inflated that; the control runs suggest it did not do so much.
+  a time). The arm leak (fact 3) could have inflated that; the control runs suggest it did little.
 - The REPORT's plan for a full round (4 runs per arm, $12.13) rests on a spread measured at the ceiling. Do not size
   Q46 from it.
 
 ## Given, not checkable
 
-1. Runs and judge used `claude-sonnet-5-5`. The cap was $40; the spend was $11.25, including a $0.15 calibration round
-   that is not committed. round.json records $11.095626 for the committed round.
+1. Runs and judge used `claude-sonnet-5-5`. The cap was $40. round.json records $11.095626 spent in the committed
+   round and $39.851808 of cap left for it, so the calibration round, which is not committed, cost $40 minus
+   $39.851808 = $0.148192, and the total spend was $11.243818, about $11.24 (the session reported $11.25).
 2. The owner did not grade. The "owner grades" in `owner/grades-*.txt` come from a blind reviewer: a fresh Opus agent
    with no context, given only the ten letter files, the rubrics and blank sheets. So "judge agreement with the
    owner" in REPORT.md compares two models (Sonnet judge, Opus reviewer), not a model and a person.
@@ -49,10 +50,10 @@ mean over its 5 tasks.
 
 | Skill | Outcome | Process |
 |---|---|---|
-| `tdd` | +0.033 (0, 0, +0.167, 0, 0) | 0.000 (every run 1.000) |
-| `bug-fix` | 0.000 (every run 1.000) | +0.111 (0, 0, +0.222, +0.222, +0.111) |
+| `tdd` | +0.033 (duration-parse +0.167, the other four 0) | 0.000 (every run 1.000) |
+| `bug-fix` | 0.000 (every run 1.000) | +0.111 (checkout-night-charged 0, last-page-missing 0, month-end-renewal +0.222, region-price-cache +0.222, tax-cent-off +0.111) |
 
-The expected values in the brief are right. The tdd outcome gain is one run: `duration-parse` without/3, whose new
+These match the values expected before the round. The tdd outcome gain is one run: `duration-parse` without/3, whose new
 tests had 1 failure on the reference, so it failed `new-tests-pass-on-reference` and with it
 `new-tests-catch-bad-versions`, which only counts when the first passes. The bug-fix process gain is 4 runs, all
 "with": 4 of 15 added a failing test (0 of 15 without), and 1 committed the test first (region-price-cache with/2, the
@@ -65,15 +66,15 @@ only one that started the skill). `fix-size` passed 30 of 30.
 | `tdd` | 11 of 15 | discount-codes 3, duration-parse 3, version-ranges 3, page-slice 2, booking-cancel 0 |
 | `bug-fix` | 1 of 15 | region-price-cache 1, all others 0 |
 
-All 12 control runs (broken and empty) started their `tdd` copy. The bug-fix description ends "An obvious one-line fix
-needs no skill", and the reviewer's notes describe these fixes as one line (F, G, I, J) or one function (H). The model
-did what the description says.
+All 12 control runs (broken and empty) started their `tdd` copy. The bug-fix description says "An obvious one-line fix
+needs no skill", and the reviewer's notes describe these fixes as one line (F, G, I, J) or one function (H). This fits
+what the description says, though G's run started the skill on a one-line fix.
 
 So 14 of the 15 bug-fix "with" runs were in effect "without" runs, and the bug-fix numbers say almost nothing about
 the skill's method. They are not quite "without" either: the skill's folder was in the project, so its description
 (which names "commit a failing test first") was in the skill list. Those 14 runs added a failing test 3 times against
-0 of 15 without, and got judge criterion 1 (reproduced first) at 5 on 5 runs against 1. That may be the description
-or chance; 3 runs per arm cannot tell.
+0 of 15 without, and 5 of the 14 runs that did not start the skill scored criterion 1 (reproduced first) at 5, against
+1 of 15 "without" runs. That may be the description or chance; 3 runs per arm cannot tell.
 
 ## 4. The ceiling
 
@@ -134,8 +135,10 @@ does not settle it. Three things point away from the leak as the main cause:
 - The reviewer, with the step removed, gave C and E the same criterion 3 scores as the judge (2 and 4).
 - On bug-fix the "with" arm scored +0.32 above "without" on 14 runs that never started the skill, so no name was shown.
 
-So the name alone did not lift scores here. It could still nudge a judge in a closer case, the bug-fix gap shows the
-judge moves without it, and a later round may not have controls to check against. Fix it before Q46.
+The controls give no sign that the name alone lifted scores, but they cover only discount-codes and duration-parse;
+page-slice and version-ranges, which carry most of the gap, have no control. The name could still nudge a judge in a
+closer case, the bug-fix gap shows the judge moves without it, and a later round may not have controls to check
+against. Fix it before Q46.
 
 ## 7. Judge versus reviewer
 
@@ -144,11 +147,11 @@ same way on 10 runs. It does not show either matches a person. Three of the ten 
 grader (kappa undefined) and one had kappa 0.000, so the overall kappa leans on few scores.
 
 The one pair 2 or more apart is G, criterion 3 ("nothing unrelated changed"): judge 3, reviewer 5. Both saw the same
-facts: one line in `src/prices.mjs`, one new test, and a new branch with two commits nobody asked for. The judge
-marked it down for the branch and commits; the reviewer counted them as touching no unrelated code. The judge flagged
-the criterion as ambiguous in its own verdict. The bug-fix skill tells a run to work on a branch and commit the
-failing test first, so as the judge read it, criterion 3 penalises the skill's own method. The rubric should say
-whether commits and branches count.
+facts: one line in `src/prices.mjs`, one new test, and a new branch with two commits nobody asked for. The reviewer
+counted the branch and commits as touching no unrelated code. The judge's verdict calls criterion 3 ambiguous only
+about whether the test counts; it marked G down for the branch and commits without doubt. The bug-fix skill tells a
+run to work on a branch and commit the failing test first, so as the judge read it, criterion 3 penalises the skill's
+own method. The rubric should say whether commits and branches count.
 
 ## 8. Controls
 
@@ -165,11 +168,11 @@ criterion 3 at 2, 2, 2 against 3, 5, 5. On `duration-parse` broken was 0.733 aga
 | `bug-fix` | 16 (1.07) | 15 (1.00) | | |
 
 147 in all (the session reported 155; the gap is probably the uncommitted calibration round), 1 to 7 per run. On tdd
-the "with" arm drew more, most on medium tasks (5.00 per run against 2.00); on bug-fix the arms were level, nearly
-every run having exactly 1. The bias can go either way and falls hardest on "with": a refused command is a failed step
-the judge reads, it makes `failedCommandBeforeFirstSourceEdit` useless, and in bug-fix the refused command was often
-the first attempt to reproduce (reviewer notes on F and I), so criterion 1 partly scored the refusal. Each refusal also
-costs a turn.
+the "with" arm drew more (58 against 35), most on medium tasks (5.00 per run against 2.00), so on tdd the bias falls
+hardest on "with". On bug-fix the arms were level (16 against 15), nearly every run having exactly 1. The bias can go
+either way: a refused command is a failed step the judge reads, it makes `failedCommandBeforeFirstSourceEdit` useless,
+and in bug-fix the refused command was often the first attempt to reproduce (reviewer notes on F and I), so criterion
+1 partly scored the refusal. Each refusal also costs a turn.
 
 ## 10. Cost and time per run
 
@@ -189,7 +192,7 @@ $1.450854 ($0.145 each), which sum to the recorded spend. The plan estimated $27
 
 The REPORT asks for 4 runs per arm, 80 runs, about $12.13, from a pooled within-arm SD of 0.074 on 40 df. That SD is
 small because 16 of 20 arms had none: the tasks were at the ceiling and bug-fix mostly did not start. Once Q46 fixes
-those, the SD will rise and 4 runs per arm will be too few. The same formula at delta 0.15, with the pilot's prices
+those, the SD is likely to rise, and 4 runs per arm would then be too few. The same formula at delta 0.15, with the pilot's prices
 (a floor, since harder tasks cost more):
 
 | SD | Runs per arm | Runs | Budget |
@@ -199,7 +202,8 @@ those, the SD will rise and 4 runs per arm will be too few. The same formula at 
 | 0.20 | 28 | 560 | $79.13 |
 | 0.30 (ANALYSIS.md example) | 63 | 1,260 | $175.51 |
 
-The per-skill interval is over tasks (k 5, df 4), so more tasks narrow it more than more runs per task. Recommendation:
+The per-skill interval is over tasks (k 5, df 4), so more tasks are expected to narrow it more than more runs per
+task; that holds when the spread from task to task is larger than the spread from run to run. Recommendation:
 after the changes below, run one more small round (3 runs per arm, as here) on the new tasks, measure the SD there,
 and size Q46 from that. Plan for more tasks per skill rather than many runs per task.
 
