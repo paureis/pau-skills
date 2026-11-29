@@ -13,6 +13,9 @@ the plugin they installed is bumped.
   intervals per skill and difficulty, the controls verdict, judge agreement with the owner (weighted kappa), and runs
   per arm with a budget for a full round. Ten tasks (5 for `tdd`, 5 for `bug-fix`, simple to complex) with graders.
   Formats in `apps/skills-bench/FORMAT.md`, methods in `ANALYSIS.md`, steps in `RUNBOOK.md`. Q45.
+- The pilot round's results in `apps/skills-bench/results/2026-11-28-5fd5/` (summary.json is git-ignored and rebuilt by
+  `analyse.mjs`) and the write-up in `apps/skills-bench/FINDINGS.md`: no uplift shown for either skill, and the changes
+  Q46 needs. A bug-fix test helper turns off git's background maintenance, which broke a test on macOS.
 - No plugin changed, so no version bump and no release.
 
 ## 2026-11-27: Q44, the roster lock base check fails in CI when it finds no base

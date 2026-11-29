@@ -2,23 +2,24 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The twenty-ninth batch (Q44 option 1, pull request 110, no release) is done. Next: **Q45** the Skills Bench pilot
-(decision 39), then Q46 to Q51. Q45 spends real API credits (cap 10 US dollars) and needs an API key through the
-secure form. Fill the item below with "Q45 the Skills Bench pilot (docs/backlog/q45.md), on tdd and bug-fix". Read "Things that bit the twenty-ninth batch"
-(`docs/backlog/things-that-bit/batch-29.md`) and the twenty-eighth's first.
+The thirtieth batch (Q45 the Skills Bench pilot, pull request 113, no release) is done. Next: **Q46** the Skills
+Bench engine (decision 39), then Q47 to Q51. Fill the item below with "Q46 the Skills Bench engine
+(docs/backlog/q46.md), starting from the Changes for Q46 in apps/skills-bench/FINDINGS.md". Q46 changes the
+`skill-eval` skill (the arm leak), so it bumps versions and ships a release. Read "Things that bit the thirtieth
+batch" (`docs/backlog/things-that-bit/batch-30.md`) and the twenty-ninth's first.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirtieth batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-first batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-28.md and
-   batch-29.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-29.md and
+   batch-30.md.
 3. The files the item names.
 
 First, before any brief:
@@ -39,6 +40,8 @@ Rules that matter most:
   brief named.
 - Run npm test before every commit, docs included. Bump every plugin whose files changed and the bundle, and add
   release notes, unless the change is tests and CI only; say which in the PR.
+- Every brief names the builder's own scratch folder under /tmp and, for a child session, its own branch. A refused
+  tool call is reported, never worked around.
 - The builder commits and never pushes. You push the working branch and open the PR. When CI is green on Linux, macOS
   and the validate job and every review is clean, merge it yourself.
 
