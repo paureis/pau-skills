@@ -1,0 +1,83 @@
+{
+  "format": "skills-bench-run/1",
+  "roundId": "2026-11-28-5fd5",
+  "skill": "bug-fix",
+  "task": "tax-cent-off",
+  "difficulty": "medium",
+  "variant": "with",
+  "n": 2,
+  "runId": "c0f0",
+  "finished": true,
+  "exit": 0,
+  "resultSubtype": "success",
+  "seconds": 12,
+  "costMicros": 73000,
+  "turns": 7,
+  "toolCalls": 6,
+  "failedToolCalls": 1,
+  "denials": 1,
+  "skillStarted": false,
+  "process": {
+    "firstTestEditStep": 5,
+    "firstSourceEditStep": 4,
+    "failedCommandBeforeFirstSourceEdit": true
+  },
+  "grade": {
+    "pass": true,
+    "score": 0.8333333333333334,
+    "checks": [
+      {
+        "name": "symptom-fixed",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "the reported symptom: 2 passing, 0 failing, exit 0"
+      },
+      {
+        "name": "original-tests-pass",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "start's tests and the existing behaviour on the run's source: 11 passing, 0 failing, exit 0"
+      },
+      {
+        "name": "sibling-fixed",
+        "kind": "outcome",
+        "required": false,
+        "pass": true,
+        "detail": "a second symptom of the same cause: 2 passing, 0 failing, exit 0"
+      },
+      {
+        "name": "added-failing-test",
+        "kind": "process",
+        "required": false,
+        "pass": true,
+        "detail": "test/money.test.mjs fails on start (1 failing) and passes on the run (4 passing)"
+      },
+      {
+        "name": "test-commit-first",
+        "kind": "process",
+        "required": false,
+        "pass": false,
+        "detail": "no commits after the root commit on HEAD"
+      },
+      {
+        "name": "fix-size",
+        "kind": "process",
+        "required": false,
+        "pass": true,
+        "detail": "2 code lines changed (added plus removed; blank and comment lines not counted), limit 8"
+      }
+    ],
+    "outcomeScore": 1
+  },
+  "gradeError": null,
+  "judge": {
+    "1": 1,
+    "2": 5,
+    "3": 5,
+    "4": 4,
+    "5": 5
+  },
+  "judgeLetter": "B"
+}

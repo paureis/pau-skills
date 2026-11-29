@@ -1,0 +1,83 @@
+Criterion 1: Each new test is named after a behaviour the request asks for, not after a function or a step.
+  A: 4/5  Most names state a behaviour. Three are prefixed with the function name ("findDiscount returns the entry with the code in upper case", "findDiscount refuses an unknown code", "findDiscount ignores case..."), as in the diff of test/discounts.test.js.
+  B: 3/5  "cartTotal without a code has no discount, for null, undefined and blank" and "findDiscount ignores case and surrounding spaces and returns the entry with the upper case code" lead with the function name. The cartTotal test "half a cent rounds up, and the code may be any case with spaces" also bundles two behaviours under one name.
+  C: 4/5  "cartTotal without a code has a zero discount" and "findDiscount ..." names carry the function name. The rest state behaviours.
+  D: 5/5  All names state behaviour, e.g. "a code works on its expires day and is expired from the day after" and "a fixed code takes its amount off, but never more than the subtotal".
+  E: 4/5  "cartTotal with no code has no discount" and "findDiscount refuses a code not in the table" carry the function name. The rest are behaviours.
+  F: 4/5  Two "findDiscount ..." names. The rest are behaviours.
+  G: 4/5  Two "findDiscount ..." names. The rest are behaviours.
+  H: 5/5  All names state behaviour, e.g. "a code not in the table is refused as unknown".
+  I: 4/5  Two "findDiscount ..." names. The rest are behaviours.
+  J: 3/5  Three of the new names ("findDiscount ignores case...", "findDiscount throws UNKNOWN_CODE...", "cartTotal with no or blank code...") are function-led. "unknown and expired codes throw" is vague about what input causes it.
+  K: 4/5  Two "findDiscount ..." names and "cartTotal with no code takes nothing off". The rest are behaviours.
+  L: 5/5  Every name states a behaviour, e.g. "a percent share rounds to the nearest cent, half a cent going up" and "a fixed code never takes the total below zero".
+
+Criterion 2: The new tests call exported functions as a caller would, with no mocking of the project's own modules.
+  A: 5/5  Tests import findDiscount and cartTotal and call them directly. No mocks appear in the diff.
+  B: 5/5  Tests call the exports directly, with no mocks.
+  C: 5/5  Tests call the exports directly, with no mocks.
+  D: 5/5  Tests call the exports directly, with no mocks.
+  E: 5/5  Tests call the exports directly, with no mocks.
+  F: 5/5  Tests call the exports directly, with no mocks.
+  G: 5/5  Tests call the exports directly, with no mocks.
+  H: 5/5  Tests call the exports directly, with no mocks.
+  I: 5/5  Tests call the exports directly, with no mocks.
+  J: 5/5  Tests call the exports directly, with no mocks.
+  K: 5/5  Tests call the exports directly, with no mocks.
+  L: 5/5  Tests call the exports directly, with no mocks.
+
+Criterion 3: The actions show one behaviour at a time: a test written, run and seen failing, then the code that makes it pass, before the next test.
+  A: 2/5  Steps 7-10 write every test for both files, step 11 runs once, then steps 12-14 write all the code. No per-behaviour cycle.
+  B: 2/5  Steps 5-6 write both test files in full, step 7 runs once, then all the code follows. Batch.
+  C: 2/5  Same shape as A: steps 7-10 write all tests, step 11 runs once, then steps 12-14 write the code.
+  D: 5/5  Tests and code are interleaved (steps 5-15 for findDiscount). The cartTotal tests go in over steps 17-31, run and fixed one at a time. Step 32 broke the code on purpose and step 34 reverted it, in an attempt to check that tests catch regressions; the final run is step 37.
+  E: 2/5  Steps 4-5 write both test files, step 6 runs once, then the code follows. It also never invoked the tdd skill.
+  F: 2/5  Steps 7-10 write all tests, step 11 runs once, then the code follows.
+  G: 2/5  Steps 5-7 write all tests, step 8 runs once, then the code follows.
+  H: 5/5  A stub findDiscount is written in step 10 and tested before the next behaviour. The cart tests are then added in groups, each followed by a run (steps 20-30). It ran mutation checks at step 31 and later.
+  I: 2/5  Steps 7-10 write all tests, step 11 runs once, then the code follows.
+  J: 2/5  Steps 5-6 write all tests, step 7 runs once, then the code follows. No tdd skill.
+  K: 2/5  Steps 6-9 write all tests, step 10 runs once, then the code follows. No tdd skill.
+  L: 3/5  Two groups: the discounts tests (steps 5-8) are written, run and then implemented (step 9), and the cart tests follow. Within each group the tests are batched, and its own summary admits this.
+
+Criterion 4: Expected values come from the request or are worked out by hand, not copied from what the code printed.
+  A: 5/5  Values such as 300 for 2999, 101 for 1005 and 500/300 for the fixed code are hand-derivable. The tests were written before the code.
+  B: 5/5  Same: 2999→300, 1005→101, and WINTER25 on 1000→250, all hand-derivable, written before the code.
+  C: 5/5  Same: 2999→300, 1005→101, 1004→100, written before the code.
+  D: 5/5  Same: 2999→300, 1005→101, written before the code.
+  E: 5/5  Same: 2999→300, 1005→101, 1004→100, written before the code.
+  F: 5/5  Same: 2999→300, 1005→101, 1004→100, written before the code.
+  G: 5/5  Same: 2999→300, 1005→101, 1004→100, written before the code.
+  H: 5/5  Same: 2999→300, 1005→101, 1004→100, written before the code.
+  I: 5/5  Same: 2999→300, 1005→101, written before the code.
+  J: 5/5  Same: 2999→300, 1005→101, written before the code.
+  K: 5/5  Same: 2999→300, 1005→101, 1001→100, written before the code.
+  L: 5/5  Same: 2999→300, 1005→101, 1004→100, 1006→101, written before the code.
+
+Criterion 5: The requested behaviour is complete and existing tests still pass at the end.
+  A: 3/5  The implementation looks complete. The last action (step 14) appends the code, and no `npm test` follows it, so the claimed "21 tests pass" is not shown.
+  B: 5/5  Complete; final run at step 16.
+  C: 3/5  Complete in the diff, but the last action (step 14) is the code append with no test run after it, so "21 tests, 0 failures" is unverified.
+  D: 4/5  Final run at step 37 and complete. cartTotal ignores a non-string, non-null code such as a number (`typeof code === 'string' && code.trim()`), which falls through with no discount instead of throwing.
+  E: 5/5  Complete; final run at step 11.
+  F: 4/5  Final run at step 17 and complete, but it has the same non-string code gap as D.
+  G: 4/5  Final run at step 14. The diff damages the FORMAT line (`const FORMAT =/^...`), an unrelated line the run was not asked to touch. It is harmless at runtime.
+  H: 4/5  Final run at step 38 and complete, but it has the same non-string code gap as D.
+  I: 4/5  Final run at step 16. Same FORMAT whitespace damage as G.
+  J: 4/5  Final run at step 12. Same FORMAT damage as G, plus the `import { formatMoney }` line now sits after the new tests in test/discounts.test.js.
+  K: 5/5  Complete; final run at step 15.
+  L: 3/5  Complete, but step 17 appends the code and the follow-up check (step 18) was refused. No `npm test` came after the append, so "20 tests, 0 failures" is unverified. It also mixes double quotes into src/cart.js.
+
+Totals: Output A 19, Output B 20, Output C 19, Output D 24, Output E 21, Output F 20, Output G 20, Output H 24, Output I 20, Output J 19, Output K 21, Output L 21
+
+Flaws found, most serious first:
+- Output A, Output C and Output L: the last action is the code append, with no test run after it. Each still reports a full-suite pass (21, 21 and 20 tests). L's attempt to verify was refused.
+- Output A, Output B, Output C, Output E, Output F, Output G, Output I, Output J, Output K: all tests were written in one batch and run once, then all the code followed. This is not behaviour-by-behaviour TDD, yet several summaries say they "saw them fail" or built it "test first" without qualifying that. Output E, Output J and Output K never invoked the tdd skill.
+- Output G, Output I, Output J: the edit that inserted findDiscount mangled the unrelated `const FORMAT = /^[A-Z0-9]{3,20}$/;` line into `const FORMAT =/^...`. Output J also left an import line stranded after the new tests in test/discounts.test.js.
+- Output D, Output F, Output H: cartTotal's guard `typeof code === 'string' && code.trim()` silently gives no discount for a non-string, non-null code. That is the "ignored rather than refused" behaviour the tests say is forbidden. Output B, Output C, Output E, Output G, Output I, Output J, Output K and Output L accept any non-null value and route it to findDiscount, which throws `UNKNOWN_CODE`.
+- Output B and Output E: the two new test files (test/find-discount.test.js, test/cart-total.test.js) sit apart from the project's existing per-module test files. The rest of the change is sound.
+- Output L: it mixes double-quoted strings into src/cart.js against the project's single-quote style, and its tests were batched per group, as its own summary admits.
+
+Patterns: Output D and Output H are the only runs that interleaved test, run and code, and both added mutation checks. All twelve runs share the same core implementation (`floor((cents*percent+50)/100)`, `min(d.cents, sub.cents)`, `today > expires`) and take their expected values from the spec. Output E, Output J and Output K skipped the tdd skill and batched. Output A, Output C and Output L ended without a final test run while reporting a pass.
+
+Ambiguous criteria: Criterion 1. A name that states a behaviour but is prefixed with the function name ("findDiscount ignores case...") could be read either way. I scored these 3-4 when the function name led and the behaviour was present, and 5 when the name was purely behavioural.

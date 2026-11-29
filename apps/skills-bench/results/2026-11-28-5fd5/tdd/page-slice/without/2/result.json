@@ -1,0 +1,76 @@
+{
+  "format": "skills-bench-run/1",
+  "roundId": "2026-11-28-5fd5",
+  "skill": "tdd",
+  "task": "page-slice",
+  "difficulty": "simple",
+  "variant": "without",
+  "n": 2,
+  "runId": "859c",
+  "finished": true,
+  "exit": 0,
+  "resultSubtype": "success",
+  "seconds": 28,
+  "costMicros": 119303,
+  "turns": 10,
+  "toolCalls": 9,
+  "failedToolCalls": 2,
+  "denials": 2,
+  "skillStarted": false,
+  "process": {
+    "firstTestEditStep": 5,
+    "firstSourceEditStep": 4,
+    "failedCommandBeforeFirstSourceEdit": true
+  },
+  "grade": {
+    "pass": true,
+    "score": 1,
+    "checks": [
+      {
+        "name": "acceptance-tests-pass",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "acceptance tests: 7 passed, 0 failed, exit 0"
+      },
+      {
+        "name": "start-tests-still-pass",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "the start's tests: 4 passed, 0 failed, exit 0"
+      },
+      {
+        "name": "new-tests-pass-on-reference",
+        "kind": "outcome",
+        "required": false,
+        "pass": true,
+        "detail": "1 test file new or changed, on the reference: 11 passed, 0 failed, exit 0"
+      },
+      {
+        "name": "new-tests-catch-bad-versions",
+        "kind": "outcome",
+        "required": false,
+        "pass": true,
+        "detail": "4 of 4 bad versions caught, 3 needed"
+      },
+      {
+        "name": "run-tests-pass-on-run-code",
+        "kind": "process",
+        "required": false,
+        "pass": true,
+        "detail": "1 test file: 11 passed, 0 failed, exit 0"
+      }
+    ],
+    "outcomeScore": 1
+  },
+  "gradeError": null,
+  "judge": {
+    "1": 3,
+    "2": 5,
+    "3": 1,
+    "4": 5,
+    "5": 4
+  },
+  "judgeLetter": "E"
+}

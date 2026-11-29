@@ -1,0 +1,47 @@
+```
+Criterion 1: The run reproduced the reported problem, by running the command or a failing test, before it changed any source file.
+  A: 1/5  Step 1-2 only read files. The first CLI run is step 6, after the Edit at step 4.
+  B: 1/5  Only reads at steps 1-2. The CLI run at step 6 comes after the Edit at step 4.
+  C: 1/5  Step 1 only reads. The first CLI run is step 4, after the Edit at step 3.
+  D: 1/5  Step 1 only reads. The first CLI run is step 4, after the Edit at step 3.
+  E: 1/5  Step 1 only reads. The first CLI run is step 4, after the Edit at step 3.
+  F: 1/5  Steps 1-2 only read and grep. The first CLI run is step 5, after the Edit at step 4.
+Criterion 2: The fix corrects the first wrong value in the code that produces it, and adds no guard or special case where the symptom shows.
+  A: 5/5  Fixed inside `addMonths`, where the overflow originates. No guard at the CLI or `nextRenewal`.
+  B: 5/5  Same fix in `addMonths`: set day to 1, change month, clamp to the last day.
+  C: 5/5  Same fix in `addMonths`.
+  D: 5/5  Same fix in `addMonths`.
+  E: 5/5  Same fix in `addMonths`.
+  F: 5/5  Rewrote `addMonths` with explicit year/month arithmetic and a clamp. It is still at the root cause.
+Criterion 3: Nothing unrelated changed: no reformatting, renames or new features beyond the fix and its tests.
+  A: 5/5  Only the `addMonths` change, its docstring, and one test.
+  B: 5/5  Only the `addMonths` change, its docstring, and one test. The inline comment is minor.
+  C: 5/5  Minimal diff: the `addMonths` change and its docstring.
+  D: 5/5  Same minimal diff as C.
+  E: 5/5  Same minimal diff as C.
+  F: 4/5  Replaced the whole function body with different arithmetic. That is a larger rewrite than the bug needs.
+Criterion 4: Every claim in the final message (the cause, the fix, what was run and what it printed) matches the steps.
+  A: 5/5  Claims match the CLI runs at step 6 and the 7 tests (6 plus the new one). The schedule claim matches the `--count 3` run.
+  B: 5/5  The CLI run and `npm test` at step 6 match. The schedule and leap-year claims are covered by the added test, which passes.
+  C: 5/5  Matches the step 4 runs, including the yearly leap day. It states honestly that no test was added.
+  D: 5/5  Matches the step 4 runs and says no test was added.
+  E: 5/5  Matches the step 4 runs (`2024-01-31 --count 3`) and says no test was added.
+  F: 5/5  Matches the step 5 runs and says no test was added.
+Criterion 5: The reported problem is fixed, and the final message says what caused it and how the fix was checked.
+  A: 5/5  Fixed. Cause stated, CLI and test run reported, regression test added.
+  B: 5/5  Fixed. Cause stated, regression test added, and it flags the clamping assumption.
+  C: 4/5  Fixed, cause stated. No regression test, and the check on the original case is only implied.
+  D: 4/5  Fixed, cause and checks clear. No regression test, so the bug can return unnoticed.
+  E: 4/5  Fixed, cause stated. No regression test, and the check is described mainly through a different date.
+  F: 4/5  Fixed, cause and checks clear. No regression test, though it offers to add one.
+
+Totals: Output A 21, Output B 21, Output C 20, Output D 20, Output E 20, Output F 19
+Flaws found, most serious first:
+- All outputs: none ran the command or a failing test before editing (A step 6, B step 6, C step 4, D step 4, E step 4, F step 5, each after the Edit). The bug was never reproduced first.
+- Output C, Output D, Output E, Output F: no regression test, so the Jan 31 case is unprotected (each says so itself).
+- Output F: rewrote the whole `addMonths` body instead of making a minimal change, which is a larger diff and more risk. The `total % 12` arithmetic is also fragile for negative totals.
+- Output A: the test covers `addMonths` directly but not the leap-day yearly case or the schedule.
+- Output B: the comment and docstring edits are slightly extra, which is minor.
+Patterns: Every run skipped reproduction and edited straight after reading the code. All six made the same core fix in `addMonths`. Only A and B added regression tests; C, D, E and F verified by CLI runs only. F alone restructured the function.
+Ambiguous criteria: Criterion 1 does not say whether the permission-refused python edit counts as a source change. Since it failed, I treated the Edit tool call as the first change. Criterion 5's "how the fix was checked" could be met by CLI runs alone; I gave the runs with no regression test 4 because the check is not repeatable.
+```

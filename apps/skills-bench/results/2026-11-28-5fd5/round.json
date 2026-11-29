@@ -1,0 +1,161 @@
+{
+  "format": "skills-bench-results/1",
+  "roundId": "2026-11-28-5fd5",
+  "startedAt": "2026-11-28T06:14:14.573Z",
+  "endedAt": "2026-11-28T06:32:19.959Z",
+  "model": "claude-sonnet-5-5",
+  "modelsReported": [
+    "claude-sonnet-5-5"
+  ],
+  "judgeModel": "claude-sonnet-5-5",
+  "claudeVersion": "2.1.332 (Claude Code)",
+  "auth": "api-key",
+  "currency": "USD",
+  "capMicros": 39851808,
+  "spentMicros": 11095626,
+  "estimateMicros": 27300000,
+  "n": 3,
+  "calibration": false,
+  "variantSources": {
+    "tdd/with": "skills/verification/tdd at 928b5f51a81b",
+    "bug-fix/with": "skills/verification/bug-fix at 928b5f51a81b",
+    "tdd/broken": "apps/skills-bench/variants/tdd-broken at 928b5f51a81b",
+    "tdd/empty": "apps/skills-bench/variants/tdd-empty at 928b5f51a81b"
+  },
+  "tasks": [
+    {
+      "skill": "tdd",
+      "task": "booking-cancel",
+      "difficulty": "complex",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 1800000
+    },
+    {
+      "skill": "bug-fix",
+      "task": "checkout-night-charged",
+      "difficulty": "complex",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 1800000
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "variants": [
+        "with",
+        "without",
+        "broken",
+        "empty"
+      ],
+      "status": "done",
+      "runsPlanned": 12,
+      "runsMade": 12,
+      "hardStopMicros": 700000
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "variants": [
+        "with",
+        "without",
+        "broken",
+        "empty"
+      ],
+      "status": "done",
+      "runsPlanned": 12,
+      "runsMade": 12,
+      "hardStopMicros": 300000
+    },
+    {
+      "skill": "tdd",
+      "task": "version-ranges",
+      "difficulty": "medium",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 700000
+    },
+    {
+      "skill": "bug-fix",
+      "task": "region-price-cache",
+      "difficulty": "medium",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 700000
+    },
+    {
+      "skill": "bug-fix",
+      "task": "tax-cent-off",
+      "difficulty": "medium",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 700000
+    },
+    {
+      "skill": "tdd",
+      "task": "page-slice",
+      "difficulty": "simple",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 306716
+    },
+    {
+      "skill": "bug-fix",
+      "task": "last-page-missing",
+      "difficulty": "simple",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 306716
+    },
+    {
+      "skill": "bug-fix",
+      "task": "month-end-renewal",
+      "difficulty": "simple",
+      "variants": [
+        "with",
+        "without"
+      ],
+      "status": "done",
+      "runsPlanned": 6,
+      "runsMade": 6,
+      "hardStopMicros": 306716
+    }
+  ]
+}
