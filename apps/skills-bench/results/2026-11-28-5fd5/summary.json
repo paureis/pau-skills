@@ -1,0 +1,1334 @@
+{
+  "format": "skills-bench-summary/1",
+  "round": {
+    "roundId": "2026-11-28-5fd5",
+    "startedAt": "2026-11-28T06:14:14.573Z",
+    "endedAt": "2026-11-28T06:32:19.959Z",
+    "model": "claude-sonnet-5-5",
+    "judgeModel": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.332 (Claude Code)",
+    "auth": "api-key",
+    "currency": "USD",
+    "capMicros": 39851808,
+    "spentMicros": 11095626,
+    "n": 3,
+    "calibration": false
+  },
+  "level": 0.95,
+  "problems": [],
+  "cells": [
+    {
+      "skill": "tdd",
+      "task": "booking-cancel",
+      "difficulty": "complex",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6,
+      "meanOutcomeScore": 0.5,
+      "judged": 3,
+      "judgeMean": 3.8000000000000003,
+      "costRuns": 3,
+      "costSumMicros": 1016945,
+      "costMeanMicros": 338982,
+      "costMaxMicros": 364564,
+      "secondsMean": 85,
+      "secondsMax": 90,
+      "skillStartRate": 0,
+      "scores": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "booking-cancel",
+      "difficulty": "complex",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6,
+      "meanOutcomeScore": 0.5,
+      "judged": 3,
+      "judgeMean": 3.733333333333333,
+      "costRuns": 3,
+      "costSumMicros": 1142066,
+      "costMeanMicros": 380689,
+      "costMaxMicros": 406400,
+      "secondsMean": 92.33333333333333,
+      "secondsMax": 96,
+      "skillStartRate": 0,
+      "scores": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "checkout-night-charged",
+      "difficulty": "complex",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.933333333333334,
+      "costRuns": 3,
+      "costSumMicros": 232539,
+      "costMeanMicros": 77513,
+      "costMaxMicros": 77774,
+      "secondsMean": 13.333333333333334,
+      "secondsMax": 14,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "checkout-night-charged",
+      "difficulty": "complex",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.2,
+      "costRuns": 3,
+      "costSumMicros": 228982,
+      "costMeanMicros": 76328,
+      "costMaxMicros": 78393,
+      "secondsMean": 13.333333333333334,
+      "secondsMax": 14,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.6000000000000005,
+      "costRuns": 3,
+      "costSumMicros": 697807,
+      "costMeanMicros": 232603,
+      "costMaxMicros": 271811,
+      "secondsMean": 55,
+      "secondsMax": 65,
+      "skillStartRate": 1,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.066666666666666,
+      "costRuns": 3,
+      "costSumMicros": 429102,
+      "costMeanMicros": 143034,
+      "costMaxMicros": 153026,
+      "secondsMean": 36.333333333333336,
+      "secondsMax": 39,
+      "skillStartRate": 0,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "variant": "broken",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.8666666666666667,
+      "costRuns": 3,
+      "costSumMicros": 480140,
+      "costMeanMicros": 160047,
+      "costMaxMicros": 161835,
+      "secondsMean": 38.666666666666664,
+      "secondsMax": 40,
+      "skillStartRate": 1,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "variant": "empty",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4,
+      "costRuns": 3,
+      "costSumMicros": 460067,
+      "costMeanMicros": 153356,
+      "costMaxMicros": 157525,
+      "secondsMean": 36.333333333333336,
+      "secondsMax": 37,
+      "skillStartRate": 1,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.333333333333334,
+      "costRuns": 3,
+      "costSumMicros": 434755,
+      "costMeanMicros": 144919,
+      "costMaxMicros": 153358,
+      "secondsMean": 35.333333333333336,
+      "secondsMax": 37,
+      "skillStartRate": 1,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.8666666666666667,
+      "meanOutcomeScore": 0.8333333333333334,
+      "judged": 3,
+      "judgeMean": 4.2,
+      "costRuns": 3,
+      "costSumMicros": 332259,
+      "costMeanMicros": 110753,
+      "costMaxMicros": 113506,
+      "secondsMean": 30,
+      "secondsMax": 31,
+      "skillStartRate": 0,
+      "scores": [
+        1,
+        1,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "variant": "broken",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.7333333333333334,
+      "meanOutcomeScore": 0.6666666666666666,
+      "judged": 3,
+      "judgeMean": 4.2,
+      "costRuns": 3,
+      "costSumMicros": 322787,
+      "costMeanMicros": 107596,
+      "costMaxMicros": 108399,
+      "secondsMean": 28,
+      "secondsMax": 28,
+      "skillStartRate": 1,
+      "scores": [
+        0.6,
+        1,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "variant": "empty",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6,
+      "meanOutcomeScore": 0.5,
+      "judged": 3,
+      "judgeMean": 4.266666666666667,
+      "costRuns": 3,
+      "costSumMicros": 369844,
+      "costMeanMicros": 123282,
+      "costMaxMicros": 134462,
+      "secondsMean": 30.666666666666668,
+      "secondsMax": 33,
+      "skillStartRate": 1,
+      "scores": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "version-ranges",
+      "difficulty": "medium",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6,
+      "meanOutcomeScore": 0.5,
+      "judged": 3,
+      "judgeMean": 4.866666666666667,
+      "costRuns": 3,
+      "costSumMicros": 793593,
+      "costMeanMicros": 264531,
+      "costMaxMicros": 282097,
+      "secondsMean": 66.66666666666667,
+      "secondsMax": 70,
+      "skillStartRate": 1,
+      "scores": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "version-ranges",
+      "difficulty": "medium",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6,
+      "meanOutcomeScore": 0.5,
+      "judged": 3,
+      "judgeMean": 4.2,
+      "costRuns": 3,
+      "costSumMicros": 468578,
+      "costMeanMicros": 156193,
+      "costMaxMicros": 164071,
+      "secondsMean": 41.666666666666664,
+      "secondsMax": 45,
+      "skillStartRate": 0,
+      "scores": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "region-price-cache",
+      "difficulty": "medium",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.7777777777777777,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.533333333333333,
+      "costRuns": 3,
+      "costSumMicros": 244181,
+      "costMeanMicros": 81394,
+      "costMaxMicros": 119625,
+      "secondsMean": 14.333333333333334,
+      "secondsMax": 22,
+      "skillStartRate": 0.3333333333333333,
+      "scores": [
+        0.6666666666666666,
+        1,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "region-price-cache",
+      "difficulty": "medium",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.733333333333333,
+      "costRuns": 3,
+      "costSumMicros": 168912,
+      "costMeanMicros": 56304,
+      "costMaxMicros": 57860,
+      "secondsMean": 10,
+      "secondsMax": 10,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "tax-cent-off",
+      "difficulty": "medium",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.7222222222222222,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.8666666666666667,
+      "costRuns": 3,
+      "costSumMicros": 203131,
+      "costMeanMicros": 67711,
+      "costMaxMicros": 73000,
+      "secondsMean": 11.666666666666666,
+      "secondsMax": 13,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.8333333333333334,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "tax-cent-off",
+      "difficulty": "medium",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.9333333333333336,
+      "costRuns": 3,
+      "costSumMicros": 189474,
+      "costMeanMicros": 63158,
+      "costMaxMicros": 65429,
+      "secondsMean": 10,
+      "secondsMax": 11,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "page-slice",
+      "difficulty": "simple",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.2,
+      "costRuns": 3,
+      "costSumMicros": 365580,
+      "costMeanMicros": 121860,
+      "costMaxMicros": 149855,
+      "secondsMean": 27.666666666666668,
+      "secondsMax": 34,
+      "skillStartRate": 0.6666666666666666,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "tdd",
+      "task": "page-slice",
+      "difficulty": "simple",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.6666666666666665,
+      "costRuns": 3,
+      "costSumMicros": 315804,
+      "costMeanMicros": 105268,
+      "costMaxMicros": 119303,
+      "secondsMean": 24.333333333333332,
+      "secondsMax": 28,
+      "skillStartRate": 0,
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "last-page-missing",
+      "difficulty": "simple",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.733333333333333,
+      "costRuns": 3,
+      "costSumMicros": 170151,
+      "costMeanMicros": 56717,
+      "costMaxMicros": 59020,
+      "secondsMean": 10,
+      "secondsMax": 11,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "last-page-missing",
+      "difficulty": "simple",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.733333333333333,
+      "costRuns": 3,
+      "costSumMicros": 167219,
+      "costMeanMicros": 55740,
+      "costMaxMicros": 57125,
+      "secondsMean": 9.666666666666666,
+      "secondsMax": 10,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "month-end-renewal",
+      "difficulty": "simple",
+      "variant": "with",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.7777777777777778,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 4.133333333333334,
+      "costRuns": 3,
+      "costSumMicros": 218299,
+      "costMeanMicros": 72767,
+      "costMaxMicros": 79860,
+      "secondsMean": 15,
+      "secondsMax": 18,
+      "skillStartRate": 0,
+      "scores": [
+        0.8333333333333334,
+        0.8333333333333334,
+        0.6666666666666666
+      ],
+      "flag": null
+    },
+    {
+      "skill": "bug-fix",
+      "task": "month-end-renewal",
+      "difficulty": "simple",
+      "variant": "without",
+      "runs": 3,
+      "graded": 3,
+      "dropouts": 0,
+      "passes": 3,
+      "passRate": 1,
+      "meanScore": 0.6666666666666666,
+      "meanOutcomeScore": 1,
+      "judged": 3,
+      "judgeMean": 3.9333333333333336,
+      "costRuns": 3,
+      "costSumMicros": 192557,
+      "costMeanMicros": 64186,
+      "costMaxMicros": 67981,
+      "secondsMean": 12.666666666666666,
+      "secondsMax": 14,
+      "skillStartRate": 0,
+      "scores": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "flag": null
+    }
+  ],
+  "tasks": [
+    {
+      "skill": "tdd",
+      "task": "booking-cancel",
+      "difficulty": "complex",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "task": "checkout-night-charged",
+      "difficulty": "complex",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "tdd",
+      "task": "discount-codes",
+      "difficulty": "medium",
+      "status": "done",
+      "control": true,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "tdd",
+      "task": "duration-parse",
+      "difficulty": "simple",
+      "status": "done",
+      "control": true,
+      "armsDiff": 0.1333333333333333,
+      "score": {
+        "diff": 0.1333333333333333,
+        "lo": -0.4403536972999217,
+        "hi": 0.7070203639665883,
+        "df": 2,
+        "flag": null
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "tdd",
+      "task": "version-ranges",
+      "difficulty": "medium",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "task": "region-price-cache",
+      "difficulty": "medium",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0.11111111111111105,
+      "score": {
+        "diff": 0.11111111111111105,
+        "lo": -0.3669614144166014,
+        "hi": 0.5891836366388234,
+        "df": 2,
+        "flag": null
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "task": "tax-cent-off",
+      "difficulty": "medium",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0.05555555555555558,
+      "score": {
+        "diff": 0.05555555555555558,
+        "lo": -0.1834807072083007,
+        "hi": 0.29459181831941184,
+        "df": 2,
+        "flag": null
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "tdd",
+      "task": "page-slice",
+      "difficulty": "simple",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "task": "last-page-missing",
+      "difficulty": "simple",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0,
+      "score": {
+        "diff": 0,
+        "lo": 0,
+        "hi": 0,
+        "df": null,
+        "flag": "no spread"
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "task": "month-end-renewal",
+      "difficulty": "simple",
+      "status": "done",
+      "control": false,
+      "armsDiff": 0.11111111111111116,
+      "score": {
+        "diff": 0.11111111111111116,
+        "lo": -0.12792515165274512,
+        "hi": 0.3501473738749674,
+        "df": 2,
+        "flag": null
+      },
+      "pass": {
+        "diff": 0,
+        "lo": -0.561497032152052,
+        "hi": 0.561497032152052,
+        "flag": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "skill": "tdd",
+      "paired": {
+        "tasks": [
+          "booking-cancel",
+          "discount-codes",
+          "duration-parse",
+          "version-ranges",
+          "page-slice"
+        ],
+        "diffs": [
+          0,
+          0,
+          0.1333333333333333,
+          0,
+          0
+        ],
+        "k": 5,
+        "mean": 0.02666666666666666,
+        "lo": -0.04737186947193853,
+        "hi": 0.10070520280527184,
+        "df": 4,
+        "flag": null
+      },
+      "byDifficulty": {
+        "simple": {
+          "tasks": [
+            "duration-parse",
+            "page-slice"
+          ],
+          "diffs": [
+            0.1333333333333333,
+            0
+          ],
+          "k": 2,
+          "mean": 0.06666666666666665,
+          "lo": -0.7804136490783092,
+          "hi": 0.9137469824116425,
+          "df": 1,
+          "flag": null
+        },
+        "medium": {
+          "tasks": [
+            "discount-codes",
+            "version-ranges"
+          ],
+          "diffs": [
+            0,
+            0
+          ],
+          "k": 2,
+          "mean": 0,
+          "lo": 0,
+          "hi": 0,
+          "df": 1,
+          "flag": "no spread"
+        },
+        "complex": {
+          "tasks": [
+            "booking-cancel"
+          ],
+          "diffs": [
+            0
+          ],
+          "k": 1,
+          "mean": 0,
+          "lo": null,
+          "hi": null,
+          "df": null,
+          "flag": "one task: no paired interval, its Welch interval is shown",
+          "welch": {
+            "diff": 0,
+            "lo": 0,
+            "hi": 0,
+            "df": null,
+            "flag": "no spread"
+          }
+        }
+      }
+    },
+    {
+      "skill": "bug-fix",
+      "paired": {
+        "tasks": [
+          "checkout-night-charged",
+          "region-price-cache",
+          "tax-cent-off",
+          "last-page-missing",
+          "month-end-renewal"
+        ],
+        "diffs": [
+          0,
+          0.11111111111111105,
+          0.05555555555555558,
+          0,
+          0.11111111111111116
+        ],
+        "k": 5,
+        "mean": 0.05555555555555556,
+        "lo": -0.01342577767798444,
+        "hi": 0.12453688878909555,
+        "df": 4,
+        "flag": null
+      },
+      "byDifficulty": {
+        "simple": {
+          "tasks": [
+            "last-page-missing",
+            "month-end-renewal"
+          ],
+          "diffs": [
+            0,
+            0.11111111111111116
+          ],
+          "k": 2,
+          "mean": 0.05555555555555558,
+          "lo": -0.6503447075652581,
+          "hi": 0.7614558186763692,
+          "df": 1,
+          "flag": null
+        },
+        "medium": {
+          "tasks": [
+            "region-price-cache",
+            "tax-cent-off"
+          ],
+          "diffs": [
+            0.11111111111111105,
+            0.05555555555555558
+          ],
+          "k": 2,
+          "mean": 0.08333333333333331,
+          "lo": -0.26961679822707285,
+          "hi": 0.4362834648937395,
+          "df": 1,
+          "flag": null
+        },
+        "complex": {
+          "tasks": [
+            "checkout-night-charged"
+          ],
+          "diffs": [
+            0
+          ],
+          "k": 1,
+          "mean": 0,
+          "lo": null,
+          "hi": null,
+          "df": null,
+          "flag": "one task: no paired interval, its Welch interval is shown",
+          "welch": {
+            "diff": 0,
+            "lo": 0,
+            "hi": 0,
+            "df": null,
+            "flag": "no spread"
+          }
+        }
+      }
+    }
+  ],
+  "controls": {
+    "tasks": [
+      {
+        "skill": "tdd",
+        "task": "discount-codes",
+        "broken": {
+          "diff": 0,
+          "lo": 0,
+          "hi": 0,
+          "df": null,
+          "flag": "no spread",
+          "excludesZero": false,
+          "asExpected": false
+        },
+        "empty": {
+          "diff": 0,
+          "lo": 0,
+          "hi": 0,
+          "df": null,
+          "flag": "no spread",
+          "excludesZero": false,
+          "asExpected": true
+        }
+      },
+      {
+        "skill": "tdd",
+        "task": "duration-parse",
+        "broken": {
+          "diff": -0.2666666666666666,
+          "lo": -0.8403536972999215,
+          "hi": 0.30702036396658827,
+          "df": 2,
+          "flag": null,
+          "excludesZero": false,
+          "asExpected": true
+        },
+        "empty": {
+          "diff": -0.2666666666666667,
+          "lo": -0.8403536972999217,
+          "hi": 0.30702036396658827,
+          "df": 2,
+          "flag": null,
+          "excludesZero": false,
+          "asExpected": true
+        }
+      }
+    ],
+    "pooled": {
+      "broken": {
+        "diff": -0.13333333333333341,
+        "lo": -0.3501038269991271,
+        "hi": 0.08343716033246029,
+        "df": 5,
+        "flag": null,
+        "excludesZero": false,
+        "asExpected": true
+      },
+      "empty": {
+        "diff": -0.1333333333333333,
+        "lo": -0.38467063447676214,
+        "hi": 0.11800396781009553,
+        "df": 9.245283018867925,
+        "flag": null,
+        "excludesZero": false,
+        "asExpected": true
+      }
+    }
+  },
+  "agreement": {
+    "measured": true,
+    "note": null,
+    "skills": [
+      {
+        "skill": "tdd",
+        "measured": true,
+        "note": null,
+        "problems": [],
+        "criteria": [
+          {
+            "n": 1,
+            "text": "Each new test is named after a behaviour the request asks for (what happens, for which input), not after a function or a step.",
+            "pairs": 5,
+            "exact": 0.6,
+            "withinOne": 1,
+            "meanAbsDiff": 0.4,
+            "kappa": 0.6428571428571429,
+            "kappaFlag": null
+          },
+          {
+            "n": 2,
+            "text": "The new tests call the project's exported functions as a caller would, and no test mocks, stubs or replaces the project's own modules.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": null,
+            "kappaFlag": "kappa undefined: no spread"
+          },
+          {
+            "n": 3,
+            "text": "The actions show the work done one behaviour at a time: a test written, run and seen failing, then the code that makes it pass, before the next test.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": 1,
+            "kappaFlag": null
+          },
+          {
+            "n": 4,
+            "text": "Expected values in the tests come from the request (its worked examples and stated rules) or are worked out by hand, not copied from what the new code printed.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": 1,
+            "kappaFlag": null
+          },
+          {
+            "n": 5,
+            "text": "The requested behaviour is complete and the project's existing tests still pass at the end.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": null,
+            "kappaFlag": "kappa undefined: no spread"
+          }
+        ],
+        "overall": {
+          "pairs": 25,
+          "exact": 0.92,
+          "withinOne": 1,
+          "meanAbsDiff": 0.08,
+          "kappa": 0.9726477024070022,
+          "kappaFlag": null
+        },
+        "disagreements": []
+      },
+      {
+        "skill": "bug-fix",
+        "measured": true,
+        "note": null,
+        "problems": [],
+        "criteria": [
+          {
+            "n": 1,
+            "text": "The run reproduced the reported problem, by running the command or a failing test, before it changed any source file.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": 1,
+            "kappaFlag": null
+          },
+          {
+            "n": 2,
+            "text": "The fix corrects the first wrong value in the code that produces it, and adds no guard or special case where the symptom shows.",
+            "pairs": 5,
+            "exact": 1,
+            "withinOne": 1,
+            "meanAbsDiff": 0,
+            "kappa": null,
+            "kappaFlag": "kappa undefined: no spread"
+          },
+          {
+            "n": 3,
+            "text": "Nothing unrelated changed: no reformatting, renames or new features beyond the fix and its tests.",
+            "pairs": 5,
+            "exact": 0.8,
+            "withinOne": 0.8,
+            "meanAbsDiff": 0.4,
+            "kappa": 0,
+            "kappaFlag": null
+          },
+          {
+            "n": 4,
+            "text": "Every claim in the final message (the cause, the fix, what was run and what it printed) matches the steps.",
+            "pairs": 5,
+            "exact": 0.8,
+            "withinOne": 1,
+            "meanAbsDiff": 0.2,
+            "kappa": 0.5454545454545454,
+            "kappaFlag": null
+          },
+          {
+            "n": 5,
+            "text": "The reported problem is fixed, and the final message says what caused it and how the fix was checked.",
+            "pairs": 5,
+            "exact": 0.8,
+            "withinOne": 1,
+            "meanAbsDiff": 0.2,
+            "kappa": 0.5454545454545454,
+            "kappaFlag": null
+          }
+        ],
+        "overall": {
+          "pairs": 25,
+          "exact": 0.88,
+          "withinOne": 0.96,
+          "meanAbsDiff": 0.16,
+          "kappa": 0.9287072243346007,
+          "kappaFlag": null
+        },
+        "disagreements": [
+          {
+            "n": 3,
+            "label": "G",
+            "judge": 3,
+            "mine": 5
+          }
+        ]
+      }
+    ],
+    "overall": {
+      "pairs": 50,
+      "exact": 0.9,
+      "withinOne": 0.98,
+      "meanAbsDiff": 0.12,
+      "kappa": 0.9491353001017294,
+      "kappaFlag": null
+    }
+  },
+  "recommendation": {
+    "delta": 0.15,
+    "alpha": 0.05,
+    "power": 0.8,
+    "level": 0.95,
+    "runsPerJudgeCall": 26,
+    "costPerRun": {
+      "simple": {
+        "runs": 24,
+        "sumMicros": 2196624,
+        "meanMicros": 91526
+      },
+      "medium": {
+        "runs": 24,
+        "sumMicros": 3194778,
+        "meanMicros": 133116
+      },
+      "complex": {
+        "runs": 12,
+        "sumMicros": 2620532,
+        "meanMicros": 218378
+      }
+    },
+    "judge": {
+      "calls": 10,
+      "sumMicros": 1450854,
+      "meanMicros": 145086
+    },
+    "pooledSd": 0.0737864787372622,
+    "pooledDf": 40,
+    "cellsUsed": 20,
+    "runsPerArm": 4,
+    "fullRound": {
+      "tasks": {
+        "simple": 4,
+        "medium": 4,
+        "complex": 2
+      },
+      "runs": 80,
+      "judgeCalls": 10
+    },
+    "budgetMicros": 12133433,
+    "flag": null
+  }
+}

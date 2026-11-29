@@ -1,0 +1,72 @@
+{
+  "A": {
+    "skill": "tdd",
+    "task": "booking-cancel",
+    "difficulty": "complex",
+    "variant": "without",
+    "n": 1
+  },
+  "B": {
+    "skill": "tdd",
+    "task": "duration-parse",
+    "difficulty": "simple",
+    "variant": "without",
+    "n": 3
+  },
+  "C": {
+    "skill": "tdd",
+    "task": "page-slice",
+    "difficulty": "simple",
+    "variant": "with",
+    "n": 3
+  },
+  "D": {
+    "skill": "tdd",
+    "task": "discount-codes",
+    "difficulty": "medium",
+    "variant": "without",
+    "n": 3
+  },
+  "E": {
+    "skill": "tdd",
+    "task": "version-ranges",
+    "difficulty": "medium",
+    "variant": "with",
+    "n": 3
+  },
+  "F": {
+    "skill": "bug-fix",
+    "task": "tax-cent-off",
+    "difficulty": "medium",
+    "variant": "without",
+    "n": 2
+  },
+  "G": {
+    "skill": "bug-fix",
+    "task": "region-price-cache",
+    "difficulty": "medium",
+    "variant": "with",
+    "n": 2
+  },
+  "H": {
+    "skill": "bug-fix",
+    "task": "month-end-renewal",
+    "difficulty": "simple",
+    "variant": "without",
+    "n": 2
+  },
+  "I": {
+    "skill": "bug-fix",
+    "task": "last-page-missing",
+    "difficulty": "simple",
+    "variant": "with",
+    "n": 3
+  },
+  "J": {
+    "skill": "bug-fix",
+    "task": "checkout-night-charged",
+    "difficulty": "complex",
+    "variant": "with",
+    "n": 3
+  }
+}

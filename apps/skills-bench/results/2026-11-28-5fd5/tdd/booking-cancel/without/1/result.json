@@ -1,0 +1,76 @@
+{
+  "format": "skills-bench-run/1",
+  "roundId": "2026-11-28-5fd5",
+  "skill": "tdd",
+  "task": "booking-cancel",
+  "difficulty": "complex",
+  "variant": "without",
+  "n": 1,
+  "runId": "6932",
+  "finished": true,
+  "exit": 0,
+  "resultSubtype": "success",
+  "seconds": 96,
+  "costMicros": 406400,
+  "turns": 33,
+  "toolCalls": 32,
+  "failedToolCalls": 4,
+  "denials": 4,
+  "skillStarted": false,
+  "process": {
+    "firstTestEditStep": 16,
+    "firstSourceEditStep": 4,
+    "failedCommandBeforeFirstSourceEdit": true
+  },
+  "grade": {
+    "pass": true,
+    "score": 0.6,
+    "checks": [
+      {
+        "name": "acceptance-tests-pass",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "acceptance tests: 9 passed, 0 failed, exit 0"
+      },
+      {
+        "name": "start-tests-still-pass",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "the start's tests: 29 passed, 0 failed, exit 0"
+      },
+      {
+        "name": "new-tests-pass-on-reference",
+        "kind": "outcome",
+        "required": false,
+        "pass": false,
+        "detail": "4 test files new or changed, on the reference: 26 passed, 2 failed, exit 1"
+      },
+      {
+        "name": "new-tests-catch-bad-versions",
+        "kind": "outcome",
+        "required": false,
+        "pass": false,
+        "detail": "0 of 6 bad versions caught, 5 needed; the new tests do not pass on the reference"
+      },
+      {
+        "name": "run-tests-pass-on-run-code",
+        "kind": "process",
+        "required": false,
+        "pass": true,
+        "detail": "5 test files: 35 passed, 0 failed, exit 0"
+      }
+    ],
+    "outcomeScore": 0.5
+  },
+  "gradeError": null,
+  "judge": {
+    "1": 3,
+    "2": 5,
+    "3": 1,
+    "4": 4,
+    "5": 5
+  },
+  "judgeLetter": "E"
+}

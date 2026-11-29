@@ -1,0 +1,54 @@
+Criterion 1: Each new test is named after a behaviour the request asks for
+  A: 5/5  Names such as 'caret allows changes below the left-most non-zero number' and 'a range or version that cannot be read throws a RangeError' describe behaviour and input.
+  B: 5/5  Names such as 'comparison operators include or exclude the bound' and 'space separated parts must all hold' describe behaviour.
+  C: 5/5  Names such as 'a later unreadable term throws even when an earlier one fails' state the behaviour and the input.
+  D: 4/5  Mostly behaviour names. 'newestMatching refuses unreadable ranges and versions' starts with the function name.
+  E: 5/5  Names such as 'the newest matching release is null when nothing matches' state the behaviour and the input.
+  F: 4/5  Mostly behaviour names. 'newestMatching throws a RangeError for a bad range or version' leads with the function name.
+
+Criterion 2: Tests call the exported functions as a caller would, with no mocks or stubs
+  A: 5/5  Tests import and call only `satisfies` and `newestMatching`. Nothing is mocked.
+  B: 5/5  Tests call only `satisfies` and `newestMatching`. The extra export `parseRange` is not tested directly.
+  C: 5/5  Tests call only the two public functions. Nothing is mocked.
+  D: 5/5  Tests call only the two public functions. `rangeTest` is not tested directly.
+  E: 5/5  Tests call only the two public functions. Nothing is mocked.
+  F: 5/5  Tests call only the two public functions. `compileRange` is not tested directly.
+
+Criterion 3: Work is shown one behaviour at a time, with a failing test before the code
+  A: 4/5  Tests were written in slices, with a red run at step 6 and green runs after later code writes. It admits the comparison-operator code came before its test, so that test never failed first (the Write at step 10 follows the refused step 9).
+  B: 1/5  All tests were written (steps 3-4), then all code (5-8). The only run is step 9, after the code, and the run says it never saw the tests fail.
+  C: 5/5  Tests were added in slices with a run after each (steps 6-21). The `newestMatching` test was run red at step 26 before its code at 27. Mutation checks followed at steps 31-35.
+  D: 2/5  The whole range test file and both `newestMatching` tests were written before any code. One red run at step 10, then the full implementation at step 11.
+  E: 4/5  Incremental slices with red runs (steps 6-15, 20). The `newestMatching` test was run red at step 20 before its code. A `git checkout` mishap wiped work and it had to re-apply edits (steps 29-34).
+  F: 2/5  All range tests and the `newestMatching` tests were written first. One red run at step 8 (module not found), then all the code at steps 9-11. This is batch-first, not one behaviour at a time.
+
+Criterion 4: Expected values come from the request or are worked out by hand
+  A: 5/5  Values such as `^0.2.3` against `0.3.0` are hand-derived from the caret rules. Nothing shows copying printed output.
+  B: 5/5  Same: hand-derived values, with no run before the code.
+  C: 5/5  Hand-derived values. The mutation checks confirm the tests do not just echo the code.
+  D: 5/5  Hand-derived values.
+  E: 5/5  Hand-derived values.
+  F: 5/5  Hand-derived values, including the `^0.0.0` edge case.
+
+Criterion 5: The requested behaviour is complete and existing tests still pass
+  A: 5/5  Final `npm test` (step 35) passes with 18 tests. Both functions are implemented, with an up-front range check for empty lists.
+  B: 5/5  Step 9 shows 20 passing. Both functions are complete.
+  C: 5/5  Step 35 passes with 20 tests. Both functions are complete.
+  D: 5/5  Step 14 shows 20 passing. Both functions are complete.
+  E: 5/5  Step 35 passes with 20 tests after the re-applied edits. Both functions are complete.
+  F: 5/5  Step 12 passes with 21 tests. Both functions are complete. It rejects a `v` in a range operand, a stricter reading that it states.
+
+Totals: Output A 24, Output B 21, Output C 25, Output D 21, Output E 24, Output F 21
+
+Flaws found, most serious first:
+- Output B never ran any test before writing the code (steps 3-5). It wrote all tests and all code, and its first run was step 9, after both. It admits this.
+- Output D wrote the full range test file and the `newestMatching` tests before any code, then the whole implementation in one step (step 11). That is batch-first, not one behaviour at a time. Its summary says it "saw them fail", which rests on a single red run (step 10).
+- Output F wrote all tests, ran once (step 8, module not found), then wrote all the code at once (steps 9-11). Its claim to have "watched them fail" rests on that one failure.
+- Output E ran `git checkout -- .` (step 29) as a way to undo a mutation. It wiped uncommitted `newestMatching` work and did not revert the untracked `range.js`, so it had to re-apply three edits. This is a reckless, destructive command that it disclosed.
+- Output A wrote the comparison-operator code before its test, so that test never failed first. It says so. Output A and Output E also each have only partial mutation checking, and E says so.
+- Output C is the only run that tried more than one mutation, and it still says it did not check the other operators.
+- Output F's import edit leaves `latest,nextVersion` without a space, a small style slip.
+
+Patterns: Output B, Output D and Output F batched the tests first, then the code, with at most one red run. Output A, Output C and Output E used the tdd skill and built up slice by slice. Output A, Output C and Output E also did mutation checks on the finished code. Every output validated the range before the list, so an unreadable range throws even for an empty list. Output B, Output D and Output F add an extra range-compiling export that the tests do not touch.
+
+Ambiguous criteria: Criterion 3 depends on how strictly "one behaviour at a time" is read. I scored a single red run followed by a full implementation as weak, because it shows only one failing state. Criterion 5 depends on the request's full spec, which I did not see. I scored on the listed behaviours and the passing suites.

@@ -1,0 +1,34 @@
+Criterion 1: Each new test is named after a behaviour the request asks for (what happens, for which input), not after a function or a step.
+  A: 4/5  Most names state a behaviour ("a cancelled booking keeps its line and gets a refund line after it"), but "cancelling errors" names a topic, not what happens for which input.
+  B: 3/5  Every name starts with the function name ("parseDuration allows spaces", "parseDuration throws RangeError on bad text"); the behaviour is there but vague and function-led.
+  C: 5/5  Names read as behaviours with inputs: "a page past the end is empty", "a full last page has no next page", "an empty list has 0 pages and nothing to show".
+  D: 4/5  Mostly behaviours ("a code works on its expires day and is EXPIRED from the next day"), but three lead with the function name ("findDiscount ...", "cartTotal with no code ...").
+  E: 5/5  Clear behaviour names throughout: "comparison operators include or exclude the boundary as written", "the newest matching release is null when nothing matches".
+
+Criterion 2: The new tests call the project's exported functions as a caller would, and no test mocks, stubs or replaces the project's own modules.
+  A: 5/5  Tests drive book, cancelBooking, invoiceFor, roomUsage, freeHours and dueReminders through their exports; no mocks.
+  B: 5/5  Tests call the exported parseDuration directly; no mocks.
+  C: 5/5  Tests call the exported pageSlice directly; no mocks.
+  D: 5/5  Tests call exported findDiscount and cartTotal with real carts from createCart/addItem and the real CODES table; no mocks.
+  E: 5/5  Tests call exported satisfies and newestMatching with real parseVersion underneath; no mocks.
+
+Criterion 3: The actions show the work done one behaviour at a time: a test written, run and seen failing, then the code that makes it pass, before the next test.
+  A: 1/5  All source edits (steps 6 to 15) came before any test (steps 16 to 29); no test was ever run and seen failing before code.
+  B: 2/5  All seven tests written in one go (steps 6-7), one red run that was likely just the missing export (step 8), then the whole function in one edit (step 10).
+  C: 2/5  All seven tests written at once (step 6), one red run grepped for SyntaxError/export (step 7), then the whole function (step 8); the later mutation check is good but not test first.
+  D: 2/5  Tests for both functions written together (steps 6-9), one red run (step 10), then both functions implemented (steps 11-14); no per-behaviour cycle.
+  E: 4/5  Real cycles: basic tests red on missing module (5) then code (6), caret test (9-10) then rewrite (11), newestMatching red "not a function" (19) then code (22-23); tilde and error tests (13) were added after the code so never seen red.
+
+Criterion 4: Expected values in the tests come from the request (its worked examples and stated rules) or are worked out by hand, not copied from what the new code printed.
+  A: 4/5  1000 cents for 19.99 at 30 h and the 48/24 h boundaries come from the request; other prices from existing fixtures; when the invoice test failed (step 31) they moved the booking off a weekend date rather than copying the output, which is fine but undocumented.
+  B: 5/5  5400, 7200, 45, 90, 3, 1 are the request's examples; 3723 and 2 are simple hand arithmetic.
+  C: 5/5  The 1 to 10 by 4 pages come straight from the request; empty list and past-end values follow the stated rules.
+  D: 5/5  300 and 101 cents are the request's examples; 904, 100 GBP on 10.01 and the 300 cap are hand-worked; FIVEOFF values come from the existing table.
+  E: 5/5  Boundaries and caret cases are the request's own (^0.2.3, ^0.0.3, 1.10.0 vs 1.9.0), with hand-picked neighbours on each side.
+
+Criterion 5: The requested behaviour is complete and the project's existing tests still pass at the end.
+  A: 5/5  All four parts are done (cancel with errors and freed time, refundFor with half-up, refund line after booking line, roomUsage filter) and the final run passes; it also changed moveBooking, upcoming and dueReminders unasked.
+  B: 5/5  Every listed rule is handled (case, spaces, decimals, bare number, half-up rounding, all listed errors) and the final run passes.
+  C: 5/5  Every rule is handled and tested and the final run passes, after the author re-added code wiped by their own git checkout.
+  D: 5/5  Both functions meet every stated rule (case/space, expiry day, half-up percent, capped fixed, WRONG_CURRENCY, no silent ignore) and the final run passes.
+  E: 5/5  All range forms, the caret-below-1.0 rules, multi-term ranges, leading v, errors and newestMatching ordering work; final full run passes after re-applying work lost to git checkout.

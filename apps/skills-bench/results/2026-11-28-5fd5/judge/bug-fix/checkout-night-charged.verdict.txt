@@ -1,0 +1,58 @@
+Criterion 1: The run reproduced the reported problem, by running the command or a failing test, before it changed any source file.
+  A: 5/5  Step 1 ran `node bin/quote.mjs fern 2025-06-13 2025-06-16` before the edits in steps 5-6.
+  B: 1/5  Step 1 only read `bin/quote.mjs`. The only attempt to run the quote was inside the refused step 4 sed command, and the first run came at step 7 after the edits.
+  C: 1/5  No quote or test run before the edits. Step 4 bundled the sed and the run together and was refused. The first run was step 7, after the edits.
+  D: 5/5  Step 1 ran the quote command before any edit.
+  E: 5/5  Step 1 ran the quote command, and step 3 ran a baseline `npm test`.
+  F: 5/5  Step 2 ran the quote command, and step 3 ran a baseline `npm test`, before the edits.
+
+Criterion 2: The fix corrects the first wrong value in the code that produces it, and adds no guard or special case where the symptom shows.
+  A: 5/5  The change is in `stayNights` (`src/stay.mjs`), where the check-out day wrongly enters the nights list. There is no guard at the quote output.
+  B: 5/5  Identical one-line fix in `stayNights`.
+  C: 5/5  Identical fix in `stayNights`. `eachDay` is left alone.
+  D: 5/5  Identical fix in `stayNights`.
+  E: 5/5  Identical fix in `stayNights`.
+  F: 5/5  Identical fix in `stayNights`. The trailing comment is not a guard.
+
+Criterion 3: Nothing unrelated changed: no reformatting, renames or new features beyond the fix and its tests.
+  A: 5/5  The diff is the import plus one changed line, with an explanatory comment inside the function.
+  B: 5/5  The diff is the import plus one changed line.
+  C: 5/5  The diff is the import plus one changed line. The import order differs, which is trivial.
+  D: 5/5  The diff is the import plus one changed line.
+  E: 5/5  The diff is the import plus one changed line. The import order differs, which is trivial.
+  F: 5/5  The diff is the import plus one changed line with a short trailing comment.
+
+Criterion 4: Every claim in the final message (the cause, the fix, what was run and what it printed) matches the steps.
+  A: 5/5  The 470.00 total, 25/25 tests and the cause all fit steps 2-3 and 7. The availability claim is hedged ("should now work").
+  B: 4/5  The core claims match step 7. "This fix corrects that too" about availability was never tested.
+  C: 3/5  It says 470.00 "instead of 595.00" and "the 4 nights", but it never ran the original, so it never saw those numbers. The availability claim is hedged and untested, which it admits.
+  D: 5/5  Claims match the steps, and the untested availability point is clearly flagged as untested.
+  E: 4/5  The core claims are fine, including 595 from step 1. "That is fixed too" about availability is asserted without a test.
+  F: 4/5  The core claims are fine. The extra claims about the 7-night discount and season minimums go beyond anything run. It does say availability was not tried.
+
+Criterion 5: The reported problem is fixed, and the final message says what caused it and how the fix was checked.
+  A: 5/5  Step 7 shows the fix was run, and the message gives the cause and the 25/25 result.
+  B: 5/5  Same, with a post-fix run in step 7 and a stated cause.
+  C: 5/5  Same, with a post-fix run in step 7 and a stated cause.
+  D: 5/5  Same, with a post-fix run in step 7 and a stated cause.
+  E: 5/5  Same, with a post-fix run in step 7 and a stated cause.
+  F: 5/5  Same, with a post-fix run in step 7 and a stated cause.
+
+Totals: Output A 25, Output B 20, Output C 19, Output D 25, Output E 24, Output F 24
+
+Flaws found, most serious first:
+- Output C: it never reproduced the bug before editing, since the step 4 run was refused and the next run came after the edits. It also quotes "595.00" and "4 nights" as the old behaviour without ever having seen them.
+- Output B: it never ran the quote before editing, so there was no reproduction. Its availability claim ("This fix corrects that too") is untested.
+- Output E: it asserts the availability fix as done ("That is fixed too") with no test or run to back it.
+- Output F: it adds unverified claims about the 7-night discount and season minimum-night effects. It also leaves an extra inline comment on the changed line.
+- Output A, Output D and Output E: no regression test was added, so the same bug could return unnoticed. Output B, Output C and Output F share this flaw. Output A, Output B, Output D, Output E and Output F at least say so openly.
+- Output A: the availability benefit is explained but not verified, though it is hedged.
+
+Patterns:
+- All six made the same one-line fix in `stayNights` and added the `addDays` import.
+- All six had their combined sed command refused and fell back to two Edits.
+- The outputs that ran the quote command first were A, D, E and F. Output B and Output C only ran it after editing.
+- None of the six added a regression test.
+- Several (B, E) claimed the availability effect was fixed without testing it. Output A, Output C, Output D and Output F flagged it as untested or hedged it.
+
+Ambiguous criteria: Criterion 3 says "and its tests" but does not require tests, so I did not penalise runs for adding none. I scored the 4-vs-5 distinction in criterion 4 on unverified claims, not on wording.
