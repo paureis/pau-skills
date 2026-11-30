@@ -50,7 +50,13 @@ export async function resumeCommand(o, out, err) {
     }
     return t;
   });
-  const plan = authOf(x.auth, o.passEnv);
+  // The runs get the names the experiment recorded, so every run of it got the same ones.
+  const given = [...new Set(o.passEnv)].sort();
+  if (given.length && given.join(',') !== x.passEnv.join(',')) {
+    throw new Refused(`this experiment passes on ${x.passEnv.join(', ') || 'no variable'}; resume it with the same --pass-env, or none`);
+  }
+  const passEnv = x.passEnv;
+  const plan = authOf(x.auth, passEnv);
   if (plan.isolation !== x.isolation) throw new Refused(`this experiment ran with isolation ${x.isolation}; auth ${x.auth} gives ${plan.isolation} now`);
   const snapshots = {};
   for (const name of new Set(x.tasks.map((t) => t.skill))) {
@@ -59,7 +65,7 @@ export async function resumeCommand(o, out, err) {
     if (!existsSync(snapshots[name])) throw new Refused(`the skill snapshot ${snapshots[name]} is gone, so the with runs cannot get the same skill`);
   }
   const p = makePlan(tasks, { n: x.n, seed: x.seed, prices: x.priceMicros });
-  const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv: o.passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
+  const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
   const made = [];
   const interrupted = [];
   let left = 0;
@@ -85,7 +91,7 @@ export async function resumeCommand(o, out, err) {
     if (rec.modelReported) ctx.models.add(rec.modelReported);
     ctx.state(r.task).runsMade += 1;
   }
-  Object.assign(x, { capMicros, passEnv: [...new Set([...(x.passEnv || []), ...o.passEnv])].sort(), parallel: o.parallel ?? x.parallel });
+  Object.assign(x, { capMicros, parallel: o.parallel ?? x.parallel });
   ctx.capMicros = capMicros;
   ctx.parallel = x.parallel;
   // A stopped engine could not remove its run folders, and this one may not (removeRunFolder deletes only its own).

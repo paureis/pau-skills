@@ -180,11 +180,11 @@ test('resume after the engine was killed: the interrupted run is recorded from i
     assert.ok(root && existsSync(root), 'the stopped engine left its run folder');
     const before = runLogs(s).length;
     // Another model is refused, and nothing runs.
-    const other = engine(s, ['run', '--resume', dir, '--max-usd', '5', '--model', 'other-model', '--pass-env', 'FAKE_ENGINE_LOG']);
+    const other = engine(s, ['run', '--resume', dir, '--max-usd', '5', '--model', 'other-model']);
     assert.equal(other.code, 1);
     assert.match(other.stderr, /refused: this experiment has model fake-model/);
     assert.equal(runLogs(s).length, before);
-    const r = engine(s, ['run', '--resume', dir, '--max-usd', '5', '--pass-env', 'FAKE_ENGINE_LOG']);
+    const r = engine(s, ['run', '--resume', dir, '--max-usd', '5']);
     assert.equal(r.code, 0, r.stderr);
     assert.ok(r.stdout.includes(`remove it by hand: rm -rf ${root}`), r.stdout);
     assert.ok(existsSync(root), 'resume never deletes it');
@@ -219,7 +219,7 @@ test('resume records a run folder with no transcript as not finished, and skips 
   rmSync(join(lost.dir, 'result.json'));
   rmSync(join(lost.dir, 'transcript.jsonl'));
   const before = runLogs(s).length;
-  const r = engine(s, ['run', '--resume', dir, '--max-usd', '5', '--pass-env', 'FAKE_ENGINE_LOG']);
+  const r = engine(s, ['run', '--resume', dir, '--max-usd', '5']);
   assert.equal(r.code, 0, r.stderr);
   assert.equal(runLogs(s).length, before, 'nothing is run again');
   assert.equal(readFileSync(join(kept.dir, 'result.json'), 'utf8'), keptBefore);

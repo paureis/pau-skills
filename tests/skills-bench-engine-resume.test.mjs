@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  SETTINGS, sandbox, engine, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
+  SETTINGS, sandbox, engine, runArgs, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
 } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
 
 const T = { timeout: 60000 };
@@ -58,4 +58,20 @@ test('resume refuses a task whose prompt or start folder changed since the exper
   assert.equal(r.code, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /changed since the experiment began/);
   assert.equal(runLogs(s).length, before, 'nothing ran');
+});
+
+test('resume passes on the names the experiment recorded, and refuses a different --pass-env', T, () => {
+  const s = sandbox();
+  assert.equal(engine(s, runArgs(s, '--task', 'order-names', '--n', '1')).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  const before = runLogs(s).length;
+  let r = resume(s, dir, '--pass-env', 'FAKE_ENGINE_LOG');
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /refused: this experiment passes on FAKE_ENGINE_LOG, FAKE_ENGINE_MODE/);
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+  r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(runLogs(s).length, before + 1, 'the run got FAKE_ENGINE_LOG with no --pass-env given');
+  assert.deepEqual(readJson(join(dir, 'experiment.json')).passEnv, ['FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE']);
 });
