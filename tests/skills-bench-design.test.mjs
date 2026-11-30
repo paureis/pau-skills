@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { ROOT } from './helpers.mjs';
+import { ROOT, tempDir } from './helpers.mjs';
 import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
 import { summarizeExperiment } from '../apps/skills-bench/engine/summary.mjs';
 
@@ -29,6 +29,13 @@ const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
 test('a. the committed data is what build-data.mjs makes', () => {
   const r = spawnSync(process.execPath, [join(DESIGN, 'build-data.mjs'), '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, `build-data.mjs --check failed:\n${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /data is up to date/);
+  // Through a symbolic link the script must still run its check, never exit 0 having checked nothing.
+  const link = join(tempDir(), 'build-data.mjs');
+  symlinkSync(join(DESIGN, 'build-data.mjs'), link);
+  const viaLink = spawnSync(process.execPath, [link, '--check'], { encoding: 'utf8' });
+  assert.equal(viaLink.status, 0, `${viaLink.stdout}${viaLink.stderr}`);
+  assert.match(viaLink.stdout, /data is up to date/, 'run through a link, the check ran');
 });
 
 test('b. the sample summary has the fields of the engine summary', () => {

@@ -8,9 +8,9 @@
 //
 // Each output file is a classic script that sets part of window.BENCH, under 20,000 bytes, with only
 // repository-relative paths. The output is deterministic: no time, no random value, a fixed order.
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync, realpathSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REPO, parseUsdMicros } from '../lib/run/common.mjs';
 import { loadRegistry } from '../engine/registry.mjs';
 import { loadAllTasks } from '../engine/tasks.mjs';
@@ -218,4 +218,6 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
+// The real path, so a run through a symbolic link still runs (scripts/build-marketplace.mjs does the same).
+const isMain = (() => { try { return import.meta.url === pathToFileURL(realpathSync.native(process.argv[1])).href; } catch { return false; } })();
+if (isMain) process.exitCode = main(process.argv.slice(2));
