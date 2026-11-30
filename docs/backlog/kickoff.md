@@ -2,24 +2,26 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-first batch (Q46 the Skills Bench engine, pull request 114, release v0.27.3) is done. Next: **Q47**
-Skills Bench design directions (decision 39), then Q48 to Q52. Fill the item below with "Q47 Skills Bench design
-directions (docs/backlog/q47.md)". Q47 makes prototypes for the owner to pick from and changes no plugin, so it should
-not bump versions; say so in the PR. Read "Things that bit the thirty-first batch"
-(`docs/backlog/things-that-bit/batch-31.md`) and the thirtieth's first.
+The thirty-second batch (Q47 Skills Bench design directions, pull request 115, no release) is done. Next: **Q48**
+the Skills Bench app (decision 39), then Q49 to Q52. Fill the item below with "Q48 the Skills Bench app
+(docs/backlog/q48.md), in the <direction> direction from apps/skills-bench/design/". Before any brief, the owner names
+the direction from Q47 and answers the open questions in `apps/skills-bench/design/DESIGN.md` (whether the Skills list
+shows a bar per skill, controls in the data, full screen as a layout mode); if the kickoff does not say, ask first.
+Q48 builds in `apps/` and changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit
+the thirty-second batch" (`docs/backlog/things-that-bit/batch-32.md`) and the thirty-first's first.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-second batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-third batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-30.md and
-   batch-31.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-31.md and
+   batch-32.md.
 3. The files the item names.
 
 First, before any brief:

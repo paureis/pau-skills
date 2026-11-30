@@ -172,7 +172,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q44 CI says when the roster lock base check found no base](backlog/q44.md) (done)
 - [Q45 Skills Bench pilot: does a skill help, with and without it](backlog/q45.md) (done)
 - [Q46 the Skills Bench engine](backlog/q46.md) (done)
-- [Q47 Skills Bench design directions](backlog/q47.md)
+- [Q47 Skills Bench design directions](backlog/q47.md) (done)
 - [Q48 the Skills Bench app](backlog/q48.md)
 - [Q49 Skills Bench plug-ins and the first add-ons](backlog/q49.md)
 - [Q50 Skills Bench runner adapters for other agents](backlog/q50.md)
@@ -234,8 +234,9 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
     110, no release: tests and CI only).
 36. Done: the thirtieth batch, Q45 the Skills Bench pilot (pull request 113, no release: no plugin changed).
 37. Done: the thirty-first batch, Q46 the Skills Bench engine (pull request 114, release v0.27.3).
-38. **Next:** Q47 Skills Bench design directions, then Q48 to Q51 in order: the app, plug-ins and add-ons, other runner
-    adapters, its own repository, then Q52 the engine follow-ups. The kickoff in [backlog/kickoff.md](backlog/kickoff.md)
-    runs Q47. Parked: Q25 and Q26.
+38. Done: the thirty-second batch, Q47 Skills Bench design directions (pull request 115, no release).
+39. **Next:** Q48 the Skills Bench app, in the direction the owner picks from Q47, then Q49 to Q51 in order: plug-ins
+    and add-ons, other runner adapters, its own repository, then Q52 the engine follow-ups. The kickoff in
+    [backlog/kickoff.md](backlog/kickoff.md) runs Q48. Parked: Q25 and Q26.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).
