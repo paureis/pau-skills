@@ -10,7 +10,7 @@ import { gradeRun } from '../lib/run/collect.mjs';
 import { claude } from './adapters/claude.mjs';
 import { makeRunFolder, saveProduced, removeRunFolder } from './isolation.mjs';
 import { resolveSkill } from './registry.mjs';
-import { Refused, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, usd } from './plan.mjs';
+import { Refused, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, taskHash, usd } from './plan.mjs';
 import { EXPERIMENT_FORMAT, NOT_FINISHED, writeResult, writeExperiment, claimExperimentDir, runDir, record, folderRecord } from './records.mjs';
 
 /** A path for a record: relative to the repository root when inside it, else as it is. */
@@ -242,10 +242,10 @@ async function start(o, out, err) {
     format: EXPERIMENT_FORMAT, id, startedAt: now, endedAt: now, adapter: claude.id, adapterVersion, auth, isolation: plan.isolation,
     model: o.model, modelsReported: [], n, seed, parallel: o.parallel ?? settings.parallel, capMicros, estimateMicros: p.estimate,
     spentMicros: 0, hardStopFactor: settings.hardStopFactor, priceMicros: prices, settings: shown(settings.file),
-    registry: shown(registry.file), passEnv: [...new Set(o.passEnv)].sort(), runFolders: [], skills: {},
+    registry: shown(registry.file), allowTools: settings.allowTools, passEnv: [...new Set(o.passEnv)].sort(), runFolders: [], skills: {},
     tasks: tasks.map((t) => ({
       skill: t.skill, task: t.id, difficulty: t.difficulty, status: 'planned', runsPlanned: 2 * n, runsMade: 0,
-      hardStopMicros: hardStopOf(t.difficulty, prices, settings.hardStopFactor),
+      hardStopMicros: hardStopOf(t.difficulty, prices, settings.hardStopFactor), contentSha256: taskHash(t),
     })),
   };
   const failed = [];

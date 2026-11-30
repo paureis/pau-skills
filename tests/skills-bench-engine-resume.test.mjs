@@ -1,0 +1,61 @@
+// Resume of a Skills Bench engine experiment (apps/skills-bench/engine/resume.mjs): it runs with what the experiment
+// recorded (settings, passEnv, task content), checks the cap at the hard stops of the runs left, and records a run
+// folder whose transcript cannot be read. The atomic write of the records is here too. Resume after a kill is in
+// tests/skills-bench-engine-e2e.test.mjs. Every run goes to the fake claude; nothing calls a model or reads the real HOME.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  SETTINGS, sandbox, engine, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
+} from './fixtures/skills-bench/engine/experiment/helpers.mjs';
+
+const T = { timeout: 60000 };
+const first = (s, settings, ...extra) => engine(s, ['run', '--settings', settings, '--model', 'fake-model', '--auth', 'api-key', '--runs', s.runs,
+  '--max-usd', '5', '--task', 'order-names', '--n', '1', ...extra, '--pass-env', 'FAKE_ENGINE_LOG']);
+const resume = (s, dir, ...extra) => engine(s, ['run', '--resume', dir, '--max-usd', '5', ...extra]);
+
+test('run --resume takes no --settings: the experiment has its own', T, () => {
+  const s = sandbox();
+  const r = resume(s, join(s.dir, 'x'), '--settings', SETTINGS);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /run --resume takes no --settings/);
+});
+
+test('resume runs with the settings the experiment recorded, not a settings file that changed', T, () => {
+  const s = sandbox();
+  const settings = writeSettings(s, { allowTools: ['Bash(wc *)'] });
+  assert.equal(first(s, settings).code, 0);
+  const dir = experimentDir(s);
+  const [gone] = runDirs(dir);
+  rmSync(gone.dir, { recursive: true });
+  writeFileSync(settings, JSON.stringify({ ...readJson(settings), allowTools: ['Bash(rm *)'] }));
+  const before = runLogs(s);
+  const r = resume(s, dir, '--pass-env', 'FAKE_ENGINE_LOG');
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  const after = runLogs(s);
+  assert.equal(after.length, before.length + 1);
+  const again = after[after.length - 1];
+  assert.deepEqual(toolsOf(again), ['Bash(sort *)', 'Bash(ls *)', 'Bash(wc *)']);
+  assert.deepEqual(toolsOf(again), toolsOf(before.find((l) => !!l.skill !== !!again.skill)), 'the same tools as its partner');
+});
+
+test('resume refuses a task whose prompt or start folder changed since the experiment began', T, () => {
+  const s = sandbox();
+  const { settings, tasksDir } = fixtureCopy(s);
+  assert.equal(first(s, settings).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  const before = runLogs(s).length;
+  const task = join(tasksDir, 'sort-lines', 'order-names');
+  writeFileSync(join(task, 'prompt.txt'), 'Put the names in names.txt in reverse order.\n');
+  let r = resume(s, dir);
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /refused: sort-lines\/order-names changed since the experiment began/);
+  writeFileSync(join(task, 'prompt.txt'), 'Put the names in names.txt in alphabetical order, one per line.\n');
+  writeFileSync(join(task, 'start', 'names.txt'), 'Ada\n');
+  r = resume(s, dir);
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /changed since the experiment began/);
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+});

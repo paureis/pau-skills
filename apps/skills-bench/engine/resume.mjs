@@ -2,12 +2,13 @@
 // what it is given, records the runs a stopped engine left without a result.json from their folders, and runs the
 // rest under the start rule. ENGINE.md, Resume, says what it refuses and why.
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { claude } from './adapters/claude.mjs';
 import { loadRegistry } from './registry.mjs';
 import { loadAllTasks } from './tasks.mjs';
 import { experimentProblem } from './results.mjs';
-import { Refused, refusing, settingsOf, parseCap, selectTasks, makePlan, usd } from './plan.mjs';
+import { REPO } from '../lib/run/common.mjs';
+import { Refused, refusing, parseCap, selectTasks, makePlan, taskHash, usd } from './plan.mjs';
 import { writeResult, runDir, folderRecord } from './records.mjs';
 import { makeContext, execute, outsideRepo, authOf } from './experiment.mjs';
 
@@ -24,12 +25,15 @@ export async function resumeCommand(o, out, err) {
   const file = join(dir, 'experiment.json');
   if (!existsSync(file)) throw new Refused(`${file} does not exist; give the folder of an experiment this engine started`);
   const x = readExperimentJson(file);
-  const bad = experimentProblem(x) ?? (Number.isSafeInteger(x.seed) && Array.isArray(x.runFolders) && x.adapter === claude.id ? null : 'it was not written by this engine');
+  const ours = Number.isSafeInteger(x.seed) && Array.isArray(x.runFolders) && x.adapter === claude.id && typeof x.registry === 'string'
+    && Array.isArray(x.allowTools) && Array.isArray(x.passEnv) && x.tasks.every((t) => typeof t.contentSha256 === 'string');
+  const bad = experimentProblem(x) ?? (ours ? null : 'it was not written by this engine');
   if (bad) throw new Refused(`${file}: ${bad}`);
   for (const k of ['model', 'auth', 'n', 'seed']) {
     if (o[k] !== undefined && o[k] !== x[k]) throw new Refused(`this experiment has ${k} ${x[k]}; resume it with the same --${k}, or none`);
   }
-  const settings = settingsOf(o.settings);
+  // The experiment's own settings: its registry and tool rules (its prices and hard stop factor are in x as well).
+  const settings = { registry: isAbsolute(x.registry) ? x.registry : join(REPO, x.registry), allowTools: x.allowTools };
   const keys = (list) => list.map((t) => `${t.skill}/${t.task ?? t.id}`).join(', ');
   if (o.skills.length || o.tasks.length) {
     const picked = selectTasks(settings, o).tasks;
@@ -41,7 +45,9 @@ export async function resumeCommand(o, out, err) {
   const tasks = x.tasks.map((xt) => {
     const t = loaded.tasks.find((y) => y.skill === xt.skill && y.id === xt.task);
     if (!t) throw new Refused(`${xt.skill}/${xt.task} is not in the registry's tasks any more`);
-    if (t.difficulty !== xt.difficulty) throw new Refused(`${xt.skill}/${xt.task} is ${t.difficulty} now, ${xt.difficulty} in the experiment`);
+    if (t.difficulty !== xt.difficulty || taskHash(t) !== xt.contentSha256) {
+      throw new Refused(`${xt.skill}/${xt.task} changed since the experiment began (its prompt, tools, time limit, start folder or grader), so its runs would not be alike`);
+    }
     return t;
   });
   const plan = authOf(x.auth, o.passEnv);

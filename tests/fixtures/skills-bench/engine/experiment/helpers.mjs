@@ -3,7 +3,7 @@
 // readers for what it wrote. Every engine child gets HOME and TMPDIR inside the sandbox, never the real ones.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo, tempDir } from '../../../../helpers.mjs';
 
@@ -100,7 +100,9 @@ export function filesUnder(dir) {
 /** Waits for cond() to be true, checking every 25 ms, for up to ms. */
 export async function until(cond, ms = 20_000, what = 'the condition') {
   const end = Date.now() + ms;
-  while (!cond()) {
+  // A probe that throws (a folder not made yet) counts as not yet.
+  const probe = () => { try { return cond(); } catch { return false; } };
+  while (!probe()) {
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
     await new Promise((r) => setTimeout(r, 25));
   }
@@ -120,6 +122,19 @@ export function writeSettings(s, patch = {}) {
   writeFileSync(file, JSON.stringify({ ...readJson(SETTINGS), ...patch }, null, 2));
   return file;
 }
+
+/** A copy of the fixture tasks in the sandbox, with a registry and settings that use it: { settings, tasksDir }. */
+export function fixtureCopy(s, patch = {}) {
+  const tasksDir = join(s.dir, 'tasks');
+  cpSync(join(FIX, 'tasks'), tasksDir, { recursive: true });
+  const registry = join(s.dir, 'registry.json');
+  writeFileSync(registry, JSON.stringify({ format: 'skills-bench-registry/1', skills: ['sort-lines', 'tidy-notes'].map((name) => (
+    { name, from: { folder: join(FIX, 'skills', name) }, tasks: join(tasksDir, name) })) }));
+  return { settings: writeSettings(s, { registry, ...patch }), tasksDir, registry };
+}
+
+/** The tools a run in the log was allowed, without its Skill(...) entry. */
+export const toolsOf = (l) => l.argv.slice(l.argv.indexOf('--allowedTools') + 1).filter((a) => !a.startsWith('Skill('));
 
 /** git in a test repository, with the sandbox HOME and no system config, no signing and no upkeep. */
 export function git(s, cwd, ...args) {

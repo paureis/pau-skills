@@ -14,7 +14,7 @@ export const USAGE = `usage:
   node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]...
       [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
       [--settings <file>]
-  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...] [--settings <file>]
+  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
   node apps/skills-bench/engine.mjs report <experiment folder> [--write] [--settings <file>]
 Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 
@@ -31,8 +31,9 @@ const FLAGS = {
   run: RUN,
   report: { '--write': 'bool' },
 };
-// What a resume may not be given: the runs folder is the experiment's parent, and the prices are the experiment's.
-const NOT_ON_RESUME = ['--runs', '--price'];
+// What a resume may not be given: the runs folder is the experiment's parent, and the settings and prices are the
+// experiment's own.
+const NOT_ON_RESUME = ['--runs', '--price', '--settings'];
 const fail = (msg) => { throw new UsageError(msg); };
 const camel = (flag) => flag.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 

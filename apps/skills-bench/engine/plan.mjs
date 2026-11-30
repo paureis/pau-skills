@@ -1,8 +1,10 @@
 // Skills Bench engine: which skills and tasks an experiment runs, the prices, the plan of runs in seeded pairs, and the
 // list and plan commands, which call no claude. ENGINE.md has the start rule and the commands.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { DIFFICULTIES, microsArg, parseUsdMicros } from '../lib/run/common.mjs';
 import { parsePrices } from '../lib/run/config.mjs';
-import { loadRegistry } from './registry.mjs';
+import { loadRegistry, folderHash } from './registry.mjs';
 import { loadTasks, loadAllTasks } from './tasks.mjs';
 import { loadSettings } from './args.mjs';
 
@@ -43,6 +45,18 @@ export function mergePrices(defaults, priceArgs = []) {
 
 /** The hard stop of one run: hardStopFactor x the price of its difficulty, a whole number of at least 1. */
 export const hardStopOf = (difficulty, prices, factor) => Math.max(1, factor * prices[difficulty]);
+
+/**
+ * sha256 in hex over what a run of a task gets: its prompt, tool rules, allowed words, time limit, slug and difficulty,
+ * every file of its start folder (folderHash) and its grader. Resume refuses a task whose hash changed.
+ */
+export function taskHash(t) {
+  const h = createHash('sha256');
+  const facts = { prompt: t.prompt, allowTools: t.allowTools, allowWords: t.allowWords, timeoutMin: t.timeoutMin, slug: t.slug, difficulty: t.difficulty };
+  h.update(`${JSON.stringify(facts)}\0${folderHash(t.startDir)}\0`);
+  h.update(readFileSync(t.grader));
+  return h.digest('hex');
+}
 
 /** The tools a run of a task may use: its own list, then the settings' list, without duplicates. */
 export const toolsOf = (task, settings) => [...new Set([...task.allowTools, ...settings.allowTools])];
