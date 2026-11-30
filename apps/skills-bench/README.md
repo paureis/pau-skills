@@ -29,9 +29,9 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
   the with minus without differences with error bars, write the report, and the methods. Nothing compares one skill
   with another.
 - `engine.mjs`, `engine.json` and `engine/ENGINE.md`: the engine's command line (`list`, `plan`, `run`, `run --resume`
-  and `report`, with its modules `engine/args.mjs`, `plan.mjs`, `experiment.mjs` and `records.mjs`), its settings, and
-  the runbook: the settings, every command, the layout, the cap and start rule, the auth switch, resume, killing and
-  cleanup.
+  and `report`, with its modules `engine/args.mjs`, `plan.mjs`, `experiment.mjs`, `resume.mjs` and `records.mjs`),
+  its settings, and the runbook: the settings, every command, the layout, the cap and start rule, the auth switch,
+  resume, killing and cleanup.
 
 ## What a round does
 

@@ -6,10 +6,11 @@ grades every run with the task's code grader, writes the experiment folder and p
 Each skill is measured only against its own runs without it: nothing compares one skill with another (decision 39).
 
 The code: `engine.mjs` (the command line), `engine/args.mjs` (arguments and settings), `engine/plan.mjs` (selection,
-prices, the seeded plan, `list` and `plan`), `engine/experiment.mjs` (run, resume, the start rule, killing) and
-`engine/records.mjs` (the records, the engine's own checks, atomic writes). It uses the merged modules as they are:
-registry and tasks (REGISTRY.md), the adapter and run folders (ADAPTERS.md), and reading and reporting (STATS.md).
-The tests are `tests/skills-bench-engine-run.test.mjs` and `tests/skills-bench-engine-e2e.test.mjs`, with a fake
+prices, the seeded plan, `list` and `plan`), `engine/experiment.mjs` (run, the start rule, killing),
+`engine/resume.mjs` (resume) and `engine/records.mjs` (the records, the engine's own checks, atomic writes). It
+uses the merged modules as they are: registry and tasks (REGISTRY.md), the adapter and run folders (ADAPTERS.md),
+and reading and reporting (STATS.md).
+The tests are `tests/skills-bench-engine-run.test.mjs`, `-e2e.test.mjs` and `-resume.test.mjs`, with a fake
 claude; they never call a model. Node 20+, standard library only.
 
 Rules that hold everywhere:
@@ -36,7 +37,8 @@ Rules that hold everywhere:
 - `usdPerRun`: the price of one run of each difficulty, a string of US dollars above 0.
 - `allowTools`: tool rules added to every task's own `allowTools`, without duplicates.
 
-Every command takes `--settings <file>` to use another settings file. A bad file is refused with every problem listed.
+Every command but `run --resume` takes `--settings <file>` to use another settings file; a resume uses what the
+experiment recorded. A bad file is refused with every problem listed.
 Unknown keys are refused, so a typo is never ignored.
 
 ## Commands
@@ -92,7 +94,8 @@ experiment folder instead. Exit 1 when the folder cannot be read. Problems with 
   and so is the order within each pair. A task's n counts its pairs in that order, so `<n>/` follows the plan.
 - Start rule: a pair starts only when spent + the hard stops of the runs in flight + 2 x the pair's hard stop is at
   most the cap. While runs are going, a pair that does not fit waits for one to end; when nothing runs and it still
-  does not fit, it is not run and the next pair is tried. So the with and without arms of a task stay equal.
+  does not fit, it is not run and the next pair is tried. So the with and without arms of a task stay equal. The
+  first time a task's pair is not run, a line says so: `<skill>/<task>: not run: the cap does not fit the next pair`.
 - A run with no cost is charged its hard stop: `chargedMicros` is `costMicros`, or `hardStopMicros` when there is no
   cost. A finished run with no cost line has its hard stop as its cost; a run that did not finish has
   `costMicros: null`. `spentMicros` is the sum of `chargedMicros`.
@@ -117,12 +120,14 @@ missing key or a `--pass-env` that names another login refuses the run. The auth
 
 1. Checks, with nothing written and nothing spent until all pass: the runs folder is outside the repository and
    `--max-usd` is given; the registry and the selected tasks load with no problem; the login check; the estimate
-   against the cap.
+   against the cap; each repository and folder skill resolves, its `SKILL.md` names it, and its folder holds no link
+   (a copied link could lead out of the snapshot).
 2. Makes the experiment folder `<runs>/<yyyy-mm-dd>` (the UTC date it starts), or the first free `-2` to `-9999`.
 3. Resolves each skill (a git source is cloned into `<runs>/.cache/git/`) and copies it once to
    `<runs>/.cache/<experiment id>/skills/<name>/`. Every with run installs from that copy, so a source that changes
-   during the experiment, or a shared clone checked out at another commit, cannot change what later runs get. A skill
-   that cannot be resolved fails its tasks with the reason.
+   during the experiment, or a shared clone checked out at another commit, cannot change what later runs get. A git
+   source needs the cache, so it is resolved only now; when one fails (or holds a link), its tasks are recorded as
+   failed with the reason and the engine stops before any run starts.
 4. Writes `experiment.json` before the first run, and again after every change, through a temp file and a rename.
 5. Runs the pairs under the start rule, at most `parallel` at once. Each run: a new run folder in the temp folder
    (the with arm installs the skill before the first commit and adds it with `add -f`, so a `.gitignore` in `start/`
@@ -146,7 +151,9 @@ missing key or a `--pass-env` that names another login refuses the run. The auth
 
 `experiment.json` holds the E4 fields STATS.md reads (id, times, adapter and its version, auth, isolation, model,
 `modelsReported`, n, seed, parallel, cap, estimate, spent, hard stop factor, prices, skills and tasks) plus `settings`,
-`registry`, `passEnv` (names), `runFolders`, and per task `hardStopMicros` and a `reason` when it failed.
+`registry`, `allowTools` (the settings' tool rules), `passEnv` (names), `runFolders`, and per task `hardStopMicros`,
+`contentSha256` (a sha256 of its prompt, tool rules, allowed words, time limit, slug, difficulty, start folder and
+grader) and a `reason` when it failed.
 `result.json` holds the run's facts: the folder's skill, task, arm and n, difficulty, adapter, auth, isolation,
 model, `modelReported`, `startedAt`, `seconds`, `finished`, `exit`, `signal`, `timedOut`, `aborted`,
 `resultSubtype`, the money, turns, tool calls, denials, `skillStarted`, and `grade` or `gradeError`. Before it writes
@@ -169,15 +176,25 @@ when there is no grade; before it writes `experiment.json`, that every task stat
 
 Run the same experiment again with `run --resume <experiment folder> --max-usd <x>`. `--max-usd` is the cap for the
 whole experiment, what was spent included. A `--model`, `--auth`, `--n`, `--seed`, `--skill` or `--task` that differs
-from the experiment is refused, and so is a login that now gives another isolation. The prices and runs folder are the
-experiment's own, so `run --resume` takes no `--price` or `--runs` (a usage error).
+from the experiment is refused, and so is a login that now gives another isolation. So every run of an experiment
+gets the same setup:
+
+- The settings are the experiment's own: its registry, tool rules, prices and hard stop factor, as recorded in
+  `experiment.json`. `run --resume` takes no `--settings`, `--price` or `--runs` (a usage error).
+- A task whose prompt, tool rules, allowed words, time limit, slug, difficulty, start folder or grader changed since
+  the experiment began (its `contentSha256` differs) is refused.
+- The runs get the `--pass-env` names the experiment recorded. Give `--pass-env` with the same names, or none; a
+  different list is refused.
+- The cap check adds each run left at its hard stop to what was spent, as the start rule does, and refuses with
+  nothing written when that passes `--max-usd`.
 
 - A run whose `<n>/result.json` exists is skipped.
 - A `<n>/` with no `result.json` (the engine was stopped during its run) is not run again: it gets a `result.json`
   from what `<n>/` holds. A missing or empty transcript gives `finished: false`, `costMicros: null`,
   `seconds: null`, and `chargedMicros` equal to the hard stop. Otherwise `finished`, the cost and the rest come from
   the transcript, and `seconds` is the result line's `duration_ms` rounded (0 without it) when it finished, null when
-  not. Its grade is null, with `gradeError` "the experiment stopped before this run was graded".
+  not. Its grade is null, with `gradeError` "the experiment stopped before this run was graded". A transcript the
+  adapter cannot read (a line such as `null`) counts as a run that did not finish, charged its hard stop.
 - Such a run whose transcript shows the Skill step but which did not finish keeps `skillStarted: true`. It counts in
   the skill's start rate.
 - What is spent is worked out again from every `result.json`. The other runs go on under the start rule.

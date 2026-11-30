@@ -4,10 +4,10 @@
 // tests/skills-bench-engine-e2e.test.mjs. Every run goes to the fake claude; nothing calls a model or reads the real HOME.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
-import { STOPPED } from '../apps/skills-bench/engine/records.mjs';
+import { STOPPED, writeJsonAtomic } from '../apps/skills-bench/engine/records.mjs';
 import {
   SETTINGS, sandbox, engine, runArgs, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
 } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
@@ -113,4 +113,24 @@ test('resume records a run whose transcript has a line it cannot read as not fin
   assert.equal(rec.chargedMicros, rec.hardStopMicros);
   assert.equal(rec.gradeError, STOPPED);
   assert.deepEqual(readExperiment(dir).problems, []);
+});
+
+test('records are written through a temp file and a rename: the old file stays whole and no temp file is left', () => {
+  const d = join(sandbox().dir, 'records');
+  mkdirSync(d);
+  const file = join(d, 'experiment.json');
+  writeJsonAtomic(file, { a: 1 });
+  const ino = statSync(file).ino;
+  const fd = openSync(file, 'r');
+  try {
+    writeJsonAtomic(file, { a: 2, long: 'x'.repeat(100000) });
+    assert.notEqual(statSync(file).ino, ino, 'a new file took the old one\'s place');
+    assert.deepEqual(JSON.parse(readFileSync(fd, 'utf8')), { a: 1 }, 'a reader of the old file still reads it whole');
+  } finally { closeSync(fd); }
+  assert.equal(readJson(file).a, 2);
+  assert.deepEqual(readdirSync(d), ['experiment.json'], 'no temp file is left');
+  // A write that fails before the rename (here the temp name is taken by a folder) leaves the old file as it was.
+  mkdirSync(join(d, `.experiment.json.${process.pid}.tmp`));
+  assert.throws(() => writeJsonAtomic(file, { a: 3 }));
+  assert.equal(readJson(file).a, 2);
 });

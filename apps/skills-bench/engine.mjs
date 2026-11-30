@@ -12,7 +12,8 @@
  *   node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
  *   node apps/skills-bench/engine.mjs report <experiment folder> [--write]
  *
- * Every command takes [--settings <file>] (default apps/skills-bench/engine.json). The runbook is
+ * Every command but run --resume takes [--settings <file>] (default apps/skills-bench/engine.json); a resume uses the
+ * settings the experiment recorded. The runbook is
  * apps/skills-bench/engine/ENGINE.md. SKILL_EVAL_CLAUDE names the command to run instead of claude; the tests use it.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
  */
