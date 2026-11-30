@@ -1,0 +1,6 @@
+{
+  "format": "skills-bench-registry/1",
+  "skills": [
+    { "name": "kettle", "from": { "folder": "skills/kettle" }, "tasks": "tests/fixtures/skills-bench/engine/registry/tasks/kettle" }
+  ]
+}
