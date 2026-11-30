@@ -11,7 +11,7 @@ import {
   extractActions, MAX_RUNS, rubricTemplate,
 } from './skill-eval-core.mjs';
 import { isInside, realOrPlanned, inheritedConfig, walk, readText, HOME_NAME, buildRun, readJson, money } from './skill-eval-files.mjs';
-import { mulberry32, shuffle } from './skill-eval-blind.mjs';
+import { mulberry32, shuffle, blindView } from './skill-eval-blind.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
 // setup
@@ -273,7 +273,9 @@ async function run(o, out, err) {
       // Worded the same either way, so the line does not say which variant the run had.
       notes.push(`isolation broken: the skills offered do not match this run's variant (unblind shows which)`);
     }
-    if (x.denials.length) notes.push(`refused by permissions: ${x.denials.join('; ')}`);
+    // This line is read before my-read.md and names the run, so a Skill denial, which names the skill, stays out.
+    const { denials } = blindView(x);
+    if (denials.length) notes.push(`refused by permissions: ${denials.join('; ')}`);
     if (res.exit !== 0 || !x.finished) bad++;
     out(`${r.id}: exit ${res.exit ?? res.signal ?? 'none'}, ${money(x.costUsd)}${notes.length ? `; ${notes.join('; ')}` : ''}`);
   }

@@ -15,7 +15,7 @@ const SKILL = 'larkspur-lines';
 const OTHER = 'fennel-check';
 const SKILL_LINE = /^\d+\. Skill:/m;
 
-/** A lab with one variant that installs SKILL and one with none, run with the stand-in; returns { lab, out }. */
+/** A lab with one variant that installs SKILL and one with none, run with the stand-in; returns { lab, out, ran }. */
 function blindLab() {
   const dir = join(scratch(), SKILL);
   mkdirSync(dir);
@@ -29,7 +29,7 @@ function blindLab() {
   const out = join(scratch(), 'b');
   const b = runNode(SCRIPT, { args: ['blind', s.lab, '--out', out, '--seed', '3'] });
   assert.equal(b.code, 0, b.stderr);
-  return { lab: s.lab, out };
+  return { lab: s.lab, out, ran: r.stdout + r.stderr };
 }
 
 const stepNumbers = (md) => {
@@ -38,7 +38,7 @@ const stepNumbers = (md) => {
 };
 
 describe('blind leaves out Skill calls', () => {
-  const { lab, out } = blindLab();
+  const { lab, out, ran } = blindLab();
   const p = plan(lab);
   const key = JSON.parse(readFileSync(join(lab, 'key.json'), 'utf8'));
   const variantOf = (letter) => p.runs.find((r) => r.id === key.labels[letter]).variant;
@@ -49,6 +49,15 @@ describe('blind leaves out Skill calls', () => {
     assert.deepEqual(findMetaWords(`${SKILL} ${OTHER}`), []);
     for (const prompt of Object.values(p.prompts)) assert.ok(!prompt.includes(SKILL));
     assert.deepEqual([...new Set(letters.map(variantOf))].sort(), ['alpha', 'bravo']);
+  });
+
+  test('what run prints names no Skill call and no skill, and still lists the other refusals', () => {
+    // run's output may be read before my-read.md, and ties each line to a run id.
+    assert.ok(!ran.includes('Skill:'), ran);
+    assert.ok(!ran.includes(SKILL), ran);
+    assert.ok(!ran.includes(OTHER), ran);
+    const refused = ran.split('\n').filter((l) => l.includes('refused by permissions: Bash: rm -rf build'));
+    assert.equal(refused.length, p.runs.length, ran);
   });
 
   test('no letter and not bundle.md holds a Skill step, a Skill denial or either skill name', () => {
