@@ -133,12 +133,13 @@ node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" run "$LAB" --model <model> --allow-too
   in `$LAB/runs/`, never in a run folder.
 
 Read every line it prints, one per run by its random id: a run that did not finish, a warning that the skills a run
-was offered do not match its variant (worded the same either way), and every refused tool call. A refusal that the
-run worked around is noise to note; a refusal that stopped the work (a mistyped path, a command the task needs)
-means the setup is wrong: fix it and run again with `--force`, which first rebuilds every run folder, HOME and
-installed variant from `$LAB/source/`, so no run starts from what the last one left. To see a run's steps as a
-letter file shows them, use `node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" actions "$LAB/runs/<id>.jsonl"`. A run that
-failed outright is a dropout; with fewer than two runs left per variant, fix the cause and run again.
+was offered do not match its variant (worded the same either way), and every refused tool call but a refused Skill
+call, which would name the skill. A refusal that the run worked around is noise to note; a refusal that stopped the
+work (a mistyped path, a command the task needs) means the setup is wrong: fix it and run again with `--force`, which
+first rebuilds every run folder, HOME and installed variant from `$LAB/source/`, so no run starts from what the last
+one left. To see the same steps a letter file shows, with the run's own paths, use
+`node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" actions "$LAB/runs/<id>.jsonl"`. A run that failed outright is a dropout;
+with fewer than two runs left per variant, fix the cause and run again.
 
 ## Phase 4: Read blind
 

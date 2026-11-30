@@ -141,7 +141,7 @@ rounded half up.
 - `exit` is the exit code of claude (null when it was killed); `resultSubtype` is the subtype of the last result line.
 - `denials` counts the tool calls the permissions refused.
 - `skillStarted` is true when a Skill step names the task's skill (or `<plugin>:<skill>`).
-- Steps are numbered as skill-eval's `actions` numbers them. An edit is a Write, Edit, MultiEdit or NotebookEdit step.
+- Steps are numbered as skill-eval's `actions --all` numbers them. An edit is a Write, Edit, MultiEdit or NotebookEdit step.
   A test file is a path with a `test`, `tests` or `__tests__` part, or a name with `.test.`, `.spec.`, `_test.` or
   starting with `test_`; any other edited file is source. `failedCommandBeforeFirstSourceEdit` is true when a Bash
   step failed before the first source edit (anywhere, when there is none). Files written by a shell command are not
