@@ -238,7 +238,8 @@ describe('contract 1 rules the engine keeps', () => {
     refuses((dir) => write(join(dir, TASK, 'hidden', 'big.txt'), big), /hidden\/big\.txt is 20001 bytes, over 20000/);
     refuses((dir) => writeFileSync(join(dir, 'grade.mjs'), `// ${big}\n`), /grade\.mjs is 20005 bytes, over 20000/);
     refuses((dir) => writeFileSync(join(dir, 'rubric.md'), `<!-- ${big} -->\n1. One.\n2. Two.\n3. Three.\n`), /rubric\.md is 20037 bytes, over 20000/);
-    accepts(startFile('brewer/edge.py', 'x'.repeat(20_000)));
+    refuses(startFile('brewer/edge.py', 'x'.repeat(20_000)), /start\/brewer\/edge\.py is 20000 bytes, at 20000; a file must be under 20000/);
+    accepts(startFile('brewer/edge.py', 'x'.repeat(19_999)));
   });
 
   test('outside the repository the size rule does not apply', () => {

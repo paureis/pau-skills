@@ -11,7 +11,12 @@ const FORBIDDEN_NAMES = ['.git', '.claude', 'CLAUDE.md', 'CLAUDE.local.md', 'AGE
 const MAX_MINUTES = 120;
 
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
-const tooBig = (file, label) => (statSync(file).size > MAX_BYTES ? [`${label} is ${statSync(file).size} bytes, over ${MAX_BYTES}`] : []);
+/** A problem when a file is not under MAX_BYTES ("Every file is under 20,000 bytes", FORMAT.md). */
+function tooBig(file, label) {
+  const size = statSync(file).size;
+  if (size < MAX_BYTES) return [];
+  return [`${label} is ${size} bytes, ${size > MAX_BYTES ? 'over' : 'at'} ${MAX_BYTES}; a file must be under ${MAX_BYTES}`];
+}
 
 /** The problems of a rubric.md: skill-eval's rubric check, and only numbered criteria lines and HTML comments. */
 export function rubricProblems(file) {

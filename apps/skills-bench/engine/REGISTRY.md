@@ -73,7 +73,7 @@ Kept from contract 1:
 - `rubric.md`, when present, passes skill-eval's rubric check (3 to 6 numbered criteria) and holds only numbered
   criteria lines and HTML comments.
 - Size: when the tasks folder is inside this repository, every file under each task folder, and the tasks folder's
-  `grade.mjs` and `rubric.md`, is at most 20,000 bytes.
+  `grade.mjs` and `rubric.md`, is under 20,000 bytes: a file of 20,000 bytes or more is refused.
 
 Changed from contract 1:
 
