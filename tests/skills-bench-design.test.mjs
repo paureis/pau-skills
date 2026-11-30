@@ -223,7 +223,7 @@ test('g. no file under design/ has an em or an en dash', () => {
   assert.deepEqual(hits, []);
 });
 
-test('h. the shared formatting prints intervals and money as engine/report.mjs does', async () => {
+test('h. the shared formatting prints intervals and money as engine/report.mjs does, and skills come in name order', async () => {
   const { intervalText, renderExperimentReport } = await import('../apps/skills-bench/engine/report.mjs');
   const U = runScripts([...dataFiles(), join(DESIGN, 'shared', 'format.js'), join(DESIGN, 'shared', 'data.js')]).BenchUI;
   const s = bench().summary;
@@ -239,5 +239,11 @@ test('h. the shared formatting prints intervals and money as engine/report.mjs d
   assert.equal(U.dollars(1234), '$0.001234');
   assert.equal(U.usd(150000), '$0.15');
   assert.equal(U.parseUsdMicros('0.15'), 150000);
-  assert.deepEqual([...U.skillNames()], Object.keys(s.skills).sort());
+  // Skill order never follows the data: a summary with tdd before bug-fix still lists them by code unit.
+  const win = runScripts([...dataFiles(), join(DESIGN, 'shared', 'format.js'), join(DESIGN, 'shared', 'data.js')]);
+  const skills = win.BENCH.summary.skills;
+  const names = Object.keys(skills).sort().reverse();
+  win.BENCH.summary.skills = Object.fromEntries(names.map((k) => [k, skills[k]]));
+  assert.deepEqual(Object.keys(win.BENCH.summary.skills), ['tdd', 'bug-fix'], 'control: the summary is out of name order');
+  assert.deepEqual([...win.BenchUI.skillNames()], ['bug-fix', 'tdd']);
 });
