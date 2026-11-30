@@ -1,0 +1,137 @@
+// Skills Bench engine: the command line of engine.mjs and its settings file, engine.json. ENGINE.md has every command.
+import { readFileSync } from 'node:fs';
+import { isAbsolute, join, resolve } from 'node:path';
+import { REPO, DIFFICULTIES, parseUsdMicros } from '../lib/run/common.mjs';
+
+export const SETTINGS_FORMAT = 'skills-bench-engine/1';
+export const DEFAULT_SETTINGS = join(REPO, 'apps', 'skills-bench', 'engine.json');
+export const AUTHS = ['login', 'api-key'];
+
+export const USAGE = `usage:
+  node apps/skills-bench/engine.mjs list [--settings <file>]
+  node apps/skills-bench/engine.mjs plan --model <id> [--skill <name>]... [--task <id>]... [--n <n>] [--max-usd <x>]
+      [--price <difficulty>=<usd>]... [--settings <file>]
+  node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]...
+      [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
+      [--settings <file>]
+  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...] [--settings <file>]
+  node apps/skills-bench/engine.mjs report <experiment folder> [--write] [--settings <file>]
+Exit codes: 0 done; 1 refused or failed; 2 usage.`;
+
+/** A mistake on the command line: exit 2 with the usage. */
+export class UsageError extends Error {}
+
+const RUN = {
+  '--model': 'one', '--runs': 'one', '--max-usd': 'one', '--auth': 'one', '--skill': 'many', '--task': 'many', '--n': 'one',
+  '--parallel': 'one', '--seed': 'one', '--price': 'many', '--pass-env': 'list', '--resume': 'one',
+};
+const FLAGS = {
+  list: {},
+  plan: { '--model': 'one', '--skill': 'many', '--task': 'many', '--n': 'one', '--max-usd': 'one', '--price': 'many' },
+  run: RUN,
+  report: { '--write': 'bool' },
+};
+// What a resume may not be given: the runs folder is the experiment's parent, and the prices are the experiment's.
+const NOT_ON_RESUME = ['--runs', '--price'];
+const fail = (msg) => { throw new UsageError(msg); };
+const camel = (flag) => flag.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+/** The command line as { cmd, settings, ... }; throws a UsageError on anything it does not understand. */
+export function parseArgs(argv) {
+  const [cmd, ...rest] = argv;
+  if (!cmd) fail('');
+  if (!Object.hasOwn(FLAGS, cmd)) fail(`unknown command ${cmd}`);
+  const flags = { ...FLAGS[cmd], '--settings': 'one' };
+  const raw = {};
+  const free = [];
+  for (let i = 0; i < rest.length; i++) {
+    const flag = rest[i];
+    if (!flag.startsWith('-')) { free.push(flag); continue; }
+    const kind = Object.hasOwn(flags, flag) ? flags[flag] : null;
+    if (!kind) fail(`unknown option ${flag}`);
+    if (kind === 'bool') { raw[flag] = true; continue; }
+    if (kind === 'list') {
+      const start = i + 1;
+      while (rest[i + 1] !== undefined && !rest[i + 1].startsWith('-')) i++;
+      if (i < start) fail(`${flag} needs a value`);
+      (raw[flag] ||= []).push(...rest.slice(start, i + 1));
+      continue;
+    }
+    const val = rest[++i];
+    if (val === undefined || val.startsWith('--')) fail(`${flag} needs a value`);
+    if (kind === 'many') (raw[flag] ||= []).push(val);
+    else if (flag in raw) fail(`${flag} is given twice`);
+    else raw[flag] = val;
+  }
+  const o = { cmd, settings: raw['--settings'] ?? DEFAULT_SETTINGS };
+  for (const [flag, v] of Object.entries(raw)) if (flag !== '--settings') o[camel(flag)] = v;
+  o.skills = raw['--skill'] || [];
+  o.tasks = raw['--task'] || [];
+  o.prices = raw['--price'] || [];
+  o.passEnv = raw['--pass-env'] || [];
+  for (const n of o.passEnv) if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) fail(`--pass-env takes variable names: ${n}`);
+  const int = (flag, min, max) => {
+    if (raw[flag] === undefined) return undefined;
+    if (!/^\d+$/.test(raw[flag]) || Number(raw[flag]) < min || Number(raw[flag]) > max) fail(`${flag} must be a whole number from ${min} to ${max}`);
+    return Number(raw[flag]);
+  };
+  o.n = int('--n', 1, 20);
+  o.parallel = int('--parallel', 1, 100);
+  o.seed = int('--seed', 0, 2 ** 31);
+  if (o.auth !== undefined && !AUTHS.includes(o.auth)) fail(`--auth takes ${AUTHS.join(' or ')}`);
+  if (cmd === 'report') {
+    if (free.length !== 1) fail('report takes one experiment folder');
+    o.dir = free[0];
+  } else if (free.length) fail(`unexpected argument ${free[0]}`);
+  if (cmd === 'plan' && o.model === undefined) fail('plan needs --model');
+  if (cmd === 'run' && o.resume !== undefined) {
+    for (const f of NOT_ON_RESUME) if (raw[f] !== undefined) fail(`run --resume takes no ${f}: the experiment has its own`);
+  } else if (cmd === 'run') {
+    for (const f of ['--model', '--runs']) if (raw[f] === undefined) fail(`run needs ${f}`);
+  }
+  return o;
+}
+
+const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const KEYS = ['format', 'registry', 'adapter', 'auth', 'n', 'usdPerRun', 'hardStopFactor', 'parallel', 'allowTools'];
+
+/**
+ * engine.json, checked: { file, registry (absolute), adapter, auth, n, priceMicros, hardStopFactor, parallel,
+ * allowTools }. Paths in it are relative to the repository root. Throws one Error listing every problem.
+ */
+export function loadSettings(file = DEFAULT_SETTINGS) {
+  const where = resolve(file);
+  let s;
+  try { s = JSON.parse(readFileSync(where, 'utf8')); } catch (e) { throw new Error(`${where} is not readable JSON (${e.message})`); }
+  if (!isObject(s)) throw new Error(`${where}: the settings are a JSON object`);
+  const problems = [];
+  const whole = (k, min, max) => {
+    if (!Number.isInteger(s[k]) || s[k] < min || s[k] > max) problems.push(`${k} must be a whole number from ${min} to ${max}: ${JSON.stringify(s[k])}`);
+  };
+  for (const k of Object.keys(s)) if (!KEYS.includes(k)) problems.push(`${k} is not a setting (${KEYS.join(', ')})`);
+  if (s.format !== SETTINGS_FORMAT) problems.push(`format must be "${SETTINGS_FORMAT}"`);
+  if (typeof s.registry !== 'string' || !s.registry.trim()) problems.push('registry must be a path to registry.json');
+  if (s.adapter !== 'claude') problems.push('adapter must be "claude", the only adapter');
+  if (!AUTHS.includes(s.auth)) problems.push(`auth must be ${AUTHS.map((a) => `"${a}"`).join(' or ')}`);
+  whole('n', 1, 20);
+  whole('hardStopFactor', 1, 10);
+  whole('parallel', 1, 100);
+  const priceMicros = {};
+  for (const d of DIFFICULTIES) {
+    const v = isObject(s.usdPerRun) ? s.usdPerRun[d] : undefined;
+    const m = typeof v === 'string' ? parseUsdMicros(v) : null;
+    if (!m) problems.push(`usdPerRun.${d} must be US dollars above 0 with at most 6 decimals, as a string such as "0.15": ${JSON.stringify(v)}`);
+    priceMicros[d] = m;
+  }
+  if (isObject(s.usdPerRun)) for (const k of Object.keys(s.usdPerRun)) if (!DIFFICULTIES.includes(k)) problems.push(`usdPerRun.${k} is not a difficulty`);
+  if (!Array.isArray(s.allowTools) || !s.allowTools.every((t) => typeof t === 'string' && t.trim())) {
+    problems.push('allowTools must be a list of tool rules, each a non-empty string');
+  }
+  if (problems.length) {
+    throw new Error(`${where} has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${problems.map((p) => `- ${p}`).join('\n')}`);
+  }
+  return {
+    file: where, registry: isAbsolute(s.registry) ? s.registry : join(REPO, s.registry), adapter: s.adapter, auth: s.auth, n: s.n,
+    priceMicros, hardStopFactor: s.hardStopFactor, parallel: s.parallel, allowTools: s.allowTools,
+  };
+}
