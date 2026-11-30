@@ -6,8 +6,10 @@
 // when ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN is present and not empty, or when HOME holds .claude/.credentials.json.
 // Any other call is a run: it learns its arm from the installed .claude/skills/<name>/SKILL.md (none installed is
 // "without"), writes made.txt with its arm and prints stream-json lines. With a skill it starts the skill; without, a
-// subagent starts it, which a reader must not count. Every call writes { kind, argv, cwd, names, home } to a new file
-// in the folder FAKE_ENGINE_LOG names: names lists the variables that reached it, never their values.
+// subagent starts it, which a reader must not count. Every call writes { kind, argv, cwd, names, home, skill, tracked,
+// at } to a new file <pid>-<hex>.json in the folder FAKE_ENGINE_LOG names: names lists the variables that reached it,
+// never their values; skill is the installed skill's name (null for none or for a call that is not a run); tracked
+// says whether .claude/skills/<skill>/SKILL.md is in git at HEAD in the working folder; at is the time in ms.
 //
 // FAKE_ENGINE_MODE, which reaches it only through passEnv, changes a run:
 //   fail     prints the first line, then exits 1 with no result line;
@@ -17,21 +19,27 @@
 //            about 12 s; it writes escaped-<grandchild pid> in the log folder, so a test can stop it;
 //   wait     prints the first line, then waits (up to 10 s) for a file named go in its working folder;
 //   nocost   prints a result line with no cost;
-//   refuse   one command is refused: a failed tool call and a permission denial.
+//   refuse   one command is refused: a failed tool call and a permission denial;
+//   local-settings  as a normal run, after writing .claude/settings.local.json in its working folder, as claude may;
+//   linger   as a normal run, result line included, then waits (up to 10 s) for a file named go in its working folder.
 import { writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2);
 const cwd = process.cwd();
 const env = process.env;
 const mode = env.FAKE_ENGINE_MODE || '';
 const kind = argv[0] === '--version' ? 'version' : argv[0] === 'auth' ? 'auth' : 'run';
+const skillsDir = join(cwd, '.claude', 'skills');
+const skill = kind === 'run' && existsSync(skillsDir) ? readdirSync(skillsDir).find((d) => existsSync(join(skillsDir, d, 'SKILL.md'))) ?? null : null;
+const tracked = !!skill && existsSync(join(cwd, '.git'))
+  && spawnSync('git', ['cat-file', '-e', `HEAD:.claude/skills/${skill}/SKILL.md`], { cwd, stdio: 'ignore' }).status === 0;
 
 if (env.FAKE_ENGINE_LOG) {
   mkdirSync(env.FAKE_ENGINE_LOG, { recursive: true });
-  const rec = { kind, argv, cwd, names: Object.keys(env).sort(), home: env.HOME };
+  const rec = { kind, argv, cwd, names: Object.keys(env).sort(), home: env.HOME, skill, tracked, at: Date.now() };
   writeFileSync(join(env.FAKE_ENGINE_LOG, `${process.pid}-${randomBytes(3).toString('hex')}.json`), JSON.stringify(rec));
 }
 
@@ -46,8 +54,6 @@ if (kind === 'auth') {
   process.exit(loggedIn ? 0 : 1);
 }
 
-const skillsDir = join(cwd, '.claude', 'skills');
-const skill = existsSync(skillsDir) ? readdirSync(skillsDir).find((d) => existsSync(join(skillsDir, d, 'SKILL.md'))) ?? null : null;
 const arm = skill ? 'with' : 'without';
 const out = (e) => process.stdout.write(`${JSON.stringify(e)}\n`);
 out({ type: 'system', subtype: 'init', cwd, model: 'fake-model-1', skills: skill ? [skill, 'verify'] : ['verify'] });
@@ -68,15 +74,20 @@ if (mode === 'hang') {
   const g = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 12000);'], { stdio: ['ignore', 'inherit', 'ignore'], detached: true });
   if (env.FAKE_ENGINE_LOG) writeFileSync(join(env.FAKE_ENGINE_LOG, `escaped-${g.pid}`), '');
   setTimeout(() => process.exit(0), 12000);
-} else if (mode === 'wait') {
+} else if (mode === 'wait' || mode === 'linger') {
+  if (mode === 'linger') finish();
   const until = Date.now() + 10_000;
-  const poll = () => (existsSync(join(cwd, 'go')) || Date.now() > until ? finish() : setTimeout(poll, 50));
+  const poll = () => (existsSync(join(cwd, 'go')) || Date.now() > until ? mode === 'wait' && finish() : setTimeout(poll, 50));
   poll();
 } else {
   finish();
 }
 
 function finish() {
+  if (mode === 'local-settings') {
+    mkdirSync(join(cwd, '.claude'), { recursive: true });
+    writeFileSync(join(cwd, '.claude', 'settings.local.json'), '{}\n');
+  }
   let id = 0;
   const step = (name, input, { fail = false, parent = null } = {}) => {
     const tid = `t${++id}`;

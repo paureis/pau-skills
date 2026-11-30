@@ -1,0 +1,7 @@
+{
+  "format": "skills-bench-registry/1",
+  "skills": [
+    { "name": "sort-lines", "from": { "folder": "skills/sort-lines" }, "tasks": "tests/fixtures/skills-bench/engine/experiment/tasks/sort-lines" },
+    { "name": "tidy-notes", "from": { "folder": "skills/tidy-notes" }, "tasks": "tests/fixtures/skills-bench/engine/experiment/tasks/tidy-notes" }
+  ]
+}
