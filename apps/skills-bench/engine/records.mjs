@@ -80,6 +80,19 @@ export function record(ctx, r, f) {
 }
 
 /**
+ * What read() says of a transcript. An empty one, or one read() cannot take (a line such as `null`), gives the facts
+ * of a run that did not finish, marked unreadable, so it is charged its hard stop and never blocks a resume.
+ */
+export function readFacts(text, skill) {
+  if (!text.trim()) return NO_FACTS;
+  try {
+    return claude.read(text, { skill });
+  } catch {
+    return { ...NO_FACTS, unreadable: true };
+  }
+}
+
+/**
  * The record of a run from what its <n>/ folder holds, for a run the engine could not finish recording: a missing or
  * empty transcript is a run that did not finish; otherwise read() says. It is never graded.
  */
@@ -87,7 +100,7 @@ export function folderRecord(ctx, r, gradeError = STOPPED) {
   const dir = runDir(ctx, r);
   const file = join(dir, 'transcript.jsonl');
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  const facts = text.trim() ? claude.read(text, { skill: r.task.skill }) : NO_FACTS;
+  const facts = readFacts(text, r.task.skill);
   const ms = facts.finished ? lastResult(text)?.duration_ms : null;
   return record(ctx, r, {
     facts, finished: facts.finished, startedAt: statSync(dir).mtime.toISOString(),

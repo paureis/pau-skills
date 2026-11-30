@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
+import { STOPPED } from '../apps/skills-bench/engine/records.mjs';
 import {
   SETTINGS, sandbox, engine, runArgs, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
 } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
@@ -92,4 +94,23 @@ test('resume checks the cap at the hard stops of the runs left, and refuses with
   r = resume(s, dir, '--max-usd', '0.32');
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.equal(runLogs(s).length, before + 1);
+});
+
+test('resume records a run whose transcript has a line it cannot read as not finished, at its hard stop', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  const [lost] = runDirs(dir);
+  const file = join(lost.dir, 'transcript.jsonl');
+  writeFileSync(file, `${readFileSync(file, 'utf8').split('\n')[0]}\nnull\n`);
+  rmSync(join(lost.dir, 'result.json'));
+  const r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  const rec = readJson(join(lost.dir, 'result.json'));
+  assert.equal(rec.finished, false);
+  assert.equal(rec.costMicros, null);
+  assert.equal(rec.seconds, null);
+  assert.equal(rec.chargedMicros, rec.hardStopMicros);
+  assert.equal(rec.gradeError, STOPPED);
+  assert.deepEqual(readExperiment(dir).problems, []);
 });

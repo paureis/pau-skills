@@ -11,7 +11,7 @@ import { claude } from './adapters/claude.mjs';
 import { makeRunFolder, saveProduced, removeRunFolder } from './isolation.mjs';
 import { resolveSkill, walk } from './registry.mjs';
 import { Refused, refusing, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, taskHash, usd } from './plan.mjs';
-import { EXPERIMENT_FORMAT, NOT_FINISHED, writeResult, writeExperiment, claimExperimentDir, runDir, record, folderRecord } from './records.mjs';
+import { EXPERIMENT_FORMAT, NOT_FINISHED, writeResult, writeExperiment, claimExperimentDir, runDir, record, folderRecord, readFacts } from './records.mjs';
 
 /** A path for a record: relative to the repository root when inside it, else as it is. */
 const shown = (p) => (isInside(resolve(p), REPO) ? relative(REPO, resolve(p)).split('\\').join('/') : resolve(p));
@@ -45,10 +45,11 @@ async function runOne(ctx, r, signal) {
     }
     let rec;
     try {
-      const facts = claude.read(readFileSync(join(dir, 'transcript.jsonl'), 'utf8'), { skill: task.skill });
+      const facts = readFacts(readFileSync(join(dir, 'transcript.jsonl'), 'utf8'), task.skill);
       // A run that was stopped is recorded as not finished, even when its last line made it in.
       const finished = facts.finished && !res.aborted;
-      const { grade, gradeError } = finished ? gradeRun(task.grader, task.dir, folder.project) : { grade: null, gradeError: NOT_FINISHED };
+      const { grade, gradeError } = finished ? gradeRun(task.grader, task.dir, folder.project)
+        : { grade: null, gradeError: facts.unreadable ? 'the transcript could not be read' : NOT_FINISHED };
       // Without .claude in both arms: an empty .claude/skills/ in the with arm's files would show the arm.
       saveProduced({ project: folder.project, base: folder.base, dest: dir, exclude: ['.claude'] });
       rec = record(ctx, r, {
