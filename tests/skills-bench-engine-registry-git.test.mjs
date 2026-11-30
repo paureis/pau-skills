@@ -6,8 +6,8 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync, chmodSync, symlinkS
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { tempDir } from './helpers.mjs';
-import { git, write, skillMd, commit, makeRepo, refused, real, sha12 } from './fixtures/skills-bench/engine/registry/helpers.mjs';
-import { resolveSkill } from '../apps/skills-bench/engine/registry.mjs';
+import { git, write, skillMd, commit, makeRepo, refused, real, sha12, GLOBAL_CONFIG } from './fixtures/skills-bench/engine/registry/helpers.mjs';
+import { resolveSkill, gitCommand } from '../apps/skills-bench/engine/registry.mjs';
 
 describe('resolveSkill: git', () => {
   const entryFor = (url, commitId, path = 'skills/kettle') => ({ name: 'kettle', from: { git: url, commit: commitId, path }, tasksDir: '/srv/t' });
@@ -59,6 +59,26 @@ describe('resolveSkill: git', () => {
     const cacheDir = tempDir('kettle-cache-');
     refused(() => resolveSkill(entryFor(url, head, 'skills/alias'), { cacheDir }), /kettle: .*skills\/alias is a link/);
     refused(() => resolveSkill(entryFor(url, head, 'skills/pot'), { cacheDir }), /kettle: .*skills\/pot\/SKILL\.md is a link/);
+  });
+
+  test('every git command turns off background upkeep and git LFS', () => {
+    const { args, env } = gitCommand(['status']);
+    assert.deepEqual(args, ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=',
+      '-c', 'filter.lfs.required=false', 'status']);
+    assert.equal(env.GIT_LFS_SKIP_SMUDGE, '1');
+  });
+
+  test('a checkout runs no lfs filter that the global git config sets', () => {
+    const marker = join(tempDir('kettle-lfs-'), 'smudged');
+    const { dir: url, head } = makeRepo({ '.gitattributes': '* filter=lfs\n', 'skills/kettle/SKILL.md': skillMd('kettle') });
+    writeFileSync(GLOBAL_CONFIG, `[filter "lfs"]\n\tsmudge = "touch '${marker}' && cat"\n\trequired = true\n`);
+    try {
+      const r = resolveSkill(entryFor(url, head), { cacheDir: tempDir('kettle-cache-') });
+      assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /^name: kettle$/m);
+    } finally {
+      writeFileSync(GLOBAL_CONFIG, '');
+    }
+    assert.equal(existsSync(marker), false, 'the smudge filter ran');
   });
 
   test('refuses a checkout that leaves HEAD on another commit', () => {

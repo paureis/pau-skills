@@ -15,7 +15,14 @@ const COMMIT = /^[0-9a-f]{40}$/;
 // No background upkeep in a repository this module reads or clones.
 const NO_UPKEEP = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0'];
 
-const git = (cwd, args) => gitRaw(cwd, [...NO_UPKEEP, ...args], gitEnv());
+// No git LFS filter from the owner's config: a source with filter=lfs and an .lfsconfig URL would reach the network.
+const NO_LFS = ['-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', '-c', 'filter.lfs.required=false'];
+/** The arguments and environment every git command of this module runs with. */
+export const gitCommand = (args) => ({ args: [...NO_UPKEEP, ...NO_LFS, ...args], env: gitEnv({ GIT_LFS_SKIP_SMUDGE: '1' }) });
+const git = (cwd, args) => {
+  const c = gitCommand(args);
+  return gitRaw(cwd, c.args, c.env);
+};
 function gitOk(cwd, args, what) {
   const r = git(cwd, args);
   if (r.status !== 0) throw new Error(`${what}: git ${args.join(' ')} failed in ${cwd}: ${(r.stderr || r.error?.message || '').trim()}`);

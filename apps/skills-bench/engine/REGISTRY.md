@@ -42,8 +42,9 @@
     file and link in the folder, `.git` left out;
   - git: `<url> at <commit> path <path>`. The clone is `<cacheDir>/<12 hex of sha256(url)>/`, fetched again when it
     lacks the commit, checked out detached with local edits and untracked files removed, and HEAD checked to equal
-    the commit. Every git command passes `-c maintenance.auto=false -c gc.auto=0`. A remote URL needs the network;
-    a local path does not.
+    the commit. Every git command passes `-c maintenance.auto=false -c gc.auto=0`, and turns git LFS off with
+    `-c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false` and `GIT_LFS_SKIP_SMUDGE=1`, so a
+    checkout never fetches LFS files. A remote URL needs the network; a local path does not.
 
 `tasks.mjs`:
 
