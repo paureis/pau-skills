@@ -190,10 +190,10 @@ describe('resolveSkill: folder', () => {
     assert.equal(hashOf(copy()), hashOf(dir), 'the same files in another folder hash the same');
   });
 
-  test('the hash changes when one file changes, with the names unchanged', () => {
+  test('the hash changes when one file changes, with the names and the size unchanged', () => {
     const dir = copy();
     const before = hashOf(dir);
-    writeFileSync(join(dir, 'notes', 'steps.md'), 'Pour slowly.\n');
+    writeFileSync(join(dir, 'notes', 'steps.md'), 'Stir.\n');
     assert.notEqual(hashOf(dir), before);
   });
 
