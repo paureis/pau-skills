@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
 import { writeResult, writeExperiment, NOT_FINISHED } from '../apps/skills-bench/engine/records.mjs';
 import { loadSettings } from '../apps/skills-bench/engine/args.mjs';
+import { makePlan } from '../apps/skills-bench/engine/plan.mjs';
 import { repo } from './helpers.mjs';
 import {
   SETTINGS, sandbox, engine, runArgs, runLogs, runName, experiments, experimentDir, results, leftRoots, writeSettings, readJson,
@@ -40,9 +41,12 @@ test('a bad settings file is refused with every problem listed', T, () => {
   const file = writeSettings(s, { format: 'x', adapter: 'other', auth: 'sso', n: 0, hardStopFactor: 11, parallel: 101, usdPerRun: { simple: '0', medium: 0.35 }, allowTools: [''], extra: 1 });
   const r = engine(s, ['plan', '--settings', file, '--model', 'm']);
   assert.equal(r.code, 1);
-  for (const word of ['format', 'adapter', 'auth', 'n must', 'hardStopFactor', 'parallel', 'usdPerRun.simple', 'usdPerRun.medium', 'usdPerRun.complex', 'allowTools', 'extra is not a setting']) {
-    assert.ok(r.stderr.includes(word), `${word} in ${r.stderr}`);
+  for (const problem of ['format must be', 'adapter must be "claude"', 'auth must be', 'n must be a whole number from 1 to 20: 0',
+    'hardStopFactor must be a whole number from 1 to 10: 11', 'parallel must be a whole number from 1 to 100: 101', 'usdPerRun.simple must be',
+    'usdPerRun.medium must be', 'usdPerRun.complex must be', 'allowTools must be', 'extra is not a setting']) {
+    assert.ok(r.stderr.includes(`- ${problem}`), `${problem} in ${r.stderr}`);
   }
+  assert.match(r.stderr, /has 11 problems/);
 });
 
 test('list prints each skill, its source and its task ids, and resolves no git source', T, () => {
@@ -244,6 +248,21 @@ test('the same seed gives the same run order', T, () => {
   assert.equal(a.length, 8);
   assert.deepEqual(order(7), a);
   assert.notDeepEqual(order(8), a);
+});
+
+test('the plan shuffles the pair order and the arm order with the seed, and numbers each task\'s pairs in that order', () => {
+  const tasks = ['a', 'b', 'c'].map((id) => ({ id, skill: 's', difficulty: 'simple' }));
+  const prices = { simple: 1, medium: 1, complex: 1 };
+  const order = (seed) => makePlan(tasks, { n: 3, seed, prices }).pairs.map((p) => p.task.id).join('');
+  const seeds = Array.from({ length: 10 }, (_, i) => i);
+  assert.ok(seeds.some((seed) => order(seed) !== 'aaabbbccc'), 'some seed moves a pair');
+  assert.ok(new Set(seeds.map(order)).size > 1, 'the order depends on the seed');
+  const p = makePlan(tasks, { n: 3, seed: 3, prices });
+  assert.equal(p.runs, 18);
+  assert.equal(p.estimate, 18);
+  for (const id of ['a', 'b', 'c']) assert.deepEqual(p.pairs.filter((q) => q.task.id === id).map((q) => q.runs[0].n), [1, 2, 3]);
+  assert.ok(p.pairs.every((q) => q.runs.map((r) => r.arm).sort().join() === 'with,without'));
+  assert.ok(new Set(p.pairs.map((q) => q.runs[0].arm)).size === 2, 'both arm orders occur');
 });
 
 test('a second experiment on the same runs folder is <date>-2', T, () => {

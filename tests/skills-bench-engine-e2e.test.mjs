@@ -137,6 +137,29 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   });
 }
 
+test('a run stopped after its result line is recorded as not finished and aborted, at its real cost', T, async () => {
+  const s = sandbox();
+  const { child, done } = startEngine(s, runArgs(s, '--task', 'order-names', '--n', '1', '--parallel', '2'), { FAKE_ENGINE_MODE: 'linger' });
+  await until(() => existsSync(s.runs) && runDirs(experimentDir(s)).filter((y) => {
+    const f = join(y.dir, 'transcript.jsonl');
+    return existsSync(f) && readFileSync(f, 'utf8').includes('"type":"result"');
+  }).length === 2, 20000, 'both result lines');
+  child.kill('SIGTERM');
+  const end = await done;
+  assert.equal(end.code, 1, end.stderr);
+  const res = results(experimentDir(s));
+  assert.equal(res.length, 2);
+  for (const { rec } of res) {
+    assert.equal(rec.aborted, true);
+    assert.equal(rec.finished, false);
+    assert.equal(rec.resultSubtype, 'success');
+    assert.equal(rec.costMicros, 12346);
+    assert.equal(rec.chargedMicros, 12346);
+    assert.equal(rec.grade, null);
+  }
+  assert.deepEqual(readExperiment(experimentDir(s)).problems, []);
+});
+
 test('resume after the engine was killed: the interrupted run is recorded from its folder, the rest is run', T, async () => {
   const s = sandbox();
   const { child, done } = startEngine(s, runArgs(s, '--task', 'order-names', '--n', '1', '--parallel', '1'), { FAKE_ENGINE_MODE: 'wait' });

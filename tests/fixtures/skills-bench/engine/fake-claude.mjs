@@ -20,7 +20,8 @@
 //   wait     prints the first line, then waits (up to 10 s) for a file named go in its working folder;
 //   nocost   prints a result line with no cost;
 //   refuse   one command is refused: a failed tool call and a permission denial;
-//   local-settings  as a normal run, after writing .claude/settings.local.json in its working folder, as claude may.
+//   local-settings  as a normal run, after writing .claude/settings.local.json in its working folder, as claude may;
+//   linger   as a normal run, result line included, then waits (up to 10 s) for a file named go in its working folder.
 import { writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -73,9 +74,10 @@ if (mode === 'hang') {
   const g = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 12000);'], { stdio: ['ignore', 'inherit', 'ignore'], detached: true });
   if (env.FAKE_ENGINE_LOG) writeFileSync(join(env.FAKE_ENGINE_LOG, `escaped-${g.pid}`), '');
   setTimeout(() => process.exit(0), 12000);
-} else if (mode === 'wait') {
+} else if (mode === 'wait' || mode === 'linger') {
+  if (mode === 'linger') finish();
   const until = Date.now() + 10_000;
-  const poll = () => (existsSync(join(cwd, 'go')) || Date.now() > until ? finish() : setTimeout(poll, 50));
+  const poll = () => (existsSync(join(cwd, 'go')) || Date.now() > until ? mode === 'wait' && finish() : setTimeout(poll, 50));
   poll();
 } else {
   finish();
