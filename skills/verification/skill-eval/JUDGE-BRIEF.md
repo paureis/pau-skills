@@ -13,7 +13,7 @@ real flaw, and find it.
 
 Below are the rubric (the task and the criteria to score) and one section per run, named by a letter (`# Output A`,
 `# Output B`, ...). The letters were assigned at random. Each section has:
-- **What it did**: every tool call the run made, in order, with the file it opened or wrote, the command it ran or the
+- **What it did**: the tool calls the run made, in order, with the file it opened or wrote, the command it ran or the
   pattern it searched, and whether the call failed. `<project>` is the run's own project folder and `<home>` its home
   folder.
 - **What it changed**: the diff of every file the run created, changed or deleted, against the project as it started.

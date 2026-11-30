@@ -176,8 +176,8 @@ Not committed. `owner-sheet` writes a new folder with `A.txt` to `J.txt` (A to E
 `rubric-tdd.txt`, `rubric-bug-fix.txt`, `grades-tdd.txt` and `grades-bug-fix.txt`, all plain UTF-8 text. Each skill's
 5 runs are finished `with` or `without` runs that cover both variants and every difficulty, picked and shuffled with
 the seed it prints. A letter file starts with the run's `Task:` line and its prompt, then the run's blind text from
-skill-eval with its heading renamed `# Output <letter>`. It holds no variant field, no run id and no map; a Skill step
-in the text stays, by design. The map goes only to `<round>/owner/map.json`.
+skill-eval with its heading renamed `# Output <letter>`. It holds no variant field, no run id and no map, and, like
+every blind copy, no Skill step. The map goes only to `<round>/owner/map.json`.
 
 Each grades file is in skill-eval's score format, one block per criterion:
 
