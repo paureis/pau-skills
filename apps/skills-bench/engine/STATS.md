@@ -30,8 +30,8 @@ Results show a task's outcome with a skill against without it, with error bars, 
 - Each `<skill>/<task>/<arm>/<n>/result.json` is left out and listed under Problems when its format is not
   `skills-bench-engine-run/1`; its experiment is not the id in experiment.json; its skill, task, arm or n is not the
   one its folder says; its difficulty is not the one experiment.json gives that task; its money is not whole
-  micro-dollars (`costMicros` may be null only when `finished` is false, and `chargedMicros` must be `costMicros`, or
-  `hardStopMicros` when there is no cost); its seconds are not 0 or more (null only when `finished` is false); or its
+  micro-dollars (`costMicros` may be null only when `finished` is false; `hardStopMicros` may be null only when there
+  is a cost; and `chargedMicros` must be `costMicros`, or `hardStopMicros` when there is no cost); its seconds are not 0 or more (null only when `finished` is false); or its
   grade is neither null nor an object with `pass` true or false, `score` and `outcomeScore` from 0 to 1 and a list of
   checks (each with a name, a kind, `required` and `pass`).
 - A folder under a task that is not `with` or `without` is listed and left out: the arms are with and without only. A

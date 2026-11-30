@@ -55,10 +55,10 @@ export function experimentProblem(x) {
 
 function moneyProblem(r) {
   // costMicros is null only when the run did not finish; chargedMicros is costMicros, or the hard stop without one.
+  // A run with a cost may have no hard stop (the adapter sets none below one dollar); a run without one needs it.
   if (!isMicros(r.costMicros) && !(r.finished === false && r.costMicros === null)) return `costMicros ${show(r.costMicros)} is not a whole number of micro-dollars`;
-  for (const k of ['chargedMicros', 'hardStopMicros']) {
-    if (!isMicros(r[k])) return `${k} ${show(r[k])} is not a whole number of micro-dollars`;
-  }
+  if (!isMicros(r.chargedMicros)) return `chargedMicros ${show(r.chargedMicros)} is not a whole number of micro-dollars`;
+  if (!isMicros(r.hardStopMicros) && !(r.costMicros !== null && r.hardStopMicros === null)) return `hardStopMicros ${show(r.hardStopMicros)} is not a whole number of micro-dollars`;
   if (r.chargedMicros !== (r.costMicros ?? r.hardStopMicros)) return `chargedMicros ${show(r.chargedMicros)} is not costMicros, or hardStopMicros when there is no cost`;
   return null;
 }

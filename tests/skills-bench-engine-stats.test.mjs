@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo, tempDir } from './helpers.mjs';
-import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
+import { readExperiment, runProblem } from '../apps/skills-bench/engine/results.mjs';
 import { summarizeExperiment } from '../apps/skills-bench/engine/summary.mjs';
 
 const RUNS = repo('tests', 'fixtures', 'skills-bench', 'engine', 'runs');
@@ -236,4 +236,35 @@ test('a bad experiment.json stops the read', () => {
   mkdirSync(join(empty, 'x'));
   writeFileSync(join(empty, 'x', 'experiment.json'), '{ not json');
   assert.throws(() => readExperiment(join(empty, 'x')), /not readable JSON/);
+});
+
+test('a run is checked on its hard stop, seconds, pass and outcome score', () => {
+  // tdd/slugify/with/1 of the main experiment, finished and graded, with a cost of 100000.
+  const base = JSON.parse(readFileSync(join(MAIN, 'tdd', 'slugify', 'with', '1', 'result.json'), 'utf8'));
+  const why = (change) => runProblem({ ...base, ...change }, { skill: 'tdd', task: 'slugify', arm: 'with', n: 1 }, { id: '2026-11-29' }, 'simple');
+  const unfinished = { finished: false, costMicros: null, chargedMicros: 200000, grade: null };
+  assert.equal(why({}), null);
+  // A run with a cost needs no hard stop (E4); a run without one is charged its hard stop, so it must have one.
+  assert.equal(why({ hardStopMicros: null }), null);
+  assert.equal(why({ hardStopMicros: 1.5 }), 'hardStopMicros 1.5 is not a whole number of micro-dollars');
+  assert.equal(why(unfinished), null);
+  assert.equal(why({ ...unfinished, hardStopMicros: null }), 'hardStopMicros null is not a whole number of micro-dollars');
+  // Seconds may be null only when the run did not finish.
+  assert.equal(why({ ...unfinished, seconds: null }), null);
+  assert.equal(why({ seconds: null }), 'seconds null is not a number of 0 or more');
+  assert.equal(why({ grade: { ...base.grade, pass: 'yes' } }), 'grade is neither null nor an object with a pass true or false');
+  assert.equal(why({ grade: { ...base.grade, outcomeScore: 1.5 } }), 'grade outcomeScore 1.5 is not from 0 to 1');
+  assert.equal(why({ grade: { ...base.grade, outcomeScore: -0.1 } }), 'grade outcomeScore -0.1 is not from 0 to 1');
+});
+
+test('the plan never asks for fewer than 2 runs per arm', () => {
+  // One task, every score 0.5 in both arms: sd 0, so the formula gives 0 runs per arm; the plan says 2, and why.
+  const r = (arm, n) => ({ skill: 'tdd', task: 't1', arm, n, costMicros: 1, chargedMicros: 1, seconds: 1, denials: 0,
+    skillStarted: arm === 'with', grade: { pass: false, score: 0.5, outcomeScore: 0.5, checks: [] } });
+  const read = readExperiment(PROBLEMS);
+  const flat = summarizeExperiment({ ...read, runs: [r('with', 1), r('with', 2), r('without', 1), r('without', 2)] });
+  const p = flat.skills.tdd.plan;
+  // 1 simple task, 2 x 2 runs at 100000.
+  assert.deepEqual([p.pooledSd, p.runsPerArm, p.runs, p.budgetMicros], [0, 2, 4, 400000]);
+  assert.equal(p.flag, 'no spread observed: 2 runs per arm is the least that gives an interval');
 });

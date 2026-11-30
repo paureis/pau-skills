@@ -62,7 +62,7 @@ test('the report holds every number of the fixture, in its own section per skill
   assert.ok(bug.includes(`With arm: 2 of the 6 runs that say started the skill (0.333). Flag: ${LOW_START}.`));
   // The start-rate flag is in bug-fix only: tdd's rate is exactly one half.
   assert.equal(report.split(LOW_START).length - 1, 1);
-  assert.doesNotMatch(report, /[–—]/);
+  assert.doesNotMatch(report, /[\u2013\u2014]/);
 });
 
 test('the problems are listed, and "None." when there are none', () => {
@@ -73,6 +73,13 @@ test('the problems are listed, and "None." when there are none', () => {
   assert.ok(p.includes('| simple | score | 1 | +0.500 n/a (fewer than 2 graded runs) | n/a | one task: no paired interval, its Welch interval is shown |'));
   const at = lines.indexOf('## Problems');
   assert.deepEqual(lines.slice(at, at + 3), ['## Problems', '', 'None.']);
+});
+
+test('text from the experiment loses its en and em dashes, backticks and pipes', () => {
+  // The dashes are written as escapes, so this file holds none itself.
+  const odd = renderExperimentReport({ ...summary, problems: ['a \u2013 b \u2014 c `d` e | f'] });
+  assert.ok(odd.includes('- `a - b - c  d  e / f`'), odd);
+  assert.doesNotMatch(odd, /[\u2013\u2014]/);
 });
 
 // The same experiment with the results of the two skills swapped: every run and task of tdd now says bug-fix, and the

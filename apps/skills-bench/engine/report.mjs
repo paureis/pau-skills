@@ -4,7 +4,7 @@
 // dashes, backticks and pipes replaced, so a saved report passes tests/style.test.mjs.
 import { DIFFICULTIES } from './results.mjs';
 
-const clean = (s) => String(s).replace(/[–—]/g, '-').replace(/[`\r\n]/g, ' ').replace(/\|/g, '/').trim();
+const clean = (s) => String(s).replace(/[\u2013\u2014]/g, '-').replace(/[`\r\n]/g, ' ').replace(/\|/g, '/').trim();
 const code = (s) => `\`${clean(s ?? 'unknown')}\``;
 const missing = (x) => x === null || x === undefined;
 
