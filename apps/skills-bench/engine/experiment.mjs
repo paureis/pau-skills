@@ -9,8 +9,8 @@ import { REPO, isInside, realOrPlanned } from '../lib/run/common.mjs';
 import { gradeRun } from '../lib/run/collect.mjs';
 import { claude } from './adapters/claude.mjs';
 import { makeRunFolder, saveProduced, removeRunFolder } from './isolation.mjs';
-import { resolveSkill } from './registry.mjs';
-import { Refused, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, taskHash, usd } from './plan.mjs';
+import { resolveSkill, walk } from './registry.mjs';
+import { Refused, refusing, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, taskHash, usd } from './plan.mjs';
 import { EXPERIMENT_FORMAT, NOT_FINISHED, writeResult, writeExperiment, claimExperimentDir, runDir, record, folderRecord } from './records.mjs';
 
 /** A path for a record: relative to the repository root when inside it, else as it is. */
@@ -200,13 +200,29 @@ export function authOf(auth, passEnv) {
   return plan;
 }
 
+/** A resolved skill, or a refusal when its folder holds a link: copied, a link could lead out of the snapshot. */
+function noLinks(r) {
+  const link = walk(r.dir, { skip: ['.git'] }).find((e) => e.kind === 'link');
+  if (link) throw new Refused(`${r.name}: the skill folder ${r.dir} holds a link (${link.rel}); a copy of it would not hold the skill`);
+  return r;
+}
+
+/** Each repository and folder source resolved and checked, before anything is written; git sources need the cache. */
+function resolveLocal(entries) {
+  const out = new Map();
+  for (const e of entries) {
+    if (e.from.git === undefined) out.set(e.name, noLinks(refusing(() => resolveSkill(e))));
+  }
+  return out;
+}
+
 /** Resolves each skill and copies it once to <runs>/.cache/<id>/skills/<name>/; every with run installs from that copy. */
-function snapshotSkills(entries, runs, x, fail) {
+function snapshotSkills(entries, runs, x, local, fail) {
   const snapshots = {};
   for (const entry of entries) {
     const tasksDir = shown(entry.tasksDir);
     try {
-      const r = resolveSkill(entry, { cacheDir: join(runs, '.cache', 'git') });
+      const r = local.get(entry.name) ?? noLinks(resolveSkill(entry, { cacheDir: join(runs, '.cache', 'git') }));
       const snap = join(runs, '.cache', x.id, 'skills', entry.name);
       cpSync(r.dir, snap, { recursive: true, filter: (src) => basename(src) !== '.git' });
       snapshots[entry.name] = snap;
@@ -233,6 +249,7 @@ async function start(o, out, err) {
   const seed = o.seed ?? randomInt(0, 2 ** 31);
   const p = makePlan(tasks, { n, seed, prices });
   if (p.estimate > capMicros) throw new Refused(`the estimate ${usd(p.estimate)} passes the cap ${usd(capMicros)}; the plan command shows it`);
+  const local = resolveLocal(entries);
   const adapterVersion = claude.version({ env: process.env });
   // Nothing is written before this line.
   mkdirSync(runs, { recursive: true });
@@ -249,10 +266,15 @@ async function start(o, out, err) {
     })),
   };
   const failed = [];
-  const snapshots = snapshotSkills(entries, runs, x, (name, reason) => failed.push([name, reason]));
+  const snapshots = snapshotSkills(entries, runs, x, local, (name, reason) => failed.push([name, reason]));
   for (const [name, reason] of failed) {
     for (const t of x.tasks.filter((y) => y.skill === name)) Object.assign(t, { status: 'failed', reason });
     err(`${name}: failed: ${reason}`);
+  }
+  if (failed.length) {
+    // A git source fails only once the folder exists: stop before any run starts, so no skill runs without the others.
+    writeExperiment(dir, x);
+    throw new Refused(`no run started: ${failed.map(([name]) => name).join(', ')} could not be resolved; fix the registry and start a new experiment`);
   }
   for (const pair of p.pairs) pair.left = [...pair.runs];
   const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv: o.passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });

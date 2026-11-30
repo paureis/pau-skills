@@ -4,7 +4,7 @@
 // a model or reads the real HOME. The command line's other checks are in tests/skills-bench-engine-run.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
 import { NOT_FINISHED, STOPPED } from '../apps/skills-bench/engine/records.mjs';
@@ -267,4 +267,49 @@ test('every with run installs from the snapshot, so a shared git clone checked o
   assert.equal(x.skills['sort-lines'].source, `${src} at ${first} path a`);
   assert.deepEqual(runLogs(s).filter((l) => l.skill).map((l) => `${l.skill} ${l.tracked}`).sort(), ['sort-lines true', 'tidy-notes true']);
   assert.deepEqual(readExperiment(dir).problems, []);
+});
+
+/** A registry of sort-lines (from `from`) and, when given, tidy-notes (from `other`), with settings that use it. */
+function registryOf(s, from, other = null) {
+  const registry = join(s.dir, `registry-${readdirSync(s.dir).length}.json`);
+  const skills = [{ name: 'sort-lines', from, tasks: join(FIX, 'tasks', 'sort-lines') }];
+  if (other) skills.push({ name: 'tidy-notes', from: other, tasks: join(FIX, 'tasks', 'tidy-notes') });
+  writeFileSync(registry, JSON.stringify({ format: 'skills-bench-registry/1', skills }));
+  return writeSettings(s, { registry });
+}
+const runWith = (s, settings) => engine(s, ['run', '--settings', settings, '--model', 'fake-model', '--auth', 'api-key', '--runs', s.runs,
+  '--max-usd', '5', '--n', '1', '--pass-env', 'FAKE_ENGINE_LOG']);
+
+test('a skill that cannot be resolved, or whose folder holds a link, is refused before anything is written', T, () => {
+  const s = sandbox();
+  const linked = join(s.dir, 'linked');
+  cpSync(join(FIX, 'skills', 'sort-lines'), linked, { recursive: true });
+  symlinkSync('SKILL.md', join(linked, 'again.md'));
+  for (const [from, re] of [
+    [{ folder: join(s.dir, 'no-such-folder') }, /no-such-folder is not a folder/],
+    [{ folder: join(FIX, 'skills', 'tidy-notes') }, /names the skill "tidy-notes", not sort-lines/],
+    [{ folder: linked }, /holds a link \(again\.md\)/],
+  ]) {
+    const r = runWith(s, registryOf(s, from));
+    assert.equal(r.code, 1, r.stdout + r.stderr);
+    assert.match(r.stderr, re);
+    assert.ok(!existsSync(s.runs), 'nothing is written under --runs');
+    assert.equal(runLogs(s).length, 0, 'no run started');
+  }
+});
+
+test('a git source that cannot be resolved once the folder exists stops the experiment before any run starts', T, () => {
+  const s = sandbox();
+  const src = join(s.dir, 'src');
+  git(s, s.dir, 'init', '-q', src);
+  writeFileSync(join(src, 'x.txt'), 'x\n');
+  git(s, src, 'add', '-A');
+  git(s, src, 'commit', '-q', '-m', 'One file');
+  const r = runWith(s, registryOf(s, { folder: join(FIX, 'skills', 'sort-lines') }, { git: src, commit: '0'.repeat(40), path: 'b' }));
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /tidy-notes: .*not in that repository/);
+  assert.equal(runLogs(s).length, 0, 'no run started');
+  const x = readJson(join(experimentDir(s), 'experiment.json'));
+  assert.deepEqual(x.tasks.map((t) => t.status), ['planned', 'failed']);
+  assert.equal(x.skills['tidy-notes'].source, null);
 });
