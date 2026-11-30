@@ -24,9 +24,11 @@
  *       <lab-dir>/runs/<id>.jsonl. --force rebuilds every folder and HOME from <lab-dir>/source/ first. --real-home
  *       uses your HOME instead, when the empty one cannot log in. Prints the cost of each run and the total.
  *
- *   node skill-eval.mjs actions <transcript.jsonl>
- *       Prints what one run did: every tool call with the file, command or pattern it used, failures, permission
- *       denials, and its final message (which is not evidence).
+ *   node skill-eval.mjs actions <transcript.jsonl> [--all]
+ *       Prints what one run did as a letter file shows it: every tool call but the Skill calls, numbered from 1, with
+ *       the file, command or pattern it used, failures, permission denials (Skill ones left out), and its final message
+ *       (which is not evidence). --all adds the Skill calls and the skills the run was offered: use it only after
+ *       my-read.md is written.
  *
  *   node skill-eval.mjs blind <lab-dir> [--out <dir>] [--seed <integer>] [--force]
  *       Checks <lab-dir>/rubric.md (3 to 6 numbered criteria, no placeholder), then writes one file per run under
@@ -70,7 +72,7 @@ import { pathToFileURL } from 'node:url';
 import { extractActions, renderActions } from './skill-eval-core.mjs';
 import { parseArgs, money, isFreeFolder, writeParts } from './skill-eval-files.mjs';
 import { setup, run } from './skill-eval-setup.mjs';
-import { blind, judge, unblind } from './skill-eval-blind.mjs';
+import { blindView, blind, judge, unblind } from './skill-eval-blind.mjs';
 import { triggers } from './skill-eval-triggers.mjs';
 import { splitSummary } from './skill-eval-triggers-count.mjs';
 
@@ -85,8 +87,9 @@ function actions(o, out, err) {
   const f = resolve(o.target);
   if (!existsSync(f)) { err(`refused: ${f} does not exist`); return 1; }
   const x = extractActions(readFileSync(f, 'utf8'));
-  out(renderActions(x));
-  out(`model ${x.model || 'unknown'}, ${x.turns ?? '?'} turns, cost ${money(x.costUsd)}, skills offered: ${x.skills.join(', ') || 'none listed'}${x.badLines ? `, ${x.badLines} lines not JSON` : ''}`);
+  out(renderActions(o.all ? x : blindView(x)));
+  const offered = o.all ? `, skills offered: ${x.skills.join(', ') || 'none listed'}` : '';
+  out(`model ${x.model || 'unknown'}, ${x.turns ?? '?'} turns, cost ${money(x.costUsd)}${offered}${x.badLines ? `, ${x.badLines} lines not JSON` : ''}`);
   return 0;
 }
 
