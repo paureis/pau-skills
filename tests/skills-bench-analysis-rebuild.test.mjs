@@ -37,8 +37,11 @@ describe('the committed pilot export', () => {
     assert.ok(at > 0, 'the output has the separator');
     assert.equal(r.stdout.indexOf(SEPARATOR, at + 1), -1, 'one separator only');
     const committed = readFileSync(join(ROOT, EXPORT, 'REPORT.md'), 'utf8');
-    assert.ok(r.stdout.slice(0, at) === committed, 'the rebuilt REPORT.md differs from the committed one');
-    const summary = JSON.parse(r.stdout.slice(at + SEPARATOR.length));
+    assert.equal(r.stdout.slice(0, at), committed, 'the rebuilt REPORT.md differs from the committed one');
+    const json = r.stdout.slice(at + SEPARATOR.length);
+    // JSON.parse skips leading blank lines, so check the separator ends right where summary.json starts.
+    assert.equal(json[0], '{', 'summary.json starts right after the separator');
+    const summary = JSON.parse(json);
     assert.deepEqual(summary.problems, []);
   });
 });
