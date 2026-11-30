@@ -75,11 +75,12 @@ export async function resumeCommand(o, out, err) {
       const d = runDir(ctx, r);
       if (existsSync(join(d, 'result.json'))) made.push([r, JSON.parse(readFileSync(join(d, 'result.json'), 'utf8'))]);
       else if (existsSync(d)) interrupted.push([r, folderRecord(ctx, r)]);
-      else { pair.left.push(r); left += x.priceMicros[r.task.difficulty]; }
+      else { pair.left.push(r); left += ctx.hardStop(r.task); }
     }
   }
   const spent = [...made, ...interrupted].reduce((a, [, rec]) => a + rec.chargedMicros, 0);
-  if (spent + left > capMicros) throw new Refused(`spent ${usd(spent)} plus the estimate ${usd(left)} of the runs left passes the cap ${usd(capMicros)}`);
+  // As the start rule does: each run left at its hard stop.
+  if (spent + left > capMicros) throw new Refused(`spent ${usd(spent)} plus the hard stops ${usd(left)} of the runs left passes the cap ${usd(capMicros)}`);
   // Nothing is written before this line.
   for (const [r, rec] of interrupted) writeResult(join(runDir(ctx, r), 'result.json'), rec);
   ctx.spent = spent;

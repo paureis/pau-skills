@@ -4,7 +4,7 @@
 // tests/skills-bench-engine-e2e.test.mjs. Every run goes to the fake claude; nothing calls a model or reads the real HOME.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   SETTINGS, sandbox, engine, runArgs, runLogs, experimentDir, runDirs, writeSettings, readJson, fixtureCopy, toolsOf,
@@ -13,7 +13,7 @@ import {
 const T = { timeout: 60000 };
 const first = (s, settings, ...extra) => engine(s, ['run', '--settings', settings, '--model', 'fake-model', '--auth', 'api-key', '--runs', s.runs,
   '--max-usd', '5', '--task', 'order-names', '--n', '1', ...extra, '--pass-env', 'FAKE_ENGINE_LOG']);
-const resume = (s, dir, ...extra) => engine(s, ['run', '--resume', dir, '--max-usd', '5', ...extra]);
+const resume = (s, dir, ...extra) => engine(s, ['run', '--resume', dir, ...(extra.includes('--max-usd') ? [] : ['--max-usd', '5']), ...extra]);
 
 test('run --resume takes no --settings: the experiment has its own', T, () => {
   const s = sandbox();
@@ -74,4 +74,22 @@ test('resume passes on the names the experiment recorded, and refuses a differen
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.equal(runLogs(s).length, before + 1, 'the run got FAKE_ENGINE_LOG with no --pass-env given');
   assert.deepEqual(readJson(join(dir, 'experiment.json')).passEnv, ['FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE']);
+});
+
+test('resume checks the cap at the hard stops of the runs left, and refuses with nothing written', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  const saved = readFileSync(join(dir, 'experiment.json'), 'utf8');
+  const before = runLogs(s).length;
+  // Spent $0.012346. With the price of the run left ($0.15) that fits $0.2; with its hard stop ($0.3) it does not.
+  let r = resume(s, dir, '--max-usd', '0.2');
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /refused: spent \$0\.012346 plus the hard stops \$0\.3 of the runs left passes the cap \$0\.2/);
+  assert.equal(readFileSync(join(dir, 'experiment.json'), 'utf8'), saved, 'nothing is written');
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+  r = resume(s, dir, '--max-usd', '0.32');
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(runLogs(s).length, before + 1);
 });

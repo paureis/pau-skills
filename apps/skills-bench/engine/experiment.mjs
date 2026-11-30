@@ -142,6 +142,7 @@ export async function execute(ctx) {
   const queue = [];
   let running = 0;
   let reserved = 0;
+  const capped = new Set();
   const pump = () => {
     while (running < ctx.parallel && queue.length) {
       const r = queue.shift();
@@ -167,6 +168,8 @@ export async function execute(ctx) {
         }
         if (running > 0) { await next(); continue; }
         pair.cap = true;
+        if (!capped.has(t)) out(`${t.skill}/${t.task}: not run: the cap does not fit the next pair (it needs ${usd(ctx.spent + pair.left.length * hs)} of the ${usd(ctx.capMicros)} cap)`);
+        capped.add(t);
         break;
       }
       if (stopped) break;

@@ -142,6 +142,7 @@ test('a cap that fits some pairs only: arms stay equal, statuses say so, and spe
   assert.ok(x.spentMicros <= x.capMicros, `spent ${x.spentMicros} of ${x.capMicros}`);
   assert.equal(x.spentMicros, res.reduce((a, y) => a + y.rec.chargedMicros, 0));
   assert.match(r.stdout, /order-names: partial, 2 of 4 runs/);
+  for (const task of ['order-names', 'clean-notes']) assert.equal(r.stdout.split(`${task}: not run: the cap does not fit the next pair`).length, 2, task);
   assert.deepEqual(readExperiment(dir).problems, []);
 });
 
