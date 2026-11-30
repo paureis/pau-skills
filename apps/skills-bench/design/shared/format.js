@@ -4,7 +4,6 @@
 (function (U) {
   'use strict';
   var missing = function (x) { return x === null || x === undefined; };
-  U.missing = missing;
 
   /** x to `places` decimals, never "-0.000" (report.mjs num). */
   U.num = function (x, places) {

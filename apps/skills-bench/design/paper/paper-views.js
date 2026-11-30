@@ -64,7 +64,7 @@
         '<p class="claim">Over its ' + p.k + ' tasks, with minus without: <strong class="num">' + e(U.intervalText(p.mean, p)) + '</strong>.</p>' +
         '<svg class="mini" viewBox="0 0 420 26" role="img" aria-label="' + e(s + ': ' + U.intervalText(p.mean, p)) + '">' + miniBar(p, axis) + '</svg>' +
         '<p class="aside">Axis ' + U.num(axis.min, 2) + ' to ' + U.num(axis.max, 2) + ', for ' + e(s) + ' alone. Start rate ' + U.num(k.startRate.rate) + (k.startRate.flag ? ': ' + e(k.startRate.flag) : '') + '.</p>' +
-        '<ol class="tasks">' + k.tasks.map(function (t) { return '<li><a class="mono" href="' + U.link('results', s, t.task) + '">' + e(t.task) + '</a>, ' + t.difficulty + ': <span class="num">' + e(U.intervalText(t.score.diff, t.score)) + '</span></li>'; }).join('') + '</ol>' +
+        '<ul class="tasks">' + k.tasks.map(function (t) { return '<li><a class="mono" href="' + U.link('results', s, t.task) + '">' + e(t.task) + '</a>, ' + t.difficulty + ': <span class="num">' + e(U.intervalText(t.score.diff, t.score)) + '</span></li>'; }).join('') + '</ul>' +
         '<p><a class="text-btn strong" href="' + U.link('run', s) + '">Run ' + e(s) + '</a><a class="text-btn" href="' + U.link('results', s, U.taskWithDiff(s)) + '">Read the results</a></p></article>';
     }).join('');
   };

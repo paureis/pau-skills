@@ -31,7 +31,6 @@
   var pressAll = function (action, pressed) {
     document.querySelectorAll('[data-action="' + action + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(pressed)); });
   };
-  U.reducedMotion = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
 
   // Theme: the system's until the person picks one.
   var dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -168,7 +167,7 @@
           pair.runs.forEach(function (r) { job.running.push({ run: r, end: job.clock + Math.max(1, r.seconds || 1), hardStop: pair.hardStop }); });
           job.queue.shift();
         } else if (!job.running.length) {
-          if (!job.skipped[pair.task]) out(plan.skill + '/' + pair.task + ': not run: the cap does not fit the next pair');
+          if (!job.skipped[pair.task]) out(plan.skill + '/' + pair.task + ': not run: the cap does not fit the next pair (it needs ' + U.usd(job.spent + 2 * pair.hardStop) + ' of the ' + U.usd(plan.capMicros) + ' cap)');
           job.skipped[pair.task] = true;
           job.queue.shift();
         } else break;
