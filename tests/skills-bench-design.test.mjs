@@ -15,8 +15,8 @@ const PILOT = join(ROOT, 'apps', 'skills-bench', 'results', '2026-11-28-5fd5');
 const FIXTURE = join(ROOT, 'tests', 'fixtures', 'skills-bench', 'engine', 'runs', '2026-11-29');
 
 /** Runs the classic scripts in a fresh context with a bare window, as a page would, and returns that window. */
-function runScripts(files) {
-  const ctx = vm.createContext({ window: {} });
+function runScripts(files, globals = {}) {
+  const ctx = vm.createContext({ window: {}, ...globals });
   for (const f of files) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
   return ctx.window;
 }
@@ -246,4 +246,26 @@ test('h. the shared formatting prints intervals and money as engine/report.mjs d
   win.BENCH.summary.skills = Object.fromEntries(names.map((k) => [k, skills[k]]));
   assert.deepEqual(Object.keys(win.BENCH.summary.skills), ['tdd', 'bug-fix'], 'control: the summary is out of name order');
   assert.deepEqual([...win.BenchUI.skillNames()], ['bug-fix', 'tdd']);
+});
+
+test("i. the sample terminal prints the engine's line formats (engine/experiment.mjs)", () => {
+  /** The replay of one plan, its timer driven by hand until the job ends; returns its lines. */
+  const replay = (capUsd) => {
+    let tick = null;
+    const shared = ['format.js', 'data.js', 'runtime.js'].map((f) => join(DESIGN, 'shared', f));
+    const U = runScripts([...dataFiles(), ...shared], { setInterval: (fn) => { tick = fn; return 1; }, clearInterval: () => { tick = null; } }).BenchUI;
+    const job = U.startRun(U.planRun({ skill: 'tdd', tasks: ['page-slice'], n: 1, capMicros: U.parseUsdMicros(capUsd), auth: 'api-key' }));
+    for (let i = 0; i < 1000 && tick; i++) tick();
+    assert.ok(job.done, 'the replay ends');
+    return [...job.lines];
+  };
+  const fits = replay('1');
+  assert.match(fits[0], /^Experiment sample-1 in <runs>\/sample-1: 2 runs in 1 pairs, estimate \$0\.3, cap \$1, seed n\/a, 4 at a time, auth api-key \(empty-home\), adapter /);
+  assert.ok(fits.includes('tdd/page-slice with 1: finished, charged $0.115364, grade pass, score 1'), fits.join('\n'));
+  assert.ok(fits.includes('tdd/page-slice: done, 2 of 2 runs'), fits.join('\n'));
+  // The estimate fits a cap of $0.3, but the start rule needs two hard stops of $0.306716 each.
+  const capped = replay('0.3');
+  assert.ok(capped.includes('tdd/page-slice: not run: the cap does not fit the next pair (it needs $0.613432 of the $0.3 cap)'), capped.join('\n'));
+  assert.ok(capped.includes('Spent $0 of the $0.3 cap.'), capped.join('\n'));
+  assert.ok(capped.includes('tdd/page-slice: not run (cap), 0 of 2 runs'), capped.join('\n'));
 });

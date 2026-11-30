@@ -16,7 +16,7 @@
     if (!j) return;
     $('log-status').textContent = jobLine(j);
     var out = $('log-out');
-    out.textContent = j.background ? 'Process ' + j.id + ' runs in the background. See the status bar.' : j.lines.join('\n');
+    out.textContent = j.background && !j.done ? 'Process ' + j.id + ' runs in the background. See the status bar.' : j.lines.join('\n');
     out.scrollTop = out.scrollHeight;
   };
   function procList() {

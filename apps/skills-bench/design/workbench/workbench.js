@@ -87,8 +87,9 @@
     var out = $('term-out');
     $('send-bg').hidden = !j || j.background || j.done;
     if (!j) return;
-    $('term-job').textContent = j.id + ' ' + j.plan.skill + (j.background ? ' (in the background)' : '');
-    out.textContent = j.background ? 'Running in the background: ' + j.id + '. Open it from the indicator at the top.' : j.lines.join('\n');
+    var away = j.background && !j.done;
+    $('term-job').textContent = j.id + ' ' + j.plan.skill + (away ? ' (in the background)' : j.background ? ' (finished in the background)' : '');
+    out.textContent = away ? 'Running in the background: ' + j.id + '. Open it from the indicator at the top.' : j.lines.join('\n');
     out.scrollTop = out.scrollHeight;
   }
   function status() {

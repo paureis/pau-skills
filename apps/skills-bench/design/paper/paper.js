@@ -21,7 +21,7 @@
     if (!j) return;
     $('log-status').innerHTML = jobLine(j) + (j.background ? ', in the background' : '');
     var out = $('log-out');
-    out.textContent = j.background ? 'This experiment goes on in the background. Its note is at the top of the page.' : j.lines.join('\n');
+    out.textContent = j.background && !j.done ? 'This experiment goes on in the background. Its note is at the top of the page.' : j.lines.join('\n');
     out.scrollTop = out.scrollHeight;
   };
   function note() {
