@@ -216,6 +216,39 @@ test('makeRunFolder and saveProduced never use the user\'s git config: its exclu
   });
 });
 
+/** Runs fn with the given environment variables set (undefined removes one), restored afterwards. */
+function withEnv(vars, fn) {
+  const keep = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+  const put = (o) => { for (const [k, v] of Object.entries(o)) if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  put(vars);
+  try { return fn(); } finally { put(keep); }
+}
+
+test('no hook runs in a run folder, not even one a git template puts in .git/hooks', () => {
+  const tpl = join(TMP, 'template');
+  const marker = join(TMP, 'hook-ran');
+  mkdirSync(join(tpl, 'hooks'), { recursive: true });
+  writeFileSync(join(tpl, 'hooks', 'pre-commit'), `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+  try {
+    withEnv({ GIT_TEMPLATE_DIR: tpl }, () => removeRunFolder(make().root));
+    assert.equal(existsSync(marker), false, 'a hook ran in the run folder');
+  } finally { rmSync(tpl, { recursive: true, force: true }); rmSync(marker, { force: true }); }
+});
+
+test('git config set through GIT_CONFIG_COUNT in the environment never reaches a run folder', () => {
+  const ignore = join(TMP, 'ignore');
+  writeFileSync(ignore, '.claude/\n');
+  try {
+    withEnv({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.excludesFile', GIT_CONFIG_VALUE_0: ignore, GIT_CONFIG_KEY_1: undefined, GIT_CONFIG_VALUE_1: undefined, GIT_CONFIG_KEY_2: undefined, GIT_CONFIG_VALUE_2: undefined }, () => {
+      const r = make();
+      try {
+        const files = gitIn(r.project, ['ls-tree', '-r', '--name-only', r.base]).stdout.split('\n');
+        assert.ok(files.includes(`${SKILL_REL}/SKILL.md`), files.join(', '));
+      } finally { removeRunFolder(r.root); }
+    });
+  } finally { rmSync(ignore, { force: true }); }
+});
+
 test('a start folder whose .gitignore lists .claude/: forceAdd puts the skill in the base, and saveProduced works', () => {
   const start = join(TMP, 'start');
   cpSync(START, start, { recursive: true });
