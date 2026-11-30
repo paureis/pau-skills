@@ -44,7 +44,7 @@ function filesUnder(dir, prefix = '') {
 }
 
 /** A unified line diff of a against b (lists of lines), from a small longest common subsequence, 2 lines of context. */
-export function lineDiff(a, b, context = 2) {
+function lineDiff(a, b, context = 2) {
   const n = a.length;
   const m = b.length;
   const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
@@ -88,7 +88,7 @@ function sampleDiff(taskDir) {
 }
 
 /** Every output file name and its text. */
-export function build() {
+function build() {
   const roundDir = join(REPO, ROUND_DIR);
   const round = readJson(join(roundDir, 'round.json'));
   const pilot = readJson(join(REPO, 'apps', 'skills-bench', 'pilot.json'));

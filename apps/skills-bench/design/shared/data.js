@@ -5,7 +5,6 @@
   'use strict';
   var B = function () { return window.BENCH; };
   var byCodeUnit = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
-  U.byCodeUnit = byCodeUnit;
   U.ARMS = ['with', 'without'];
   U.DIFFICULTIES = ['simple', 'medium', 'complex'];
 

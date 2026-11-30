@@ -31,7 +31,6 @@
   var pressAll = function (action, pressed) {
     document.querySelectorAll('[data-action="' + action + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(pressed)); });
   };
-  U.reducedMotion = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
 
   // Theme: the system's until the person picks one.
   var dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
