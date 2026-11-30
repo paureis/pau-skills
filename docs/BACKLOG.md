@@ -101,6 +101,7 @@ under "Work items" below.
 - [Things that bit the twenty-eighth batch](backlog/things-that-bit/batch-28.md)
 - [Things that bit the twenty-ninth batch](backlog/things-that-bit/batch-29.md)
 - [Things that bit the thirtieth batch](backlog/things-that-bit/batch-30.md)
+- [Things that bit the thirty-first batch](backlog/things-that-bit/batch-31.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
   [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
   [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), and the thirteenth batch to Q20 in
@@ -168,13 +169,14 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q42 the watchdog reads agent folders the way Claude Code does](backlog/q42.md) (done)
 - [Q43 the roster lock checks a change against main](backlog/q43.md) (done)
 - [Q44 CI says when the roster lock base check found no base](backlog/q44.md) (done)
-- [Q45 Skills Bench pilot: does a skill help, with and without it](backlog/q45.md)
-- [Q46 the Skills Bench engine](backlog/q46.md)
+- [Q45 Skills Bench pilot: does a skill help, with and without it](backlog/q45.md) (done)
+- [Q46 the Skills Bench engine](backlog/q46.md) (done)
 - [Q47 Skills Bench design directions](backlog/q47.md)
 - [Q48 the Skills Bench app](backlog/q48.md)
 - [Q49 Skills Bench plug-ins and the first add-ons](backlog/q49.md)
 - [Q50 Skills Bench runner adapters for other agents](backlog/q50.md)
 - [Q51 Skills Bench in its own repository](backlog/q51.md)
+- [Q52 what Q46 left: the rest of the arm leak, and two flaky tests](backlog/q52.md)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
