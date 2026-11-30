@@ -203,12 +203,14 @@ describe('contract 1 rules the engine keeps', () => {
   });
 
   test('no file or folder of a task folder is a link: task.json, prompt.txt, hidden files', () => {
+    // Read through the link, each outside file would add a problem of its own: a word a run must not see, two lines.
     const outside = tempDir('kettle-outside-');
-    write(join(outside, 'prompt.txt'), 'Make the kettle louder.\n');
-    cpSync(join(FIX, 'tasks', 'kettle', TASK, 'task.json'), join(outside, 'task.json'));
+    write(join(outside, 'prompt.txt'), 'Judge the kettle.\n');
+    const task = JSON.parse(readFileSync(join(FIX, 'tasks', 'kettle', TASK, 'task.json'), 'utf8'));
+    write(join(outside, 'task.json'), JSON.stringify({ ...task, summary: 'one\ntwo' }));
     const swap = (rel) => (dir) => { rmSync(join(dir, TASK, rel)); symlinkSync(join(outside, rel), join(dir, TASK, rel)); };
-    refuses(swap('prompt.txt'), /task kettle\/brew-time: prompt\.txt is a link/);
-    refuses(swap('task.json'), /task kettle\/brew-time: task\.json is a link/);
+    assert.deepEqual(load(swap('prompt.txt')).problems, ['task kettle/brew-time: prompt.txt is a link']);
+    assert.deepEqual(load(swap('task.json')).problems, ['task kettle/brew-time: task.json is a link']);
     refuses((dir) => { mkdirSync(join(dir, TASK, 'hidden')); symlinkSync(join(outside, 'prompt.txt'), join(dir, TASK, 'hidden', 'notes.md')); }, /task kettle\/brew-time: hidden\/notes\.md is a link/);
   });
 
