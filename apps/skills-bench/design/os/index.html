@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-window="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills Bench, os direction</title>
+<link rel="stylesheet" href="os.css">
+</head>
+<body>
+<a class="skip" href="#desktop">Skip to the windows</a>
+<header class="statusbar" aria-label="Status bar">
+  <span class="logo">SKILLS BENCH</span>
+  <span class="sb-item hide-narrow mono" id="sb-round"></span>
+  <span class="sb-spacer"></span>
+  <div class="proc-wrap">
+    <button type="button" class="sb-btn hot" id="bg-indicator" hidden aria-expanded="false" aria-controls="proc-list"><span id="bg-count">1 process</span> <span class="tag">sample</span></button>
+    <div class="proc-list" id="proc-list" hidden></div>
+  </div>
+  <button type="button" class="sb-btn" data-action="window-mode" aria-pressed="false" title="Compact: one window. Full: tiled windows.">Compact</button>
+  <button type="button" class="sb-btn" data-action="theme" aria-pressed="false">Dark</button>
+  <button type="button" class="sb-btn hide-narrow" data-action="fullscreen">Full screen</button>
+</header>
+
+<h1 class="visually-hidden">Skills Bench</h1>
+<main class="desktop" id="desktop" tabindex="-1">
+  <section class="win" data-screen="skills" aria-labelledby="h-skills" hidden>
+    <div class="win-bar"><h2 id="h-skills">Skills</h2><span class="win-key" aria-hidden="true">1</span><button type="button" class="win-close" data-close-win="skills" aria-label="Close the Skills window">Close</button></div>
+    <div class="win-body" id="skills-body"></div>
+  </section>
+  <section class="win" data-screen="run" aria-labelledby="h-run" hidden>
+    <div class="win-bar"><h2 id="h-run">Run</h2><span class="win-key" aria-hidden="true">2</span><button type="button" class="win-close" data-close-win="run" aria-label="Close the Run window">Close</button></div>
+    <div class="win-body" id="run-body"></div>
+    <div class="log-pane">
+      <div class="log-bar"><span class="strong">LOG</span><span class="tag">sample</span><span class="mono soft" id="log-status">idle</span><button type="button" class="btn small hot" id="send-bg" hidden>Send to background</button></div>
+      <pre class="log" id="log-out" role="log" aria-live="polite" tabindex="0">No process yet. Fill the form and press Start.</pre>
+    </div>
+  </section>
+  <section class="win" data-screen="results" aria-labelledby="h-results" hidden>
+    <div class="win-bar"><h2 id="h-results">Results</h2><span class="win-key" aria-hidden="true">3</span><button type="button" class="win-close" data-close-win="results" aria-label="Close the Results window">Close</button></div>
+    <div class="win-body">
+      <div class="res-head"><p class="mono" id="results-sub"></p><p class="res-actions"><a class="btn" id="open-chat" href="#/chat">Chat</a><a class="btn hot" id="open-share" href="#/share">Share</a></p></div>
+      <div class="res-grid">
+        <div class="res-main">
+          <div class="views" role="tablist" aria-label="Views of the task">
+            <button type="button" role="tab" id="tab-output" data-tab="output" aria-controls="tab-panel">Output</button>
+            <button type="button" role="tab" id="tab-changes" data-tab="changes" aria-controls="tab-panel">Changes</button>
+            <button type="button" role="tab" id="tab-files" data-tab="files" aria-controls="tab-panel">Files</button>
+            <button type="button" role="tab" id="tab-preview" data-tab="preview" aria-controls="tab-panel">Preview</button>
+          </div>
+          <div id="tab-panel" role="tabpanel"></div>
+        </div>
+        <div class="res-side" id="uplift" aria-label="With minus without"></div>
+      </div>
+    </div>
+  </section>
+  <section class="win" data-screen="history" aria-labelledby="h-history" hidden>
+    <div class="win-bar"><h2 id="h-history">History</h2><span class="win-key" aria-hidden="true">4</span><button type="button" class="win-close" data-close-win="history" aria-label="Close the History window">Close</button></div>
+    <div class="win-body" id="history-body"></div>
+  </section>
+  <section class="win" data-screen="settings" aria-labelledby="h-settings" hidden>
+    <div class="win-bar"><h2 id="h-settings">Settings</h2><span class="win-key" aria-hidden="true">5</span><button type="button" class="win-close" data-close-win="settings" aria-label="Close the Settings window">Close</button></div>
+    <div class="win-body">
+      <form class="settings" id="settings-form" autocomplete="off" onsubmit="return false">
+        <div class="row">
+          <span class="row-label">Auth</span>
+          <div><button type="button" class="switch" data-setting="auth" aria-pressed="false" aria-describedby="auth-help"><span class="sw" aria-hidden="true"></span><span data-auth-label>Claude login</span></button>
+          <p class="soft small" id="auth-help">Pressed: an API key, every run with an empty HOME. Not pressed: your Claude login.</p></div>
+        </div>
+        <div class="row" data-key-field hidden>
+          <label class="row-label" for="api-key">API key</label>
+          <div><input type="password" id="api-key" name="apiKey" autocomplete="off" spellcheck="false"><p class="soft small">This session only. Never stored.</p></div>
+        </div>
+        <div class="row">
+          <label class="row-label" for="model">Model</label>
+          <div><input type="text" id="model" name="model" spellcheck="false" aria-describedby="model-help"><p class="soft small" id="model-help">The id the claude command takes. Recorded in the pilot: <span class="mono" id="recorded-model"></span>.</p></div>
+        </div>
+        <div class="row">
+          <label class="row-label" for="cap">Cost cap, USD</label>
+          <div><input type="text" id="cap" name="cap" inputmode="decimal" aria-describedby="cap-out"><p class="soft small mono" id="cap-out" data-cap-out></p></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <aside class="win float" data-screen="chat" id="chat" aria-labelledby="h-chat" hidden>
+    <div class="win-bar"><h2 id="h-chat">Chat</h2><a class="win-close" id="chat-close" href="#/results">Close</a></div>
+    <div class="win-body" id="chat-body"></div>
+  </aside>
+</main>
+
+<nav class="dock" aria-label="Dock">
+  <a href="#/skills" data-nav="skills"><span class="k" aria-hidden="true">1</span>Skills</a>
+  <a href="#/run" data-nav="run"><span class="k" aria-hidden="true">2</span>Run</a>
+  <a href="#/results" data-nav="results"><span class="k" aria-hidden="true">3</span>Results</a>
+  <a href="#/history" data-nav="history"><span class="k" aria-hidden="true">4</span>History</a>
+  <a href="#/settings" data-nav="settings"><span class="k" aria-hidden="true">5</span>Settings</a>
+  <button type="button" class="palette-btn" id="palette-btn" aria-haspopup="dialog" aria-controls="palette"><span class="k" aria-hidden="true">K</span>Commands <span class="soft hide-narrow">Ctrl or Cmd+K</span></button>
+</nav>
+
+<dialog class="palette" id="palette" aria-labelledby="palette-label">
+  <label id="palette-label" for="palette-in" class="visually-hidden">Type a command</label>
+  <input type="text" id="palette-in" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command">
+  <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
+  <p class="soft small">Arrow keys to move, Enter to run, Escape to close.</p>
+</dialog>
+
+<dialog data-screen="share" class="share" id="share" aria-labelledby="h-share">
+  <div class="win-bar"><h2 id="h-share">Share</h2><button type="button" class="win-close" data-share-close>Close</button></div>
+  <div class="share-body">
+    <p class="small">One static HTML file with its CSS inside. It loads nothing. <span class="mono" data-share-name></span></p>
+    <iframe title="Report preview" class="share-frame"></iframe>
+    <p class="share-foot"><button type="button" class="btn hot" data-share-download>Download HTML</button></p>
+  </div>
+</dialog>
+
+<script src="../data/diffs.js"></script>
+<script src="../data/meta.js"></script>
+<script src="../data/runs-bug-fix-checkout-night-charged.js"></script>
+<script src="../data/runs-bug-fix-last-page-missing.js"></script>
+<script src="../data/runs-bug-fix-month-end-renewal.js"></script>
+<script src="../data/runs-bug-fix-region-price-cache.js"></script>
+<script src="../data/runs-bug-fix-tax-cent-off.js"></script>
+<script src="../data/runs-tdd-booking-cancel.js"></script>
+<script src="../data/runs-tdd-discount-codes.js"></script>
+<script src="../data/runs-tdd-duration-parse.js"></script>
+<script src="../data/runs-tdd-page-slice.js"></script>
+<script src="../data/runs-tdd-version-ranges.js"></script>
+<script src="../data/summary-bug-fix.js"></script>
+<script src="../data/summary-tdd.js"></script>
+<script src="../data/summary.js"></script>
+<script src="../data/tasks.js"></script>
+<script src="../shared/format.js"></script>
+<script src="../shared/data.js"></script>
+<script src="../shared/runtime.js"></script>
+<script src="../shared/controls.js"></script>
+<script src="../shared/report.js"></script>
+<script src="os-views.js"></script>
+<script src="os.js"></script>
+</body>
+</html>

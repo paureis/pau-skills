@@ -102,6 +102,7 @@ under "Work items" below.
 - [Things that bit the twenty-ninth batch](backlog/things-that-bit/batch-29.md)
 - [Things that bit the thirtieth batch](backlog/things-that-bit/batch-30.md)
 - [Things that bit the thirty-first batch](backlog/things-that-bit/batch-31.md)
+- [Things that bit the thirty-second batch](backlog/things-that-bit/batch-32.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
   [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
   [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), and the thirteenth batch to Q20 in

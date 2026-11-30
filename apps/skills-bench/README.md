@@ -32,6 +32,7 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
   and `report`, with its modules `engine/args.mjs`, `plan.mjs`, `experiment.mjs`, `resume.mjs` and `records.mjs`),
   its settings, and the runbook: the settings, every command, the layout, the cap and start rule, the auth switch,
   resume, killing and cleanup.
+- `design/`: the Q47 design prototypes (workbench, paper, os) on the pilot's numbers; `design/DESIGN.md` explains them.
 
 ## What a round does
 
