@@ -13,6 +13,8 @@
 //   fail     prints the first line, then exits 1 with no result line;
 //   hang     ignores SIGTERM, starts a grandchild that ignores SIGTERM too and keeps standard output open, and sleeps
 //            about 6 s; on SIGTERM it writes term-<pid> in the log folder;
+//   escape   ignores SIGTERM and starts a grandchild in its own process group that holds standard output open for
+//            about 12 s; it writes escaped-<grandchild pid> in the log folder, so a test can stop it;
 //   wait     prints the first line, then waits (up to 10 s) for a file named go in its working folder;
 //   nocost   prints a result line with no cost;
 //   refuse   one command is refused: a failed tool call and a permission denial.
@@ -60,6 +62,12 @@ if (mode === 'hang') {
   });
   spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setTimeout(() => {}, 6000);"], { stdio: ['ignore', 'inherit', 'ignore'] });
   setTimeout(() => process.exit(0), 6000);
+} else if (mode === 'escape') {
+  process.on('SIGTERM', () => {});
+  // detached: a new session and process group, out of reach of a kill of the run's group, holding standard output.
+  const g = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 12000);'], { stdio: ['ignore', 'inherit', 'ignore'], detached: true });
+  if (env.FAKE_ENGINE_LOG) writeFileSync(join(env.FAKE_ENGINE_LOG, `escaped-${g.pid}`), '');
+  setTimeout(() => process.exit(0), 12000);
 } else if (mode === 'wait') {
   const until = Date.now() + 10_000;
   const poll = () => (existsSync(join(cwd, 'go')) || Date.now() > until ? finish() : setTimeout(poll, 50));

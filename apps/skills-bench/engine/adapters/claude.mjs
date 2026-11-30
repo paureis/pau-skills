@@ -12,10 +12,12 @@ import { lastResult } from '../../lib/run/collect.mjs';
 
 const KEY = 'ANTHROPIC_API_KEY';
 const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
-/** The variable of the other mode: a run in this mode never gets it, and a passEnv that names it is refused. */
-const OTHER = new Map([['login', KEY], ['api-key', TOKEN]]);
 /** How long a run has, after SIGTERM at its timeout, before its process group gets SIGKILL. */
 const KILL_GRACE_MS = 2000;
+/** How long, after SIGKILL, a process that left the group may hold standard output before the run stops waiting. */
+const LAST_WAIT_MS = 2000;
+/** The longest timeoutMin a run may have, the task rule's maximum. */
+const MAX_TIMEOUT_MIN = 120;
 const STDERR_KEEP = 4000;
 const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -33,10 +35,14 @@ function authPlan({ auth, env = process.env } = {}) {
   return plan(null, [], 'auth must be "login" or "api-key"');
 }
 
-/** Why passEnv may not go with this plan, or null. */
+/**
+ * Why passEnv may not go with this plan, or null. Only the plan's own variable may be an ANTHROPIC_ or CLAUDE_ one:
+ * another would add a second login (the other mode's variable, ANTHROPIC_AUTH_TOKEN) or undo the empty HOME
+ * (CLAUDE_CONFIG_DIR). HOME is set by the plan.
+ */
 function passProblem(plan, passEnv) {
-  const other = OTHER.get(plan.auth);
-  return other && passEnv.includes(other) ? `passEnv names ${other}, which auth "${plan.auth}" never passes on` : null;
+  const bad = passEnv.find((n) => (n === 'HOME' || /^(ANTHROPIC|CLAUDE)_/.test(n)) && !plan.passEnv.includes(n));
+  return bad ? `passEnv names ${bad}, which would change the login or the HOME of a run; auth "${plan.auth}" passes on ${plan.passEnv.join(', ') || 'no auth variable'}` : null;
 }
 
 /** fn(dir, home) in a new temp folder with an empty home folder in it, removed afterwards. */
@@ -92,7 +98,8 @@ function installSkill(project, skillDir, name) {
 
 /**
  * One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard
- * output goes to transcriptFile as it arrives. At timeoutMin the run's process group gets SIGTERM, then SIGKILL.
+ * output goes to transcriptFile as it arrives. At timeoutMin the run's process group gets SIGTERM, then SIGKILL, and
+ * LAST_WAIT_MS after that the run resolves even if a process that left the group still holds standard output.
  * Resolves { exit, signal, seconds, timedOut, stderrTail }; rejects, before claude starts, on a bad setting.
  */
 async function run({
@@ -103,7 +110,9 @@ async function run({
   if (plan.problem) throw new Error(`refused: ${plan.problem}`);
   const bad = passProblem(plan, passEnv);
   if (bad) throw new Error(`refused: ${bad}`);
-  if (!(timeoutMin > 0)) throw new Error('refused: timeoutMin must be a number above 0');
+  if (!(typeof timeoutMin === 'number' && timeoutMin > 0 && timeoutMin <= MAX_TIMEOUT_MIN)) {
+    throw new Error(`refused: timeoutMin must be a number above 0 and at most ${MAX_TIMEOUT_MIN}`);
+  }
   if (!Number.isSafeInteger(maxBudgetMicros) || maxBudgetMicros < 0) throw new Error('refused: maxBudgetMicros must be a whole number of micro-dollars, 0 or more');
   const argv = candidateArgv({ prompt, model, skill, allowTools, maxBudgetUsd: maxBudgetMicros >= 1 ? microsArg(maxBudgetMicros) : null });
   const childEnvironment = childEnv(env, plan.realHome ? env.HOME : home, [...plan.passEnv, ...passEnv]);
@@ -115,6 +124,8 @@ async function run({
     let stderr = '';
     let timedOut = false;
     let killer = null;
+    let last = null;
+    let exited = { code: null, signal: null };
     let settled = false;
     // Detached, so the run leads its own process group and a timeout reaches every process it started.
     const child = spawn(file, args, { cwd: project, env: childEnvironment, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -122,18 +133,28 @@ async function run({
     const timer = setTimeout(() => {
       timedOut = true;
       group('SIGTERM');
-      killer = setTimeout(() => group('SIGKILL'), KILL_GRACE_MS);
+      killer = setTimeout(() => {
+        group('SIGKILL');
+        // A process that left the group can still hold standard output open: stop waiting for it.
+        last = setTimeout(() => {
+          child.stdout.destroy();
+          child.stderr.destroy();
+          finish(exited.code, exited.signal);
+        }, LAST_WAIT_MS);
+      }, KILL_GRACE_MS);
     }, timeoutMin * 60_000);
     const finish = (exit, signal, error = '') => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       clearTimeout(killer);
+      clearTimeout(last);
       const seconds = Math.round((Date.now() - started) / 1000);
       out.end(() => done({ exit, signal, seconds, timedOut, stderrTail: lastLines(`${stderr}\n${error}`, 5) }));
     };
     child.stdout.pipe(out, { end: false });
     child.stderr.setEncoding('utf8').on('data', (d) => { stderr = (stderr + d).slice(-STDERR_KEEP); });
+    child.on('exit', (code, signal) => { exited = { code, signal }; });
     child.on('error', (e) => finish(null, null, e.message));
     child.on('close', (code, signal) => finish(code, signal));
   });

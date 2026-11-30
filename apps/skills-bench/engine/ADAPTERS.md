@@ -36,7 +36,9 @@ One setting, `auth`, picks how a run is logged in.
 | `"login"` | no `CLAUDE_CODE_OAUTH_TOKEN` | the HOME from `env` (`realHome: true`) | none | `real-home` |
 
 - `ANTHROPIC_API_KEY` never reaches a run in login mode, and `CLAUDE_CODE_OAUTH_TOKEN` never in api-key mode. A
-  caller's `passEnv` that names the other mode's variable is refused by `run` and `checkAuth`.
+  caller's `passEnv` that names `HOME` or any `ANTHROPIC_` or `CLAUDE_` variable other than the plan's own is refused
+  by `run` and `checkAuth`: the other mode's variable or `ANTHROPIC_AUTH_TOKEN` would add a second login, and
+  `CLAUDE_CONFIG_DIR` would undo the empty HOME.
 - Every run's environment is `childEnv(env, home, [...plan.passEnv, ...passEnv])` from skill-eval: an allowlist (the
   search path, the shell, the locale, the temporary folder, proxy and certificate variables), the names passed on,
   and HOME. Everything else stays out, `ANTHROPIC_*` and `CLAUDE_*` included.
@@ -66,9 +68,11 @@ the exit code, never the command's output, which can hold an account name.
 
 ### run and the timeout
 
-The run starts detached, so it leads its own process group. At `timeoutMin` the whole group gets SIGTERM, then
-SIGKILL 2 s later, which reaches a grandchild that holds standard output open; the result says `timedOut: true`.
-`stderrTail` is the last lines of standard error.
+`timeoutMin` is a number above 0 and at most 120, the task rule's maximum. The run starts detached, so it leads its
+own process group. At `timeoutMin` the whole group gets SIGTERM, then SIGKILL 2 s later, which reaches a grandchild
+that holds standard output open; the result says `timedOut: true`. A process that left the group (a new session) is
+out of reach of that kill: 2 s after the SIGKILL the adapter closes its end of the pipes and resolves anyway, and
+such a process may keep running. `stderrTail` is the last lines of standard error.
 
 ### read
 
@@ -84,11 +88,16 @@ SIGKILL 2 s later, which reaches a grandchild that holds standard output open; t
 
 ## Run folders (isolation.mjs)
 
-- `makeRunFolder({ startDir, slug, install, mkdtemp })` returns `{ root, project, home, base }`. `root` is a new
-  folder under the temp folder; `project` is `<root>/<slug>` with `startDir` copied in; `home` is an empty
+- `makeRunFolder({ startDir, slug, install, forceAdd, mkdtemp })` returns `{ root, project, home, base }`. `root` is
+  a new folder under the temp folder; `project` is `<root>/<slug>` with `startDir` copied in; `home` is an empty
   `<root>/home` (`home-folder` when the slug is `home`). `install(project)` runs before the initial commit, so the
-  skill is in `base`. The git identity and steps are those of skill-eval's `buildRun`, with
-  `-c maintenance.auto=false -c gc.auto=0 -c commit.gpgsign=false`.
+  skill is in `base`; it must be synchronous, and one that returns a promise is refused. `forceAdd` lists paths
+  committed with `add -f` even when a `.gitignore` of the start folder lists them: pass the skill's `skillPath`. The
+  git identity and steps are those of skill-eval's `buildRun`, with
+  `-c maintenance.auto=false -c gc.auto=0 -c commit.gpgsign=false -c core.hooksPath=<null device>`.
+- Every git command here runs without your global and system git config (`GIT_CONFIG_GLOBAL` set to the null device,
+  `GIT_CONFIG_NOSYSTEM=1`) and without the `GIT_CONFIG_*` variables that add config from the environment, so your
+  excludes, hooks and signing never reach a run folder.
 - It refuses a root where Claude Code would read `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `.claude` in it or
   above it (`inheritedConfig`).
 - A run sees its working folder's path in its system prompt, so a meta word anywhere in `<root>/<slug>` is refused.
