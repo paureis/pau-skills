@@ -1,0 +1,50 @@
+{
+  "format": "skills-bench-engine-run/1",
+  "experiment": "2026-11-29",
+  "skill": "bug-fix",
+  "task": "off-by-one",
+  "difficulty": "simple",
+  "arm": "without",
+  "n": 1,
+  "adapter": "claude",
+  "auth": "api-key",
+  "isolation": "empty-home",
+  "model": "claude-test-model",
+  "modelReported": "claude-test-model",
+  "startedAt": "2026-11-29T10:00:00Z",
+  "seconds": 30,
+  "finished": true,
+  "exit": 0,
+  "timedOut": false,
+  "resultSubtype": "success",
+  "costMicros": 100000,
+  "chargedMicros": 100000,
+  "hardStopMicros": 200000,
+  "turns": 10,
+  "toolCalls": 20,
+  "failedToolCalls": 1,
+  "denials": 0,
+  "skillStarted": false,
+  "grade": {
+    "pass": false,
+    "score": 0.6,
+    "outcomeScore": 0.5,
+    "checks": [
+      {
+        "name": "outcome",
+        "kind": "outcome",
+        "required": true,
+        "pass": false,
+        "detail": "fixture"
+      },
+      {
+        "name": "process",
+        "kind": "process",
+        "required": false,
+        "pass": false,
+        "detail": "fixture"
+      }
+    ]
+  },
+  "gradeError": null
+}

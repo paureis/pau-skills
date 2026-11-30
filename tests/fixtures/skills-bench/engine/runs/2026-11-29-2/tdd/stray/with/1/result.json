@@ -1,0 +1,50 @@
+{
+  "format": "skills-bench-engine-run/1",
+  "experiment": "2026-11-29-2",
+  "skill": "tdd",
+  "task": "stray",
+  "difficulty": "simple",
+  "arm": "with",
+  "n": 1,
+  "adapter": "claude",
+  "auth": "api-key",
+  "isolation": "empty-home",
+  "model": "claude-test-model",
+  "modelReported": "claude-test-model",
+  "startedAt": "2026-11-29T10:00:00Z",
+  "seconds": 60,
+  "finished": true,
+  "exit": 0,
+  "timedOut": false,
+  "resultSubtype": "success",
+  "costMicros": 100000,
+  "chargedMicros": 100000,
+  "hardStopMicros": 200000,
+  "turns": 10,
+  "toolCalls": 20,
+  "failedToolCalls": 1,
+  "denials": 0,
+  "skillStarted": true,
+  "grade": {
+    "pass": true,
+    "score": 1,
+    "outcomeScore": 1,
+    "checks": [
+      {
+        "name": "outcome",
+        "kind": "outcome",
+        "required": true,
+        "pass": true,
+        "detail": "fixture"
+      },
+      {
+        "name": "process",
+        "kind": "process",
+        "required": false,
+        "pass": true,
+        "detail": "fixture"
+      }
+    ]
+  },
+  "gradeError": null
+}
