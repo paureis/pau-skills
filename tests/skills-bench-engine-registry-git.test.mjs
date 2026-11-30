@@ -2,7 +2,7 @@
 // temporary folder and registered by its path, cloned into a cache and checked out at a commit. Nothing reaches the
 // network, and git here never reads the real HOME.
 import { test, describe } from 'node:test';
-import { writeFileSync, mkdirSync, readFileSync, existsSync, chmodSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync, chmodSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { tempDir } from './helpers.mjs';
@@ -47,6 +47,18 @@ describe('resolveSkill: git', () => {
     resolveSkill(entryFor(url, head), { cacheDir });
     assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /First\./);
     assert.equal(existsSync(join(r.dir, 'left.md')), false);
+  });
+
+  test('refuses a skill folder or a SKILL.md in the clone that is a link', () => {
+    const outside = join(tempDir('kettle-outside-'), 'SKILL.md');
+    write(outside, skillMd('kettle'));
+    const { dir: url } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle'), 'skills/pot/notes.md': 'Stir.\n' });
+    symlinkSync('kettle', join(url, 'skills', 'alias'));
+    symlinkSync(outside, join(url, 'skills', 'pot', 'SKILL.md'));
+    const head = commit(url, {});
+    const cacheDir = tempDir('kettle-cache-');
+    refused(() => resolveSkill(entryFor(url, head, 'skills/alias'), { cacheDir }), /kettle: .*skills\/alias is a link/);
+    refused(() => resolveSkill(entryFor(url, head, 'skills/pot'), { cacheDir }), /kettle: .*skills\/pot\/SKILL\.md is a link/);
   });
 
   test('refuses a checkout that leaves HEAD on another commit', () => {

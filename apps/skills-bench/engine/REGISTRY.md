@@ -35,9 +35,9 @@
   and a local clone path made absolute, or throws one Error that lists every problem. `root` is the repository root
   (the default) and is only changed by tests.
 - `resolveSkill(entry, { cacheDir, root })` returns `{ name, dir, source }`. `dir` holds a `SKILL.md` whose name is the
-  entry's name; it throws otherwise. `source` is one line:
-  - repo: `<path> at <12 hex of HEAD>`, plus ` with uncommitted changes` when `git status --porcelain -- <path>`
-    lists anything, an untracked file included;
+  entry's name; it throws otherwise, and when the skill folder or its `SKILL.md` is a link. `source` is one line:
+  - repo: `<path> at <12 hex of HEAD>`, plus ` with uncommitted changes` when
+    `git status --porcelain --ignored -- <path>` lists anything, an untracked or ignored file included;
   - folder: `folder <absolute path> sha256 <12 hex>`, the hash over the sorted relative paths and contents of every
     file and link in the folder, `.git` left out;
   - git: `<url> at <commit> path <path>`. The clone is `<cacheDir>/<12 hex of sha256(url)>/`, fetched again when it
@@ -66,7 +66,7 @@ Kept from contract 1:
 - `skill` equals the registry name; `difficulty` is `simple`, `medium` or `complex`; `summary` is one line.
 - `slug` has letters, digits and `-` only, and no META_WORDS word in any form, whatever `allowWords` says.
 - `prompt.txt` is not empty, does not start with `/`, and holds no META_WORDS word outside `allowWords`.
-- `start/` exists, with no link, no `.git`, `.claude`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`, and no file or
+- `start/` exists, with no `.git`, `.claude`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`, and no file or
   folder name with a META_WORDS word outside `allowWords`.
 - `grade.mjs` exists in the tasks folder.
 - `rubric.md`, when present, passes skill-eval's rubric check (3 to 6 numbered criteria) and holds only numbered
@@ -84,5 +84,8 @@ Changed from contract 1:
   `Bash(npm test *)` rules. They are skill specific.
 - Removed: the 2 simple, 2 medium and 1 complex count warning, the controls (`control` is not read), and the Node-only
   `start/package.json` rules.
+- Links: no entry of the tasks folder (a task folder, `grade.mjs`, `rubric.md`) is a link, and no file or folder
+  in a task folder is one, `start/` itself included (contract 1 refused links in `start/` only). A link could lead
+  out of the task, so none is read through.
 - `rubric.md` is optional (the engine has no judge yet); contract 1 required it.
 - The size rule applies only to a tasks folder inside this repository; a folder elsewhere is not tracked here.

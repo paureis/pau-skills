@@ -3,7 +3,7 @@
 // skills-bench-engine-registry-git.test.mjs. Nothing reaches the network, and git here never reads the real HOME.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, cpSync, existsSync, renameSync } from 'node:fs';
+import { writeFileSync, cpSync, existsSync, renameSync, symlinkSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { repo, tempDir } from './helpers.mjs';
 import { FIX, git, write, skillMd, commit, makeRepo, writeRegistry, refused, HEX40 } from './fixtures/skills-bench/engine/registry/helpers.mjs';
@@ -129,6 +129,30 @@ describe('resolveSkill: repo', () => {
   });
 });
 
+describe('resolveSkill: repo, links and ignored files', () => {
+  const entry = (name) => ({ name, from: { repo: `skills/${name}` }, tasksDir: '/srv/t' });
+
+  test('refuses a skill folder or a SKILL.md that is a link', () => {
+    const outside = tempDir('kettle-outside-');
+    write(join(outside, 'kettle', 'SKILL.md'), skillMd('kettle'));
+    write(join(outside, 'ladle.md'), skillMd('ladle'));
+    const { dir: root } = makeRepo({ 'skills/ladle/notes.md': 'Stir.\n' });
+    symlinkSync(join(outside, 'kettle'), join(root, 'skills', 'kettle'));
+    symlinkSync(join(outside, 'ladle.md'), join(root, 'skills', 'ladle', 'SKILL.md'));
+    commit(root, {});
+    refused(() => resolveSkill(entry('kettle'), { root }), /kettle: .*skills\/kettle is a link/);
+    refused(() => resolveSkill(entry('ladle'), { root }), /ladle: .*skills\/ladle\/SKILL\.md is a link/);
+  });
+
+  test('counts an ignored file under its path as an uncommitted change, and only there', () => {
+    const { dir: root, head } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle'), '.gitignore': '*.log\n' });
+    write(join(root, 'notes', 'run.log'), 'outside\n');
+    assert.equal(resolveSkill(entry('kettle'), { root }).source, `skills/kettle at ${head.slice(0, 12)}`);
+    write(join(root, 'skills', 'kettle', 'run.log'), 'inside\n');
+    assert.equal(resolveSkill(entry('kettle'), { root }).source, `skills/kettle at ${head.slice(0, 12)} with uncommitted changes`);
+  });
+});
+
 describe('resolveSkill: folder', () => {
   const copy = () => {
     const dir = join(tempDir('kettle-folder-'), 'kettle');
@@ -166,6 +190,18 @@ describe('resolveSkill: folder', () => {
     const before = hashOf(dir);
     write(join(dir, '.git', 'HEAD'), 'ref: refs/heads/main\n');
     assert.equal(hashOf(dir), before);
+  });
+
+  test('refuses a folder or a SKILL.md that is a link', () => {
+    const dir = copy();
+    const alias = join(dirname(dir), 'alias');
+    symlinkSync(dir, alias);
+    refused(() => resolveDir(alias), /kettle: .*alias is a link/);
+    const outside = join(tempDir('kettle-outside-'), 'SKILL.md');
+    write(outside, skillMd('kettle'));
+    rmSync(join(dir, 'SKILL.md'));
+    symlinkSync(outside, join(dir, 'SKILL.md'));
+    refused(() => resolveDir(dir), /kettle: .*SKILL\.md is a link/);
   });
 
   test('refuses a SKILL.md whose name differs from the entry, a folder without one, and a missing folder', () => {

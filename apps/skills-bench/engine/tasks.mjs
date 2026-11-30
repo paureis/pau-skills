@@ -5,7 +5,7 @@ import { join, basename } from 'node:path';
 import { REPO, DIFFICULTIES, MAX_BYTES, readJson, withoutComments } from '../lib/run/common.mjs';
 import { findMetaWords, META_WORDS, validateRubric } from '../../../skills/verification/skill-eval/skill-eval-core.mjs';
 import { isInside } from '../../../skills/verification/skill-eval/skill-eval-files.mjs';
-import { NAME, walk } from './registry.mjs';
+import { NAME, walk, isLink } from './registry.mjs';
 
 const FORBIDDEN_NAMES = ['.git', '.claude', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'];
 const MAX_MINUTES = 120;
@@ -24,11 +24,12 @@ export function rubricProblems(file) {
   return problems;
 }
 
+// Links are found by the walk of the whole task folder; a start/ that is one is never read through.
 function checkStart(start, where, allow, problems) {
+  if (isLink(start)) return;
   if (!isDir(start)) { problems.push(`${where}: start/ is missing`); return; }
   for (const e of walk(start)) {
     const name = e.rel.split('/').pop();
-    if (e.kind === 'link') problems.push(`${where}: start/${e.rel} is a link`);
     if (FORBIDDEN_NAMES.includes(name)) problems.push(`${where}: start/${e.rel} may not be in a task`);
     const hits = findMetaWords(name, { allow });
     if (hits.length) problems.push(`${where}: start/${e.rel} has a name with ${hits.join(', ')}`);
@@ -41,6 +42,10 @@ function loadTask(dir, skill, { inRepo, grader, rubric }, problems) {
   const where = `task ${skill}/${id}`;
   const before = problems.length;
   if (!NAME.test(id)) problems.push(`${where}: a task id has only lowercase letters, digits and -`);
+  // A link could lead out of the task folder: no file or folder in it is one, and none is read through.
+  const entries = walk(dir);
+  for (const e of entries) if (e.kind === 'link') problems.push(`${where}: ${e.rel} is a link`);
+  if (isLink(join(dir, 'task.json'))) return null;
   let t;
   try { t = readJson(join(dir, 'task.json')); } catch { problems.push(`${where}: task.json is missing or not JSON`); return null; }
   if (!t || typeof t !== 'object' || Array.isArray(t)) { problems.push(`${where}: task.json must be a JSON object`); return null; }
@@ -59,13 +64,14 @@ function loadTask(dir, skill, { inRepo, grader, rubric }, problems) {
   }
   const allow = words || [];
   const promptFile = join(dir, 'prompt.txt');
-  const prompt = existsSync(promptFile) ? readFileSync(promptFile, 'utf8').trim() : '';
-  if (!prompt) problems.push(`${where}: prompt.txt is missing or empty`);
+  const linkedPrompt = isLink(promptFile);
+  const prompt = !linkedPrompt && existsSync(promptFile) ? readFileSync(promptFile, 'utf8').trim() : '';
+  if (!prompt && !linkedPrompt) problems.push(`${where}: prompt.txt is missing or empty`);
   if (prompt.startsWith('/')) problems.push(`${where}: prompt.txt starts with /, a slash command`);
   const hits = findMetaWords(prompt, { allow });
   if (hits.length) problems.push(`${where}: prompt.txt has ${hits.join(', ')}; only the words in allowWords (${allow.join(', ') || 'none'}) may be in it`);
   checkStart(join(dir, 'start'), where, allow, problems);
-  if (inRepo) for (const e of walk(dir)) if (e.kind === 'file') problems.push(...tooBig(e.abs, `${where}: ${e.rel}`));
+  if (inRepo) for (const e of entries) if (e.kind === 'file') problems.push(...tooBig(e.abs, `${where}: ${e.rel}`));
   if (problems.length > before) return null;
   return {
     id, skill, difficulty: t.difficulty, slug: t.slug, summary: t.summary.trim(), allowTools: tools, allowWords: words,
@@ -86,14 +92,19 @@ export function loadTasks(entry, { root = REPO } = {}) {
   const inRepo = isInside(realpathSync(tasksDir), realpathSync(root));
   const grader = join(tasksDir, 'grade.mjs');
   const rubricFile = join(tasksDir, 'rubric.md');
-  const rubric = existsSync(rubricFile) ? rubricFile : null;
-  if (!existsSync(grader)) problems.push(`${name}: ${grader} is missing`);
-  else if (inRepo) problems.push(...tooBig(grader, `${name}: ${grader}`));
+  // No entry of the tasks folder is a link (a task folder, grade.mjs, rubric.md), and none is read through.
+  const entries = readdirSync(tasksDir).sort();
+  for (const n of entries) if (isLink(join(tasksDir, n))) problems.push(`${name}: ${join(tasksDir, n)} is a link`);
+  const rubric = existsSync(rubricFile) && !isLink(rubricFile) ? rubricFile : null;
+  if (!isLink(grader)) {
+    if (!existsSync(grader)) problems.push(`${name}: ${grader} is missing`);
+    else if (inRepo) problems.push(...tooBig(grader, `${name}: ${grader}`));
+  }
   if (rubric) {
     problems.push(...rubricProblems(rubric));
     if (inRepo) problems.push(...tooBig(rubric, `${name}: ${rubric}`));
   }
-  const dirs = readdirSync(tasksDir).filter((n) => isDir(join(tasksDir, n))).sort();
+  const dirs = entries.filter((n) => !isLink(join(tasksDir, n)) && isDir(join(tasksDir, n)));
   if (!dirs.length) warnings.push(`${name} has no task folders in ${tasksDir}`);
   for (const n of dirs) {
     const t = loadTask(join(tasksDir, n), name, { inRepo, grader, rubric }, problems);

@@ -22,6 +22,10 @@ function gitOk(cwd, args, what) {
   return r.stdout.trim();
 }
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
+/** True when p is a symbolic link, whether or not its target exists. */
+export function isLink(p) {
+  try { return lstatSync(p).isSymbolicLink(); } catch { return false; }
+}
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const filled = (v) => typeof v === 'string' && v.trim() !== '';
 /** A relative path that stays in its folder: not absolute, no .. part. */
@@ -148,23 +152,28 @@ function checkout({ name, from }, cacheDir) {
  */
 export function resolveSkill(entry, { cacheDir, root = REPO } = {}) {
   const { name, from } = entry;
+  // A link could lead out of the repository, the folder or the clone: the skill folder and SKILL.md are never one.
+  const plainFolder = (dir) => {
+    if (isLink(dir)) throw new Error(`${name}: ${dir} is a link`);
+    if (!isDir(dir)) throw new Error(`${name}: ${dir} is not a folder`);
+    return dir;
+  };
   let dir;
   let source;
   if (from.repo !== undefined) {
-    dir = resolve(root, from.repo);
+    dir = plainFolder(resolve(root, from.repo));
     const head = gitOk(root, ['rev-parse', 'HEAD'], name);
-    const changed = gitOk(root, ['--no-optional-locks', '--literal-pathspecs', 'status', '--porcelain', '--', from.repo], name);
+    const changed = gitOk(root, ['--no-optional-locks', '--literal-pathspecs', 'status', '--porcelain', '--ignored', '--', from.repo], name);
     source = `${from.repo} at ${head.slice(0, 12)}${changed ? ' with uncommitted changes' : ''}`;
   } else if (from.folder !== undefined) {
-    dir = from.folder;
-    if (!isDir(dir)) throw new Error(`${name}: ${dir} is not a folder`);
+    dir = plainFolder(from.folder);
     source = `folder ${dir} sha256 ${folderHash(dir).slice(0, 12)}`;
   } else {
-    dir = checkout(entry, cacheDir);
+    dir = plainFolder(checkout(entry, cacheDir));
     source = `${from.git} at ${from.commit} path ${from.path}`;
   }
-  if (!isDir(dir)) throw new Error(`${name}: ${dir} is not a folder`);
   const md = join(dir, 'SKILL.md');
+  if (isLink(md)) throw new Error(`${name}: ${md} is a link`);
   if (!existsSync(md)) throw new Error(`${name}: ${dir} has no SKILL.md`);
   const found = skillNameOf(readFileSync(md, 'utf8'));
   if (found !== name) throw new Error(`${name}: ${md} names the skill ${JSON.stringify(found)}, not ${name}`);

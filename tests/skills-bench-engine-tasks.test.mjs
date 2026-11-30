@@ -191,6 +191,38 @@ describe('contract 1 rules the engine keeps', () => {
     refuses(both(set({ allowWords: ['test'] }), startFile('scoreboard.py')), /start\/scoreboard\.py has a name with score/);
   });
 
+  test('start/ itself is not a link, and nothing behind such a link is read', () => {
+    const outside = tempDir('kettle-outside-');
+    write(join(outside, 'judge.py'), 'x = 1\n');
+    const r = refuses((dir) => {
+      rmSync(join(dir, TASK, 'start'), { recursive: true });
+      symlinkSync(outside, join(dir, TASK, 'start'));
+    }, /task kettle\/brew-time: start is a link/);
+    assert.equal(r.tasks.length, 0);
+    assert.ok(!r.problems.some((p) => /judge/.test(p)), JSON.stringify(r.problems));
+  });
+
+  test('no file or folder of a task folder is a link: task.json, prompt.txt, hidden files', () => {
+    const outside = tempDir('kettle-outside-');
+    write(join(outside, 'prompt.txt'), 'Make the kettle louder.\n');
+    cpSync(join(FIX, 'tasks', 'kettle', TASK, 'task.json'), join(outside, 'task.json'));
+    const swap = (rel) => (dir) => { rmSync(join(dir, TASK, rel)); symlinkSync(join(outside, rel), join(dir, TASK, rel)); };
+    refuses(swap('prompt.txt'), /task kettle\/brew-time: prompt\.txt is a link/);
+    refuses(swap('task.json'), /task kettle\/brew-time: task\.json is a link/);
+    refuses((dir) => { mkdirSync(join(dir, TASK, 'hidden')); symlinkSync(join(outside, 'prompt.txt'), join(dir, TASK, 'hidden', 'notes.md')); }, /task kettle\/brew-time: hidden\/notes\.md is a link/);
+  });
+
+  test('no entry of the tasks folder is a link: a task folder, grade.mjs, rubric.md', () => {
+    const outside = tempDir('kettle-outside-');
+    cpSync(join(FIX, 'tasks', 'kettle'), outside, { recursive: true });
+    const swap = (rel) => (dir) => { rmSync(join(dir, rel), { recursive: true }); symlinkSync(join(outside, rel), join(dir, rel)); };
+    let r = refuses(swap(TASK), /kettle: .*brew-time is a link/);
+    assert.equal(r.tasks.length, 0);
+    refuses(swap('grade.mjs'), /kettle: .*grade\.mjs is a link/);
+    r = refuses(swap('rubric.md'), /kettle: .*rubric\.md is a link/);
+    assert.equal(r.tasks.length, 1);
+  });
+
   test('grade.mjs exists in the tasks folder', () => {
     refuses((dir) => rmSync(join(dir, 'grade.mjs')), /kettle: .*grade\.mjs is missing/);
   });
