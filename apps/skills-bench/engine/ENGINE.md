@@ -1,0 +1,197 @@
+# Running a Skills Bench engine experiment
+
+`node apps/skills-bench/engine.mjs` runs an experiment with no UI. It picks skills and tasks from the registry, runs
+each task with and without its skill n times through the claude adapter, in throwaway run folders, within a cap,
+grades every run with the task's code grader, writes the experiment folder and prints the with minus without report.
+Each skill is measured only against its own runs without it: nothing compares one skill with another (decision 39).
+
+The code: `engine.mjs` (the command line), `engine/args.mjs` (arguments and settings), `engine/plan.mjs` (selection,
+prices, the seeded plan, `list` and `plan`), `engine/experiment.mjs` (run, resume, the start rule, killing) and
+`engine/records.mjs` (the records, the engine's own checks, atomic writes). It uses the merged modules as they are:
+registry and tasks (REGISTRY.md), the adapter and run folders (ADAPTERS.md), and reading and reporting (STATS.md).
+The tests are `tests/skills-bench-engine-run.test.mjs` and `tests/skills-bench-engine-e2e.test.mjs`, with a fake
+claude; they never call a model. Node 20+, standard library only.
+
+Rules that hold everywhere:
+
+- No API key or other environment value is ever printed or stored. `experiment.json` records the `--pass-env`
+  names, never their values.
+- The runs folder must be outside the repository; a run refuses one inside it.
+- Money is whole micro-dollars (1 US dollar is 1,000,000). Settings and options take US dollars as text, such as
+  `0.15`, with at most 6 decimals.
+- Graders are code only (each tasks folder's `grade.mjs`); there is no judge.
+
+## Settings: apps/skills-bench/engine.json
+
+```json
+{ "format": "skills-bench-engine/1", "registry": "apps/skills-bench/registry.json", "adapter": "claude", "auth": "login",
+  "n": 3, "usdPerRun": { "simple": "0.15", "medium": "0.35", "complex": "0.90" }, "hardStopFactor": 2, "parallel": 4,
+  "allowTools": [] }
+```
+
+- `registry`: the registry file, relative to the repository root, or absolute.
+- `adapter`: `"claude"`, the only adapter.
+- `auth`: `"login"` or `"api-key"`, the default for `run --auth`.
+- `n`: runs per arm per task, 1 to 20. `hardStopFactor`: 1 to 10. `parallel`: runs at once, 1 to 100.
+- `usdPerRun`: the price of one run of each difficulty, a string of US dollars above 0.
+- `allowTools`: tool rules added to every task's own `allowTools`, without duplicates.
+
+Every command takes `--settings <file>` to use another settings file. A bad file is refused with every problem listed.
+Unknown keys are refused, so a typo is never ignored.
+
+## Commands
+
+Exit codes: 0 done; 1 refused or failed; 2 usage. No arguments prints the usage and exits 2.
+
+```bash
+node apps/skills-bench/engine.mjs list
+```
+
+Each registry skill, its source (`repo <path>`, `folder <path>`, or `git <url> at <commit> path <path>`) and its task
+ids. It calls no claude and resolves no source, so it never clones.
+
+```bash
+node apps/skills-bench/engine.mjs plan --model <id> [--skill <name>]... [--task <id>]... [--n <n>] [--max-usd <x>] [--price <difficulty>=<usd>]...
+```
+
+One line per task (runs, pairs, price, hard stop per run, estimate), the price and hard stop of each difficulty, the
+totals and the start rule. It refuses when the estimate passes `--max-usd`, and calls no claude.
+
+```bash
+node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]... [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
+```
+
+Runs a new experiment in a new folder under `--runs`. `--skill` and `--task` pick from the registry (all of it when
+neither is given); one that names nothing is refused. `--seed` fixes the run order; without it a random seed is
+picked and recorded. `--pass-env` passes more variables on to every run by name (it may not name `HOME` or an
+`ANTHROPIC_` or `CLAUDE_` variable other than the auth mode's own).
+
+```bash
+node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
+```
+
+Goes on with a stopped experiment; see Resume.
+
+```bash
+node apps/skills-bench/engine.mjs report <experiment folder> [--write]
+```
+
+Reads the folder (`readExperiment`), works out the numbers (`summarizeExperiment`) and prints the report, then
+`----- summary.json -----`, then the summary as JSON. With `--write` it writes `REPORT.md` and `summary.json` into the
+experiment folder instead. Exit 1 when the folder cannot be read. Problems with single runs are listed in the report.
+
+## Prices, the cap and the start rule
+
+- The price of a difficulty is the `usdPerRun` default, or its `--price` when that is higher: a `--price` below the
+  default changes nothing. A difficulty without `--price` keeps its default.
+- The hard stop of a run is `hardStopFactor` x the price of its difficulty. It is sent to claude as
+  `--max-budget-usd`. claude checks it after a call, so one run can pass it; the engine records the real cost, says so
+  in a note, and counts it in what is spent.
+- The estimate is every planned run at the price of its difficulty. `run` refuses an estimate over `--max-usd`.
+- Runs go in pairs: one with and one without the skill, same task, same n. The pair order is shuffled with the seed,
+  and so is the order within each pair. A task's n counts its pairs in that order, so `<n>/` follows the plan.
+- Start rule: a pair starts only when spent + the hard stops of the runs in flight + 2 x the pair's hard stop is at
+  most the cap. While runs are going, a pair that does not fit waits for one to end; when nothing runs and it still
+  does not fit, it is not run and the next pair is tried. So the with and without arms of a task stay equal.
+- A run with no cost is charged its hard stop: `chargedMicros` is `costMicros`, or `hardStopMicros` when there is no
+  cost. A finished run with no cost line has its hard stop as its cost; a run that did not finish has
+  `costMicros: null`. `spentMicros` is the sum of `chargedMicros`.
+- A task's status ends as `done` (every pair ran), `partial` (some ran), `not run (cap)` (none fitted), or `failed`
+  (a setup error stopped it, with a `reason`). An experiment stopped by a signal leaves the tasks it did not reach
+  `planned` or `partial`.
+
+## The auth switch
+
+`--auth` (default: `auth` in the settings) is the adapter's (ADAPTERS.md, Auth modes):
+
+- `api-key`: needs `ANTHROPIC_API_KEY` set; every run gets an empty HOME and only that key. Isolation `empty-home`.
+- `login` with `CLAUDE_CODE_OAUTH_TOKEN` set: an empty HOME and only the token. Isolation `empty-home`.
+- `login` without the token: the runs use your HOME and its login. Isolation `real-home`, a weaker isolation; name it
+  in any report.
+
+Before anything is written, `claude auth status` is run with the HOME and variables the runs will get. No login, a
+missing key or a `--pass-env` that names another login refuses the run. The auth mode and isolation are in
+`experiment.json` and every `result.json`.
+
+## What run does, in order
+
+1. Checks, with nothing written and nothing spent until all pass: the runs folder is outside the repository and
+   `--max-usd` is given; the registry and the selected tasks load with no problem; the login check; the estimate
+   against the cap.
+2. Makes the experiment folder `<runs>/<yyyy-mm-dd>` (the UTC date it starts), or the first free `-2` to `-9999`.
+3. Resolves each skill (a git source is cloned into `<runs>/.cache/git/`) and copies it once to
+   `<runs>/.cache/<experiment id>/skills/<name>/`. Every with run installs from that copy, so a source that changes
+   during the experiment, or a shared clone checked out at another commit, cannot change what later runs get. A skill
+   that cannot be resolved fails its tasks with the reason.
+4. Writes `experiment.json` before the first run, and again after every change, through a temp file and a rename.
+5. Runs the pairs under the start rule, at most `parallel` at once. Each run: a new run folder in the temp folder
+   (the with arm installs the skill before the first commit and adds it with `add -f`, so a `.gitignore` in `start/`
+   cannot keep it out of git); the run, its transcript written to `<n>/transcript.jsonl`; the grade, when it
+   finished, on a copy of its folder; `changes.diff` and `files/` saved without `.claude` in both arms; the engine's
+   own checks; `result.json`; then the run folder is removed. The root of each run folder is listed in
+   `experiment.json` `runFolders` while the run goes.
+6. Prints what was spent against the cap, each task's status, and the report command to run next.
+
+## The layout
+
+```
+<runs>/
+  .cache/git/<12 hex>/                     clones of git sources
+  .cache/<experiment id>/skills/<name>/    the skill snapshots
+  <experiment id>/
+    experiment.json
+    <skill>/<task>/<with|without>/<n>/
+      result.json  transcript.jsonl  changes.diff  files/
+```
+
+`experiment.json` holds the E4 fields STATS.md reads (id, times, adapter and its version, auth, isolation, model,
+`modelsReported`, n, seed, parallel, cap, estimate, spent, hard stop factor, prices, skills and tasks) plus `settings`,
+`registry`, `passEnv` (names), `runFolders`, and per task `hardStopMicros` and a `reason` when it failed.
+`result.json` holds the run's facts: the folder's skill, task, arm and n, difficulty, adapter, auth, isolation,
+model, `modelReported`, `startedAt`, `seconds`, `finished`, `exit`, `signal`, `timedOut`, `aborted`,
+`resultSubtype`, the money, turns, tool calls, denials, `skillStarted`, and `grade` or `gradeError`. Before it writes
+one, the engine checks that `skillStarted` is true or false, `denials` is a whole number, and `gradeError` is text
+when there is no grade; before it writes `experiment.json`, that every task status is one of the six above.
+
+## Killing
+
+- SIGINT (Ctrl-C) or SIGTERM: the engine aborts every running run, and the adapter kills each run's process group
+  (SIGTERM, then SIGKILL 2 s later). Each such run is recorded as not finished (`aborted: true`), its run folder is
+  removed, no new run starts, and the engine exits 1 with the resume command. A run whose own process left its group
+  can still be running; see ADAPTERS.md.
+- A SIGKILL of the engine (or a crash, or a closed machine) cannot be caught. Its runs keep going, and a real claude
+  keeps spending, up to its hard stop or its timeout. Their run folders stay in the temp folder. Find the claude
+  processes (`ps`) and stop them, then resume.
+- Killing one run's claude does not stop the engine: that run resolves with its signal, is recorded as not finished,
+  and the engine carries on.
+
+## Resume
+
+Run the same experiment again with `run --resume <experiment folder> --max-usd <x>`. `--max-usd` is the cap for the
+whole experiment, what was spent included. A `--model`, `--auth`, `--n`, `--seed`, `--skill` or `--task` that differs
+from the experiment is refused, and so is a login that now gives another isolation. The prices and runs folder are the
+experiment's own, so `run --resume` takes no `--price` or `--runs` (a usage error).
+
+- A run whose `<n>/result.json` exists is skipped.
+- A `<n>/` with no `result.json` (the engine was stopped during its run) is not run again: it gets a `result.json`
+  from what `<n>/` holds. A missing or empty transcript gives `finished: false`, `costMicros: null`,
+  `seconds: null`, and `chargedMicros` equal to the hard stop. Otherwise `finished`, the cost and the rest come from
+  the transcript, and `seconds` is the result line's `duration_ms` rounded (0 without it) when it finished, null when
+  not. Its grade is null, with `gradeError` "the experiment stopped before this run was graded".
+- Such a run whose transcript shows the Skill step but which did not finish keeps `skillStarted: true`. It counts in
+  the skill's start rate.
+- What is spent is worked out again from every `result.json`. The other runs go on under the start rule.
+- A task that failed on a setup error is tried again; one whose skill could not be resolved stays failed.
+- After a resume, every `<n>/` holds a `result.json`, so `readExperiment` lists no missing one.
+- The skill snapshots in `<runs>/.cache/<experiment id>/` must still be there; resume refuses without them.
+
+## Cleanup
+
+- The engine removes each run folder when its run ends, also after SIGINT or SIGTERM. It can remove only folders it
+  made itself in the same process.
+- After a SIGKILL or a crash, the run folders that were in use stay in the temp folder (`r-*` folders). Resume prints
+  each one still listed in `runFolders` with "remove it by hand"; it never deletes one itself. Remove each with
+  `rm -rf <folder>` once no claude runs in it.
+- `<runs>/.cache/<experiment id>/` is needed by resume. Remove it when the experiment is done and reported.
+  `<runs>/.cache/git/` holds clones that a later experiment can use again; remove it at any time.
+- An experiment folder holds only what the run wrote. Keep it as long as you need its report.

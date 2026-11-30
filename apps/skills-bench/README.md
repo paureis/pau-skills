@@ -19,6 +19,19 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
 - `RUNBOOK.md`: the steps of a pilot round, B0 to B7, with every command.
 - `FINDINGS.md`: what the pilot round `results/2026-11-28-5fd5/` showed, and what Q46 should change.
 - `tasks/`, `variants/`, `analyse.mjs` and `results/` come from the other parts of Q45.
+- `registry.json` and `engine/`: the skills the engine tests and where each comes from (`engine/registry.mjs`), and
+  their tasks in the Q45 format with the engine's rule changes (`engine/tasks.mjs`); `engine/REGISTRY.md` has the
+  formats.
+- `engine/adapters/claude.mjs` and `engine/isolation.mjs`: the engine's runner adapter for the local claude command
+  (auth login or api-key, one isolated headless run, reading its transcript) and its throwaway run folders;
+  `engine/ADAPTERS.md` sets out the adapter interface and the isolation each auth mode gives.
+- `engine/results.mjs`, `summary.mjs`, `report.mjs` and `STATS.md`: read and check one experiment, work out per skill
+  the with minus without differences with error bars, write the report, and the methods. Nothing compares one skill
+  with another.
+- `engine.mjs`, `engine.json` and `engine/ENGINE.md`: the engine's command line (`list`, `plan`, `run`, `run --resume`
+  and `report`, with its modules `engine/args.mjs`, `plan.mjs`, `experiment.mjs` and `records.mjs`), its settings, and
+  the runbook: the settings, every command, the layout, the cap and start rule, the auth switch, resume, killing and
+  cleanup.
 
 ## What a round does
 
@@ -31,5 +44,10 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
 4. `owner-sheet` picks 10 runs for the owner to grade by hand; `owner-grades` reads the grades back.
 5. `export` writes the round in contract 3, with machine paths, environment values and emails replaced.
 
-The tests are `tests/skills-bench-runner*.test.mjs`, with a fake claude in `tests/fixtures/skills-bench/runner/`; they
-never call a model.
+The engine (`engine.mjs`, Q46) runs an experiment with no UI: each task of the selected registry skills with and
+without its skill, n times, in seeded pairs, through the claude adapter in throwaway run folders. A pair starts only
+when what is spent, the hard stops of the runs in flight and its own two hard stops stay within `--max-usd`. Every
+run is graded by its task's `grade.mjs` (no judge), and the experiment folder is read back and reported per skill.
+
+The tests are `tests/skills-bench-runner*.test.mjs` and `tests/skills-bench-engine-*.test.mjs`, with a fake claude in
+`tests/fixtures/skills-bench/runner/` and `tests/fixtures/skills-bench/engine/`; they never call a model.
