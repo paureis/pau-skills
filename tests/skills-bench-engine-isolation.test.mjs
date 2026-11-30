@@ -178,6 +178,63 @@ test('removeRunFolder refuses a folder it did not make, a folder inside one it m
   } finally { rmSync(other, { recursive: true, force: true }); rmSync(r.root, { recursive: true, force: true }); }
 });
 
+test('makeRunFolder refuses an install that returns a promise, and removes the root', () => {
+  assert.throws(() => make({ install: async () => {} }), /promise/);
+  assert.deepEqual(readdirSync(TMP), []);
+});
+
+/** Runs fn with HOME at a temp folder whose .gitconfig ignores .claude/ and sets a hooks folder with a pre-commit hook. */
+function withUserGitConfig(fn) {
+  const user = join(TMP, 'user');
+  const marker = join(user, 'hook-ran');
+  mkdirSync(join(user, 'hooks'), { recursive: true });
+  writeFileSync(join(user, 'ignore'), '.claude/\n');
+  writeFileSync(join(user, 'hooks', 'pre-commit'), `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+  writeFileSync(join(user, '.gitconfig'), `[core]\n\texcludesFile = ${join(user, 'ignore')}\n\thooksPath = ${join(user, 'hooks')}\n`);
+  const keep = Object.fromEntries(['HOME', 'XDG_CONFIG_HOME', 'GIT_CONFIG_GLOBAL'].map((k) => [k, process.env[k]]));
+  process.env.HOME = user;
+  delete process.env.XDG_CONFIG_HOME;
+  delete process.env.GIT_CONFIG_GLOBAL;
+  try { return fn(marker); } finally {
+    for (const [k, v] of Object.entries(keep)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(user, { recursive: true, force: true });
+  }
+}
+
+test('makeRunFolder and saveProduced never use the user\'s git config: its excludes and hooks', () => {
+  withUserGitConfig((marker) => {
+    const r = make();
+    const dest = join(TMP, 'kept');
+    try {
+      const files = gitIn(r.project, ['ls-tree', '-r', '--name-only', r.base]).stdout.split('\n');
+      assert.ok(files.includes(`${SKILL_REL}/SKILL.md`), files.join(', '));
+      writeFileSync(join(r.project, 'new.txt'), 'brand new\n');
+      saveProduced({ project: r.project, base: r.base, dest, exclude: [SKILL_REL] });
+      assert.match(readFileSync(join(dest, 'changes.diff'), 'utf8'), /b\/new\.txt/);
+      assert.equal(existsSync(marker), false, 'the user\'s pre-commit hook ran in the run folder');
+    } finally { removeRunFolder(r.root); rmSync(dest, { recursive: true, force: true }); }
+  });
+});
+
+test('a start folder whose .gitignore lists .claude/: forceAdd puts the skill in the base, and saveProduced works', () => {
+  const start = join(TMP, 'start');
+  cpSync(START, start, { recursive: true });
+  writeFileSync(join(start, '.gitignore'), '.claude/\n');
+  const dest = join(TMP, 'kept');
+  const r = make({ startDir: start, forceAdd: [SKILL_REL] });
+  try {
+    const files = gitIn(r.project, ['ls-tree', '-r', '--name-only', r.base]).stdout.split('\n').filter(Boolean);
+    assert.deepEqual(files.sort(), [`${SKILL_REL}/SKILL.md`, '.gitignore', 'notes.txt', 'src/one.js']);
+    writeFileSync(join(r.project, 'new.txt'), 'brand new\n');
+    appendFileSync(join(r.project, SKILL_REL, 'SKILL.md'), 'changed by the run\n');
+    saveProduced({ project: r.project, base: r.base, dest, exclude: [SKILL_REL] });
+    const diff = readFileSync(join(dest, 'changes.diff'), 'utf8');
+    assert.match(diff, /b\/new\.txt/);
+    assert.doesNotMatch(diff, /tidy-notes/);
+    assert.equal(existsSync(join(dest, 'files', 'new.txt')), true);
+  } finally { removeRunFolder(r.root); rmSync(dest, { recursive: true, force: true }); rmSync(start, { recursive: true, force: true }); }
+});
+
 test('no test leaves a folder behind in the temp folder', () => {
   assert.deepEqual(readdirSync(TMP), []);
 });

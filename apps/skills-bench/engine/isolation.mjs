@@ -3,15 +3,15 @@
 // skills/verification/skill-eval/ISOLATION.md, and ADAPTERS.md next to this file.
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tmpdir, devNull } from 'node:os';
 import { findMetaWords } from '../../../skills/verification/skill-eval/skill-eval-core.mjs';
 import { inheritedConfig, git, gitEnv, isInside, realOrPlanned } from '../../../skills/verification/skill-eval/skill-eval-files.mjs';
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
 const TRIES = 20;
-// No background maintenance in a run folder, and no signing: the global git config may sign through a service.
-const GIT_C = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', '-c', 'commit.gpgsign=false'];
+// No background maintenance in a run folder, no signing and no hooks.
+const GIT_C = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', '-c', 'commit.gpgsign=false', '-c', `core.hooksPath=${devNull}`];
 // The identity and steps of buildRun in skill-eval-files.mjs.
 const INIT_STEPS = [['init', '-q'], ['symbolic-ref', 'HEAD', 'refs/heads/main'], ['config', 'user.name', 'Sam Rivera'],
   ['config', 'user.email', 'sam@example.com'], ['config', 'commit.gpgsign', 'false'], ['add', '-A'],
@@ -20,7 +20,16 @@ const INIT_STEPS = [['init', '-q'], ['symbolic-ref', 'HEAD', 'refs/heads/main'],
 /** The real paths of the roots this process made and has not removed: removeRunFolder deletes only these. */
 const made = new Set();
 
-function gitOk(cwd, args, env = gitEnv()) {
+/**
+ * gitEnv without the user's and the system's git config (excludes, hooks, signing), and without the GIT_CONFIG_*
+ * variables that add config from the environment: a run folder's git sees only its own .git/config and GIT_C.
+ */
+function isolatedGitEnv(extra = {}) {
+  const env = Object.fromEntries(Object.entries(gitEnv()).filter(([k]) => !k.startsWith('GIT_CONFIG')));
+  return { ...env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', ...extra };
+}
+
+function gitOk(cwd, args, env = isolatedGitEnv()) {
   const r = git(cwd, [...GIT_C, ...args], env);
   if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed in ${cwd}: ${String(r.stderr || r.error?.message || '').trim()}`);
   return r.stdout;
@@ -38,10 +47,11 @@ function pathProblem(path) {
 /**
  * A new run folder: { root, project, home, base }. root is a new folder under the temp folder, project is
  * <root>/<slug> with startDir copied in (without .git), home is an empty <root>/home (home-folder when the slug is
- * home). install(project), synchronous, runs before the initial commit; base is that commit. `mkdtemp` is the name
- * source, there so a test can give a name with a meta word.
+ * home). install(project), synchronous, runs before the initial commit; base is that commit. forceAdd lists paths
+ * (relative, with /) committed even when a .gitignore of the start folder lists them: the installed skill. `mkdtemp`
+ * is the name source, there so a test can give a name with a meta word.
  */
-export function makeRunFolder({ startDir = null, slug, install = null, mkdtemp = mkdtempSync } = {}) {
+export function makeRunFolder({ startDir = null, slug, install = null, forceAdd = [], mkdtemp = mkdtempSync } = {}) {
   if (typeof slug !== 'string' || !SLUG.test(slug)) {
     throw new Error(`refused: the folder name ${slug} may hold only letters, digits, dot, underscore and -, and starts with a letter or digit`);
   }
@@ -66,8 +76,15 @@ export function makeRunFolder({ startDir = null, slug, install = null, mkdtemp =
     mkdirSync(home);
     if (startDir) cpSync(startDir, project, { recursive: true, filter: (src) => basename(src) !== '.git' });
     else mkdirSync(project);
-    if (install) install(project);
-    for (const st of INIT_STEPS) gitOk(project, st);
+    const pending = install ? install(project) : null;
+    if (typeof pending?.then === 'function') {
+      pending.then(null, () => {});
+      throw new Error('refused: install returned a promise; it must finish before the initial commit, so it must be synchronous');
+    }
+    for (const st of INIT_STEPS) {
+      if (st[0] === 'commit' && forceAdd.length) gitOk(project, ['add', '-f', '--', ...forceAdd]);
+      gitOk(project, st);
+    }
     return { root, project, home, base: gitOk(project, ['rev-parse', 'HEAD']).trim() };
   } catch (e) {
     removeRunFolder(root);
@@ -90,9 +107,11 @@ export function saveProduced({ project, base, dest, exclude = [] }) {
   const idx = mkdtempSync(join(tmpdir(), 'idx-'));
   let diff;
   try {
-    const env = gitEnv({ GIT_INDEX_FILE: join(idx, 'index') });
+    const env = isolatedGitEnv({ GIT_INDEX_FILE: join(idx, 'index') });
     gitOk(proj, ['read-tree', 'HEAD'], env);
-    gitOk(proj, ['add', '-A', ...spec], env);
+    // Everything goes into the temporary index; the diff leaves the excluded paths out. An exclude in `add` would
+    // fail on a path a .gitignore lists.
+    gitOk(proj, ['add', '-A', '--', '.'], env);
     diff = gitOk(proj, ['diff', '--cached', '--no-color', '--no-ext-diff', '--binary', base, ...spec], env);
   } finally {
     rmSync(idx, { recursive: true, force: true });
