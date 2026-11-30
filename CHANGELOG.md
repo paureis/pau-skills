@@ -3,6 +3,17 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-11-30: Q47, Skills Bench design directions
+
+- New in `apps/skills-bench/design/`, repository tooling that is not installed: three clickable static prototypes of
+  the Skills Bench app, `workbench` (a desktop agent IDE), `paper` (a lab notebook) and `os` (tiled windows, a dock
+  and a command palette). Each has the same seven screens (Skills, Run, Results, History, Settings, side chat, Share),
+  a light and a dark theme, compact and full window modes, and opens from file:// with no network request. Every
+  number comes from the pilot round `2026-11-28-5fd5` through the engine's own summary; content the pilot did not keep
+  is labelled sample. `build-data.mjs` writes the data and `--check` finds stale files. `DESIGN.md` lists the open
+  questions for the owner, who picks one direction before Q48. Q47.
+- No plugin changed, so no version bump and no release.
+
 ## 2026-11-30: Q46, the Skills Bench engine
 
 - `skill-eval` (verification 0.16.1): no blind reader sees which skill a run started. The letters, the judge's
