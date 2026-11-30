@@ -86,3 +86,117 @@ test("c. the sample numbers are the pilot round's", () => {
   const text = dataFiles().map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.doesNotMatch(text, /"(broken|empty)"/, 'no control arm appears in the data');
 });
+
+// ---- The pages ----
+
+const GIT = ['-c', 'commit.gpgsign=false', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0'];
+const tracked = () => {
+  const r = spawnSync('git', [...GIT, 'ls-files', '-z', '--', 'apps/skills-bench/design'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return new Set(r.stdout.split('\0').filter(Boolean));
+};
+/** Every file under design/, relative to it, with forward slashes. */
+function walk(dir = DESIGN, prefix = '') {
+  const out = [];
+  for (const name of readdirSync(dir).sort()) {
+    const p = join(dir, name);
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (statSync(p).isDirectory()) out.push(...walk(p, rel));
+    else out.push(rel);
+  }
+  return out;
+}
+const read = (rel) => readFileSync(join(DESIGN, rel), 'utf8');
+const ATTR = /\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const attrs = (html) => [...html.matchAll(ATTR)].map((m) => (m[2] ?? m[3]).trim());
+/** A link relative to a design/ file, as a path relative to design/; null when it leaves design/. */
+function resolveLink(from, link) {
+  const parts = from.split('/').slice(0, -1);
+  for (const p of link.split(/[?#]/)[0].split('/')) {
+    if (p === '..') { if (!parts.length) return null; parts.pop(); } else if (p !== '.' && p !== '') parts.push(p);
+  }
+  return parts.join('/');
+}
+const directionFolders = () => readdirSync(DESIGN).filter((n) => statSync(join(DESIGN, n)).isDirectory() && !['data', 'shared'].includes(n)).sort();
+/** The entry pages index.html links to, as { folder, page }. */
+const linkedDirections = () => attrs(read('index.html')).filter((l) => !l.startsWith('#')).map((l) => resolveLink('index.html', l))
+  .filter((p) => p && p.includes('/') && !p.startsWith('data/') && !p.startsWith('shared/'))
+  .map((page) => ({ folder: page.split('/')[0], page }));
+
+test('d. every href and src in the pages resolves to a tracked file, and index.html links every direction', () => {
+  const files = tracked();
+  const pages = walk().filter((f) => f.endsWith('.html'));
+  assert.ok(pages.includes('index.html'), 'design/index.html exists');
+  const bad = [];
+  for (const page of pages) {
+    for (const link of attrs(read(page))) {
+      if (link.startsWith('#')) continue;
+      if (/^(data|blob|javascript):/i.test(link)) { bad.push(`${page}: ${link} is a ${link.split(':')[0]}: URL`); continue; }
+      if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('//')) { bad.push(`${page}: ${link} is not a relative link`); continue; }
+      if (link.split(/[?#]/)[0].endsWith('/')) { bad.push(`${page}: ${link} points at a folder, not a file`); continue; }
+      const target = resolveLink(page, link);
+      if (target === null || !files.has(`apps/skills-bench/design/${target}`)) bad.push(`${page}: ${link} is not a tracked file`);
+    }
+  }
+  assert.deepEqual(bad, []);
+  const linked = [...new Set(linkedDirections().map((d) => d.folder))].sort();
+  assert.deepEqual(linked, directionFolders(), 'the direction folders and the ones index.html links');
+});
+
+test('e. nothing under design/ loads anything from the network', () => {
+  const bad = [];
+  for (const f of walk().filter((x) => /\.(html|css|js|mjs)$/.test(x))) {
+    // The SVG namespace is an identifier that is never loaded, so it is the one URL allowed.
+    const text = read(f).split('http://www.w3.org/2000/svg').join('');
+    const rules = [
+      [/https?:\/\//i, 'an http or https URL'],
+      [/\b(?:src|href)\s*=\s*["']?\s*\/\//i, 'a protocol-relative src or href'],
+      [/url\(\s*["']?\s*\/\//i, 'a protocol-relative url()'],
+      [/@import\s+(?:url\(\s*)?["']?\s*\/\//i, 'a protocol-relative @import'],
+      [/\bfetch\s*\(/, 'fetch('],
+      [/XMLHttpRequest/, 'XMLHttpRequest'],
+      [/\bimport\s*\(/, 'import('],
+      [/type\s*=\s*["']?module/i, 'type="module"'],
+    ];
+    for (const [re, what] of rules) if (re.test(text)) bad.push(`${f}: ${what}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('f. every linked direction has the seven screens, a theme switch, a window-mode switch and every data file', () => {
+  const screens = ['skills', 'run', 'results', 'history', 'settings', 'chat', 'share'];
+  const data = readdirSync(join(DESIGN, 'data')).filter((f) => f.endsWith('.js')).sort();
+  for (const { page } of linkedDirections()) {
+    assert.ok(existsSync(join(DESIGN, page)), `${page} exists`);
+    const html = read(page);
+    for (const s of screens) assert.match(html, new RegExp(`data-screen="${s}"`), `${page} has data-screen="${s}"`);
+    assert.match(html, /data-action="theme"/, `${page} has a theme switch`);
+    assert.match(html, /data-action="window-mode"/, `${page} has a window-mode switch`);
+    const loaded = attrs(html).map((l) => resolveLink(page, l));
+    for (const d of data) assert.ok(loaded.includes(`data/${d}`), `${page} loads data/${d}`);
+  }
+});
+
+test('g. no file under design/ has an em or an en dash', () => {
+  const hits = walk().filter((f) => /[–—]/.test(read(f)));
+  assert.deepEqual(hits, []);
+});
+
+test('h. the shared formatting prints intervals and money as engine/report.mjs does', async () => {
+  const { intervalText, renderExperimentReport } = await import('../apps/skills-bench/engine/report.mjs');
+  const U = runScripts([...dataFiles(), join(DESIGN, 'shared', 'format.js'), join(DESIGN, 'shared', 'data.js')]).BenchUI;
+  const s = bench().summary;
+  let n = 0;
+  for (const k of Object.values(s.skills)) {
+    const ws = [...k.tasks.flatMap((t) => [[t.score.diff, t.score], [t.outcome.diff, t.outcome], [t.pass.diff, t.pass]]),
+      [k.paired.score.mean, k.paired.score], ...Object.values(k.byDifficulty).map((d) => [d.score.mean, d.score])];
+    for (const [point, w] of ws) { assert.equal(U.intervalText(point, w), intervalText(point, w)); n += 1; }
+  }
+  assert.ok(n > 30, `${n} intervals compared`);
+  const report = renderExperimentReport(s);
+  for (const micros of [s.experiment.spentMicros, s.experiment.capMicros, s.experiment.estimateMicros]) assert.ok(report.includes(U.dollars(micros)), U.dollars(micros));
+  assert.equal(U.dollars(1234), '$0.001234');
+  assert.equal(U.usd(150000), '$0.15');
+  assert.equal(U.parseUsdMicros('0.15'), 150000);
+  assert.deepEqual([...U.skillNames()], Object.keys(s.skills).sort());
+});
