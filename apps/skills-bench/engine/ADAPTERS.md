@@ -17,7 +17,7 @@ environment variable: it reads names, and passes values only to the child it sta
 | `version({ env })` | The agent's version line, or `"unknown"`. |
 | `skillPath(name)` | Where the skill goes in a project, relative, with `/`. |
 | `installSkill(project, skillDir, name)` | Copies the skill folder there. Refuses a name that is not a plain folder name and a folder with no `SKILL.md`. |
-| `run({ project, home, prompt, model, skill, allowTools, timeoutMin, maxBudgetMicros, plan, env, passEnv, transcriptFile })` | One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard output goes to `transcriptFile` as it arrives. Resolves `{ exit, signal, seconds, timedOut, stderrTail }`; rejects before the agent starts on a missing model, a plan with a problem, a bad passEnv, or a budget that is not whole micro-dollars. |
+| `run({ project, home, prompt, model, skill, allowTools, timeoutMin, maxBudgetMicros, plan, env, passEnv, transcriptFile, signal })` | One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard output goes to `transcriptFile` as it arrives. Resolves `{ exit, signal, seconds, timedOut, aborted, stderrTail }`; rejects before the agent starts on a missing model, a plan with a problem, a bad passEnv, or a budget that is not whole micro-dollars. |
 | `read(text, { skill })` | The facts a result needs from a transcript: `{ finished, modelReported, costMicros, turns, toolCalls, failedToolCalls, denials, skillStarted, resultSubtype, steps }`. |
 
 Arms are with and without only. A result records the adapter's `id`, the plan's `auth` and `isolation`, the model
@@ -73,6 +73,7 @@ own process group. At `timeoutMin` the whole group gets SIGTERM, then SIGKILL 2 
 that holds standard output open; the result says `timedOut: true`. A process that left the group (a new session) is
 out of reach of that kill: 2 s after the SIGKILL the adapter closes its end of the pipes and resolves anyway, and
 such a process may keep running. `stderrTail` is the last lines of standard error.
+When the optional `signal` (an AbortSignal) aborts, the group is killed the same way and the result says `aborted: true`.
 
 ### read
 

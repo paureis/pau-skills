@@ -85,6 +85,29 @@ test('a killed run whose grandchild left the process group and holds its output 
   }
 });
 
+test('an aborted run has its process group killed like a timeout and says aborted', { timeout: 15000 }, async () => {
+  const { f, args } = setup({ FAKE_ENGINE_MODE: 'hang' });
+  try {
+    assert.equal((await claude.run({ ...args, passEnv: ['FAKE_ENGINE_LOG'] })).aborted, false);
+    const ac = new AbortController();
+    const started = Date.now();
+    const running = claude.run({ ...args, signal: ac.signal });
+    // Abort once the fake has started and set its SIGTERM handler.
+    const calls = fakeCalls(f);
+    while (fakeCalls(f) === calls) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 300));
+    ac.abort();
+    const res = await running;
+    const took = Date.now() - started;
+    assert.equal(res.aborted, true);
+    assert.equal(res.timedOut, false);
+    assert.equal(res.signal, 'SIGKILL');
+    assert.ok(readdirSync(f.log).some((n) => n.startsWith('term-')), 'the group got SIGTERM first');
+    // The fake sleeps 6 s; SIGTERM, then SIGKILL 2 s later.
+    assert.ok(took < 5000, `the run took ${took} ms`);
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
 test('no test leaves a folder behind in the temp folder', () => {
   assert.deepEqual(readdirSync(TMP), []);
 });

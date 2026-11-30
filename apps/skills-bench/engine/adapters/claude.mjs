@@ -99,12 +99,13 @@ function installSkill(project, skillDir, name) {
 /**
  * One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard
  * output goes to transcriptFile as it arrives. At timeoutMin the run's process group gets SIGTERM, then SIGKILL, and
- * LAST_WAIT_MS after that the run resolves even if a process that left the group still holds standard output.
- * Resolves { exit, signal, seconds, timedOut, stderrTail }; rejects, before claude starts, on a bad setting.
+ * LAST_WAIT_MS after that the run resolves even if a process that left the group still holds standard output. When
+ * `signal` (an AbortSignal) aborts, the group is killed the same way. Resolves { exit, signal, seconds, timedOut,
+ * aborted, stderrTail }; rejects, before claude starts, on a bad setting.
  */
 async function run({
   project, home, prompt, model, skill = null, allowTools = [], timeoutMin, maxBudgetMicros = 0, plan, env = process.env,
-  passEnv = [], transcriptFile,
+  passEnv = [], transcriptFile, signal = null,
 }) {
   if (!model) throw new Error('refused: a run needs a model');
   if (plan.problem) throw new Error(`refused: ${plan.problem}`);
@@ -123,6 +124,8 @@ async function run({
   return new Promise((done) => {
     let stderr = '';
     let timedOut = false;
+    let aborted = false;
+    let stopping = false;
     let killer = null;
     let last = null;
     let exited = { code: null, signal: null };
@@ -130,8 +133,9 @@ async function run({
     // Detached, so the run leads its own process group and a timeout reaches every process it started.
     const child = spawn(file, args, { cwd: project, env: childEnvironment, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     const group = (sig) => { try { process.kill(-child.pid, sig); } catch { /* the group is gone */ } };
-    const timer = setTimeout(() => {
-      timedOut = true;
+    const stop = () => {
+      if (stopping || settled) return;
+      stopping = true;
       group('SIGTERM');
       killer = setTimeout(() => {
         group('SIGKILL');
@@ -142,21 +146,26 @@ async function run({
           finish(exited.code, exited.signal);
         }, LAST_WAIT_MS);
       }, KILL_GRACE_MS);
-    }, timeoutMin * 60_000);
-    const finish = (exit, signal, error = '') => {
+    };
+    const timer = setTimeout(() => { if (!stopping) timedOut = true; stop(); }, timeoutMin * 60_000);
+    const onAbort = () => { if (!stopping && !settled) aborted = true; stop(); };
+    const finish = (exit, sig, error = '') => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       clearTimeout(killer);
       clearTimeout(last);
+      signal?.removeEventListener('abort', onAbort);
       const seconds = Math.round((Date.now() - started) / 1000);
-      out.end(() => done({ exit, signal, seconds, timedOut, stderrTail: lastLines(`${stderr}\n${error}`, 5) }));
+      out.end(() => done({ exit, signal: sig, seconds, timedOut, aborted, stderrTail: lastLines(`${stderr}\n${error}`, 5) }));
     };
     child.stdout.pipe(out, { end: false });
     child.stderr.setEncoding('utf8').on('data', (d) => { stderr = (stderr + d).slice(-STDERR_KEEP); });
-    child.on('exit', (code, signal) => { exited = { code, signal }; });
+    child.on('exit', (code, sig) => { exited = { code, signal: sig }; });
     child.on('error', (e) => finish(null, null, e.message));
-    child.on('close', (code, signal) => finish(code, signal));
+    child.on('close', (code, sig) => finish(code, sig));
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
 
