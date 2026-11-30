@@ -74,8 +74,8 @@ a.mono, .entry h2 a { white-space: nowrap; }
 .entry .source { font-style: italic; color: var(--soft); font-size: 15px; }
 .claim { font-size: 18px; }
 .mini { display: block; width: 100%; max-width: 420px; height: auto; margin: 6px 0; color: var(--ink); }
-ol.tasks { padding-left: 22px; margin: 10px 0; }
-ol.tasks li { margin: 4px 0; }
+ul.tasks { list-style: none; padding-left: 0; margin: 10px 0; }
+ul.tasks li { margin: 4px 0; padding-left: 14px; border-left: 1px solid var(--rule); }
 
 /* Figure: the forest plot */
 figure { margin: 8px 0 28px; }
