@@ -1,0 +1,11 @@
+{
+  "format": "skills-bench-engine/1",
+  "registry": "apps/skills-bench/registry.json",
+  "adapter": "claude",
+  "auth": "login",
+  "n": 3,
+  "usdPerRun": { "simple": "0.15", "medium": "0.35", "complex": "0.90" },
+  "hardStopFactor": 2,
+  "parallel": 4,
+  "allowTools": []
+}

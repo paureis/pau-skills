@@ -3,7 +3,8 @@
 Names such as `setup`, `run` and `actions`, and `${CLAUDE_SKILL_DIR}`, mean what SKILL.md says (this folder).
 
 Checked on Claude Code 2.1.302 in October 2026. Check again with one run when the version changes: the first line
-of every transcript lists the skills, plugins and MCP servers the run got, and `actions` prints the skills.
+of every transcript lists the skills, plugins and MCP servers the run got, and `actions --all` prints the skills.
+The blind copies and `actions` without `--all` leave out the Skill calls and the skills offered.
 
 - A headless `claude -p` with your real HOME loads every user skill under `~/.claude/skills/`, skills synced from
   claude.ai included (`~/.claude/skills/synced/`), your plugins, your MCP servers and `~/.claude/CLAUDE.md`. On the

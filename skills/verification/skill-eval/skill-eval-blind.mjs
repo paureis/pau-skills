@@ -78,6 +78,15 @@ function fenced(text, info = '') {
   return [`${fence}${info}`, text, fence].join('\n');
 }
 
+/**
+ * A copy of a run's extracted actions as a blind reader sees them: no Skill step and no Skill denial, since which skill
+ * a run started can give its variant away, and the steps left numbered from 1 with no gap, so a gap shows nothing.
+ */
+function blindView(x) {
+  const steps = x.steps.filter((s) => s.tool !== 'Skill').map((s, i) => ({ ...s, n: i + 1 }));
+  return { ...x, steps, denials: x.denials.filter((d) => !d.startsWith('Skill: ')) };
+}
+
 function judgeBrief() {
   const text = readFileSync(join(HERE, 'JUDGE-BRIEF.md'), 'utf8');
   const at = text.search(/^---\s*$/m);
@@ -132,7 +141,7 @@ function blind(o, out, err) {
     }
     const body = [
       `# Output ${label}`, '',
-      renderActions(x, { final: false }),
+      renderActions(blindView(x), { final: false }),
       '## What it changed', '',
       diff.trim() ? fenced(diff.trimEnd(), 'diff') : 'No file changed.', '',
       ...(ignored.length ? ['## Ignored files it changed (.gitignore covers them; names only)', '', ...ignored.slice(0, 50).map((l) => `- ${l}`), ...(ignored.length > 50 ? [`- and ${ignored.length - 50} more`] : []), ''] : []),
@@ -264,4 +273,4 @@ function unblind(o, out, err) {
   return 0;
 }
 
-export { mulberry32, shuffle, blind, judge, unblind };
+export { mulberry32, shuffle, blindView, blind, judge, unblind };

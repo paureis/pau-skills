@@ -39,12 +39,18 @@ export function roundProblem(round) {
   return null;
 }
 
-/** Why a result.json cannot be used, or null. `where` is { skill, task, variant, n } from its folder. */
+/**
+ * Why a result.json cannot be used, or null. `where` is { skill, task, variant, n } from its folder and the task's
+ * difficulty in round.json. A difficulty missing on either side is not compared.
+ */
 export function runProblem(r, where) {
   if (!isObject(r)) return 'it is not an object';
   if (r.format !== 'skills-bench-run/1') return `format is ${JSON.stringify(r.format)}, not "skills-bench-run/1"`;
   for (const k of ['skill', 'task', 'variant', 'n']) {
     if (r[k] !== where[k]) return `${k} is ${JSON.stringify(r[k])} but the folder says ${JSON.stringify(where[k])}`;
+  }
+  if (Object.hasOwn(r, 'difficulty') && where.difficulty !== undefined && r.difficulty !== where.difficulty) {
+    return `difficulty is ${JSON.stringify(r.difficulty)} but round.json says ${JSON.stringify(where.difficulty)}`;
   }
   // A run that never finished has no cost and no seconds (the runner writes null); it is a dropout.
   const unfinished = r.finished === false;
@@ -92,7 +98,7 @@ export function readResults(dir) {
         if (!/^[1-9]\d{0,3}$/.test(nName) || !existsSync(file)) { problems.push(`${rel} is missing or its folder is not a run number; left out`); continue; }
         let r;
         try { r = readJson(file); } catch (e) { problems.push(`${rel}: ${e.message}; left out`); continue; }
-        const why = runProblem(r, { skill: t.skill, task: t.task, variant, n: Number(nName) });
+        const why = runProblem(r, { skill: t.skill, task: t.task, variant, n: Number(nName), difficulty: t.difficulty });
         if (why) { problems.push(`${rel}: ${why}; left out`); continue; }
         runs.push({ ...r, difficulty: t.difficulty });
       }

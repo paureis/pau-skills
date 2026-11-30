@@ -14,7 +14,7 @@ import { META_WORDS } from './skill-eval-core.mjs';
 const USAGE = `usage:
   skill-eval.mjs setup <lab-dir> --root <dir> --task <dir> --variant <name>=<skill-dir|none> --variant ... --prompt [<name>=]<file> [--n 3] [--slug <name>] [--allow-word <word>]... [--grade-reply] [--seed <integer>]
   skill-eval.mjs run <lab-dir> --model <model> [--effort <level>] [--allow-tool <rule>...]... [--pass-env <NAME>...] [--real-home] [--parallel <k>] [--timeout-min 30] [--max-budget-usd <x>] [--force]
-  skill-eval.mjs actions <transcript.jsonl>
+  skill-eval.mjs actions <transcript.jsonl> [--all]
   skill-eval.mjs blind <lab-dir> [--out <dir>] [--seed <integer>] [--force]
   skill-eval.mjs judge <lab-dir> --model <model> [--effort <level>] [--pass-env <NAME>...] [--real-home] [--force]
   skill-eval.mjs unblind <lab-dir>
@@ -25,7 +25,7 @@ const NAME = /^[a-z][a-z0-9-]*$/;
 const FLAGS = {
   setup: { '--root': 'one', '--task': 'one', '--variant': 'many', '--prompt': 'many', '--n': 'one', '--slug': 'one', '--allow-word': 'many', '--grade-reply': 'bool', '--seed': 'one' },
   run: { '--model': 'one', '--effort': 'one', '--allow-tool': 'list', '--pass-env': 'list', '--real-home': 'bool', '--parallel': 'one', '--timeout-min': 'one', '--max-budget-usd': 'one', '--force': 'bool' },
-  actions: {},
+  actions: { '--all': 'bool' },
   blind: { '--out': 'one', '--seed': 'one', '--force': 'bool' },
   judge: { '--model': 'one', '--effort': 'one', '--pass-env': 'list', '--real-home': 'bool', '--force': 'bool' },
   unblind: {},
@@ -63,7 +63,7 @@ export function parseArgs(argv) {
     if (kind === 'many') (raw[flag] ||= []).push(val);
     else raw[flag] = val;
   }
-  const o = { cmd, target, force: !!raw['--force'] };
+  const o = { cmd, target, force: !!raw['--force'], all: !!raw['--all'] };
   const int = (flag, min, max, dflt) => {
     if (raw[flag] === undefined) return dflt;
     if (!/^-?\d+$/.test(raw[flag]) || Number(raw[flag]) < min || Number(raw[flag]) > max) fail(`${flag} must be a whole number from ${min} to ${max}`);

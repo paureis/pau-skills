@@ -2,24 +2,24 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirtieth batch (Q45 the Skills Bench pilot, pull request 113, no release) is done. Next: **Q46** the Skills
-Bench engine (decision 39), then Q47 to Q51. Fill the item below with "Q46 the Skills Bench engine
-(docs/backlog/q46.md), starting from the Changes for Q46 in apps/skills-bench/FINDINGS.md". Q46 changes the
-`skill-eval` skill (the arm leak), so it bumps versions and ships a release. Read "Things that bit the thirtieth
-batch" (`docs/backlog/things-that-bit/batch-30.md`) and the twenty-ninth's first.
+The thirty-first batch (Q46 the Skills Bench engine, pull request 114, release v0.27.3) is done. Next: **Q47**
+Skills Bench design directions (decision 39), then Q48 to Q52. Fill the item below with "Q47 Skills Bench design
+directions (docs/backlog/q47.md)". Q47 makes prototypes for the owner to pick from and changes no plugin, so it should
+not bump versions; say so in the PR. Read "Things that bit the thirty-first batch"
+(`docs/backlog/things-that-bit/batch-31.md`) and the thirtieth's first.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-first batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-second batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-29.md and
-   batch-30.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-30.md and
+   batch-31.md.
 3. The files the item names.
 
 First, before any brief:
