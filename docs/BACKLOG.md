@@ -232,8 +232,9 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
 35. Done: the twenty-ninth batch, Q44 CI fails when the roster lock base check finds no base, option 1 (pull request
     110, no release: tests and CI only).
 36. Done: the thirtieth batch, Q45 the Skills Bench pilot (pull request 113, no release: no plugin changed).
-37. **Next:** Q46 the Skills Bench engine, starting from the "Changes for Q46" in `apps/skills-bench/FINDINGS.md`,
-    then Q47 to Q51 in order: design directions, the app, plug-ins and add-ons, other runner adapters, its own
-    repository. The kickoff in [backlog/kickoff.md](backlog/kickoff.md) runs Q46. Parked: Q25 and Q26.
+37. Done: the thirty-first batch, Q46 the Skills Bench engine (pull request 114, release v0.27.3).
+38. **Next:** Q47 Skills Bench design directions, then Q48 to Q51 in order: the app, plug-ins and add-ons, other runner
+    adapters, its own repository, then Q52 the engine follow-ups. The kickoff in [backlog/kickoff.md](backlog/kickoff.md)
+    runs Q47. Parked: Q25 and Q26.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

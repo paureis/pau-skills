@@ -76,6 +76,17 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-11-30: the thirty-first batch, Q46 the Skills Bench engine, merged as
+  [pull request 114](https://github.com/paureis/pau-skills/pull/114) and released as v0.27.3. Six slices in two waves
+  from one `eng-lead` plan: S1 `skill-eval` hides Skill calls from blind readers, S2 the pilot analysis fixes and the
+  bug-fix rubric, S3 the registry and tasks, S4 the `claude` adapter and isolated run folders, S5 results, statistics
+  and the report, and S6 the `engine.mjs` command line with the cost cap and resume. Each brief had a read-only plan
+  check that built the slice in a clone, each slice a fresh reviewer and one fix round. 2,653 tests (2,467 before).
+  With the roster:
+  - Worked: the plan checks found a gap in every brief before any build; the reviewers found three must-fixes, all
+    closed in one round; an offline smoke run with the fake `claude` stayed inside its cap and `report` read it back.
+  - Did not: no paid round was run, so the engine has not yet met the real `claude`; the wave 2 builder had to switch
+    its worktree to the base itself; two tests outside the slices flaked once each.
 - 2026-11-27: the twenty-ninth batch, Q44 option 1, merged as
   [pull request 110](https://github.com/paureis/pau-skills/pull/110), with no release (tests and CI only). Run in the
   same session as batch 28, with no compaction. One slice from one `eng-lead` plan: the roster lock base check fails
