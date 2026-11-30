@@ -141,7 +141,7 @@ rounded half up.
 - `exit` is the exit code of claude (null when it was killed); `resultSubtype` is the subtype of the last result line.
 - `denials` counts the tool calls the permissions refused.
 - `skillStarted` is true when a Skill step names the task's skill (or `<plugin>:<skill>`).
-- Steps are numbered as skill-eval's `actions` numbers them. An edit is a Write, Edit, MultiEdit or NotebookEdit step.
+- Steps are numbered as skill-eval's `actions --all` numbers them. An edit is a Write, Edit, MultiEdit or NotebookEdit step.
   A test file is a path with a `test`, `tests` or `__tests__` part, or a name with `.test.`, `.spec.`, `_test.` or
   starting with `test_`; any other edited file is source. `failedCommandBeforeFirstSourceEdit` is true when a Bash
   step failed before the first source edit (anywhere, when there is none). Files written by a shell command are not
@@ -176,8 +176,8 @@ Not committed. `owner-sheet` writes a new folder with `A.txt` to `J.txt` (A to E
 `rubric-tdd.txt`, `rubric-bug-fix.txt`, `grades-tdd.txt` and `grades-bug-fix.txt`, all plain UTF-8 text. Each skill's
 5 runs are finished `with` or `without` runs that cover both variants and every difficulty, picked and shuffled with
 the seed it prints. A letter file starts with the run's `Task:` line and its prompt, then the run's blind text from
-skill-eval with its heading renamed `# Output <letter>`. It holds no variant field, no run id and no map; a Skill step
-in the text stays, by design. The map goes only to `<round>/owner/map.json`.
+skill-eval with its heading renamed `# Output <letter>`. It holds no variant field, no run id and no map, and, like
+every blind copy, no Skill step. The map goes only to `<round>/owner/map.json`.
 
 Each grades file is in skill-eval's score format, one block per criterion:
 

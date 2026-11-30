@@ -16,10 +16,11 @@ hand working) and `tests/skills-bench-analysis*.test.mjs` (a hand-written round 
 - `round.json` must have format `skills-bench-results/1`, a tasks list, and a difficulty of simple, medium or complex
   on every task. Without that the analysis stops.
 - Each `<skill>/<task>/<variant>/<n>/result.json` must have format `skills-bench-run/1`, the skill, task, variant and
-  n of its folder, whole micro-dollars in `costMicros` and seconds of 0 or more (both may be null when `finished` is
-  false, as the runner writes them for a run that never finished), a grade that is null or holds `pass`,
-  `score` and `outcomeScore` (both 0 to 1), and a judge that is null or holds whole scores from 1 to 5. A file that
-  fails is left out and listed under Problems in the report. The variant folders are with, without, broken and empty.
+  n of its folder, the difficulty its task has in `round.json` (when the file has a `difficulty` field), whole
+  micro-dollars in `costMicros` and seconds of 0 or more (both may be null when `finished` is false, as the runner
+  writes them for a run that never finished), a grade that is null or holds `pass`, `score` and `outcomeScore` (both
+  0 to 1), and a judge that is null or holds whole scores from 1 to 5. A file that fails is left out and listed under
+  Problems in the report. The variant folders are with, without, broken and empty.
 - `judge/<skill>/<task>.json` gives the cost of one judge call. `owner/map.json` and `owner/grades-<skill>.txt` give
   the owner's grades. The judge's verdict files are never read: the report holds no text a model wrote.
 

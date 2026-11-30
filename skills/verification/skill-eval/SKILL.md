@@ -133,10 +133,11 @@ node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" run "$LAB" --model <model> --allow-too
   in `$LAB/runs/`, never in a run folder.
 
 Read every line it prints, one per run by its random id: a run that did not finish, a warning that the skills a run
-was offered do not match its variant (worded the same either way), and every refused tool call. A refusal that the
-run worked around is noise to note; a refusal that stopped the work (a mistyped path, a command the task needs)
-means the setup is wrong: fix it and run again with `--force`, which first rebuilds every run folder, HOME and
-installed variant from `$LAB/source/`, so no run starts from what the last one left. To see a run's steps, use
+was offered do not match its variant (worded the same either way), and every refused tool call but a refused Skill
+call, which would name the skill. A refusal that the run worked around is noise to note; a refusal that stopped the
+work (a mistyped path, a command the task needs) means the setup is wrong: fix it and run again with `--force`, which
+first rebuilds every run folder, HOME and installed variant from `$LAB/source/`, so no run starts from what the last
+one left. To see the same steps a letter file shows, with the run's own paths, use
 `node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" actions "$LAB/runs/<id>.jsonl"`. A run that failed outright is a dropout;
 with fewer than two runs left per variant, fix the cause and run again.
 
@@ -149,14 +150,17 @@ node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" blind "$LAB"
 It checks the rubric (3 to 6 numbered criteria, no placeholder), then writes, in a new temporary folder, one file
 per run under shuffled letters (`A.md`, `B.md`, ...): every tool call in order with what it touched and whether it
 failed, the diff of everything the run changed since its first commit (the installed skill left out), the commits it
-made, and last its own final message, marked as not evidence (or as the work product, with `--grade-reply`).
+made, and last its own final message, marked as not evidence (or as the work product, with `--grade-reply`). Skill
+calls are left out, with their permission denials, and the steps left are numbered from 1: which skill a run started
+can give its variant away.
 Files the task's `.gitignore` covers never show in the diff, so a section lists, by name, each ignored file a run
 created, changed or deleted (build output, for example); read one yourself in the run folder after unblinding if it
 matters. Paths are replaced with `<project>`, `<home>` and `<tmp>`. It also writes `bundle.md`, the reviewer's whole
 input, and the key in `$LAB/key.json`.
 
 Before `my-read.md` is written you may look at: what `run` printed (random ids, costs, refusals), the letter files,
-and a transcript through `actions`, which shows nothing a letter file does not. You may not look at: `plan.json`,
+and a transcript through `actions`, which shows nothing a letter file does not: no Skill call and no list of the
+skills offered. `actions --all` shows both; use it only after `my-read.md` is written. You may not look at: `plan.json`,
 `key.json`, `$LAB/source/`, or a run folder (its `.claude/skills/` holds the variant). If a refusal or a cost you saw
 lets you tie a letter to an id, that still says nothing about the variant; only those four places do.
 
