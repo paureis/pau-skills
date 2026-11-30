@@ -1,18 +1,16 @@
 // Skills Bench engine: one experiment. The checks before anything is written, the experiment folder and its skill
 // snapshots, the runs in seeded pairs under the start rule, each run in a throwaway run folder through the adapter,
-// graded and saved in the E4 layout, resume, and the kill of running runs on SIGINT and SIGTERM. The records and their
-// checks are in records.mjs. ENGINE.md has the runbook; results.mjs reads what this writes.
-import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+// graded and saved in the E4 layout, and the kill of running runs on SIGINT and SIGTERM. Resume is in resume.mjs, the
+// records and their checks in records.mjs. ENGINE.md has the runbook; results.mjs reads what this writes.
+import { cpSync, mkdirSync, readFileSync } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
 import { randomInt } from 'node:crypto';
 import { REPO, isInside, realOrPlanned } from '../lib/run/common.mjs';
 import { gradeRun } from '../lib/run/collect.mjs';
 import { claude } from './adapters/claude.mjs';
 import { makeRunFolder, saveProduced, removeRunFolder } from './isolation.mjs';
-import { loadRegistry, resolveSkill } from './registry.mjs';
-import { loadAllTasks } from './tasks.mjs';
-import { experimentProblem } from './results.mjs';
-import { Refused, refusing, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, usd } from './plan.mjs';
+import { resolveSkill } from './registry.mjs';
+import { Refused, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, usd } from './plan.mjs';
 import { EXPERIMENT_FORMAT, NOT_FINISHED, writeResult, writeExperiment, claimExperimentDir, runDir, record, folderRecord } from './records.mjs';
 
 /** A path for a record: relative to the repository root when inside it, else as it is. */
@@ -75,7 +73,7 @@ async function runOne(ctx, r, signal) {
 }
 
 /** The shared state of one experiment while it runs. */
-function makeContext({ dir, x, tasks, pairs, plan, passEnv, settings, snapshots, spent, models, out, err }) {
+export function makeContext({ dir, x, tasks, pairs, plan, passEnv, settings, snapshots, spent, models, out, err }) {
   const states = new Map(x.tasks.map((t) => [`${t.skill}/${t.task}`, t]));
   const ctx = {
     dir, x, tasks, pairs, plan, passEnv, snapshots, spent, models, out, err,
@@ -125,7 +123,7 @@ function finalStatus(ctx, t) {
  * nothing runs is not run. SIGINT and SIGTERM abort every running run (the adapter kills its process group), record
  * it, and start nothing new.
  */
-async function execute(ctx) {
+export async function execute(ctx) {
   const { x, out, err } = ctx;
   const ac = new AbortController();
   let stopped = null;
@@ -188,14 +186,14 @@ async function execute(ctx) {
 }
 
 /** Refuses a runs folder inside the repository. */
-function outsideRepo(runs) {
+export function outsideRepo(runs) {
   if (isInside(realOrPlanned(runs), realOrPlanned(REPO))) {
     throw new Refused(`the runs folder ${runs} is inside the repository; keep it outside (for example in mktemp -d), so no run file is ever committed by mistake`);
   }
 }
 
 /** The login plan, or a refusal: checkAuth runs `claude auth status` with what the runs will get. */
-function authOf(auth, passEnv) {
+export function authOf(auth, passEnv) {
   const plan = claude.authPlan({ auth, env: process.env });
   const why = claude.checkAuth(plan, { passEnv });
   if (why) throw new Refused(why);
@@ -263,86 +261,5 @@ async function start(o, out, err) {
   return execute(ctx);
 }
 
-const readExperimentJson = (file) => {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch (e) { throw new Refused(`${file} is not readable JSON (${e.message})`); }
-};
-
-async function resume(o, out, err) {
-  const dir = resolve(o.resume);
-  const runs = dirname(dir);
-  outsideRepo(runs);
-  const capMicros = parseCap(o.maxUsd);
-  const file = join(dir, 'experiment.json');
-  if (!existsSync(file)) throw new Refused(`${file} does not exist; give the folder of an experiment this engine started`);
-  const x = readExperimentJson(file);
-  const bad = experimentProblem(x) ?? (Number.isSafeInteger(x.seed) && Array.isArray(x.runFolders) && x.adapter === claude.id ? null : 'it was not written by this engine');
-  if (bad) throw new Refused(`${file}: ${bad}`);
-  for (const k of ['model', 'auth', 'n', 'seed']) {
-    if (o[k] !== undefined && o[k] !== x[k]) throw new Refused(`this experiment has ${k} ${x[k]}; resume it with the same --${k}, or none`);
-  }
-  const settings = settingsOf(o.settings);
-  const keys = (list) => list.map((t) => `${t.skill}/${t.task ?? t.id}`).join(', ');
-  if (o.skills.length || o.tasks.length) {
-    const picked = selectTasks(settings, o).tasks;
-    if (keys(picked) !== keys(x.tasks)) throw new Refused(`this experiment runs ${keys(x.tasks)}; resume it with the same --skill and --task, or none`);
-  }
-  const registry = refusing(() => loadRegistry(settings.registry));
-  const loaded = loadAllTasks({ ...registry, skills: registry.skills.filter((e) => x.tasks.some((t) => t.skill === e.name)) });
-  if (loaded.problems.length) throw new Refused('these tasks have problems (engine/REGISTRY.md):', ...loaded.problems);
-  const tasks = x.tasks.map((xt) => {
-    const t = loaded.tasks.find((y) => y.skill === xt.skill && y.id === xt.task);
-    if (!t) throw new Refused(`${xt.skill}/${xt.task} is not in the registry's tasks any more`);
-    if (t.difficulty !== xt.difficulty) throw new Refused(`${xt.skill}/${xt.task} is ${t.difficulty} now, ${xt.difficulty} in the experiment`);
-    return t;
-  });
-  const plan = authOf(x.auth, o.passEnv);
-  if (plan.isolation !== x.isolation) throw new Refused(`this experiment ran with isolation ${x.isolation}; auth ${x.auth} gives ${plan.isolation} now`);
-  const snapshots = {};
-  for (const name of new Set(x.tasks.map((t) => t.skill))) {
-    if (!x.skills[name] || x.skills[name].source === null) continue;
-    snapshots[name] = join(runs, '.cache', x.id, 'skills', name);
-    if (!existsSync(snapshots[name])) throw new Refused(`the skill snapshot ${snapshots[name]} is gone, so the with runs cannot get the same skill`);
-  }
-  const p = makePlan(tasks, { n: x.n, seed: x.seed, prices: x.priceMicros });
-  const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv: o.passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
-  const made = [];
-  const interrupted = [];
-  let left = 0;
-  for (const pair of p.pairs) {
-    pair.left = [];
-    for (const r of pair.runs) {
-      const d = runDir(ctx, r);
-      if (existsSync(join(d, 'result.json'))) made.push([r, JSON.parse(readFileSync(join(d, 'result.json'), 'utf8'))]);
-      else if (existsSync(d)) interrupted.push([r, folderRecord(ctx, r)]);
-      else { pair.left.push(r); left += x.priceMicros[r.task.difficulty]; }
-    }
-  }
-  const spent = [...made, ...interrupted].reduce((a, [, rec]) => a + rec.chargedMicros, 0);
-  if (spent + left > capMicros) throw new Refused(`spent ${usd(spent)} plus the estimate ${usd(left)} of the runs left passes the cap ${usd(capMicros)}`);
-  // Nothing is written before this line.
-  for (const [r, rec] of interrupted) writeResult(join(runDir(ctx, r), 'result.json'), rec);
-  ctx.spent = spent;
-  for (const t of x.tasks) {
-    t.runsMade = 0;
-    if (x.skills[t.skill]?.source !== null) delete t.reason;
-  }
-  for (const [r, rec] of [...made, ...interrupted]) {
-    if (rec.modelReported) ctx.models.add(rec.modelReported);
-    ctx.state(r.task).runsMade += 1;
-  }
-  Object.assign(x, { capMicros, passEnv: [...new Set([...(x.passEnv || []), ...o.passEnv])].sort(), parallel: o.parallel ?? x.parallel });
-  ctx.capMicros = capMicros;
-  ctx.parallel = x.parallel;
-  // A stopped engine could not remove its run folders, and this one may not (removeRunFolder deletes only its own).
-  x.runFolders = x.runFolders.filter((root) => existsSync(root));
-  ctx.save();
-  out(`Resuming ${x.id}: ${made.length} runs recorded before, ${interrupted.length} recorded now from their folders, ${p.pairs.reduce((a, q) => a + q.left.length, 0)} to run; spent ${usd(spent)}`);
-  for (const [r] of interrupted) out(`${r.task.skill}/${r.task.id} ${r.arm} ${r.n}: stopped during its run; recorded from its folder, not graded`);
-  for (const root of x.runFolders) out(`Left from the stopped engine, remove it by hand: rm -rf ${root}`);
-  return execute(ctx);
-}
-
-/** run, or run --resume. Refusals are thrown as Refused. */
-export function runCommand(o, out, err) {
-  return o.resume === undefined ? start(o, out, err) : resume(o, out, err);
-}
+/** run: a new experiment. Refusals are thrown as Refused. */
+export const runCommand = start;

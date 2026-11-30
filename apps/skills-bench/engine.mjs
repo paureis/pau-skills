@@ -22,6 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, UsageError, USAGE } from './engine/args.mjs';
 import { Refused, listCommand, planCommand } from './engine/plan.mjs';
 import { runCommand } from './engine/experiment.mjs';
+import { resumeCommand } from './engine/resume.mjs';
 import { readExperiment } from './engine/results.mjs';
 import { summarizeExperiment } from './engine/summary.mjs';
 import { renderExperimentReport } from './engine/report.mjs';
@@ -66,7 +67,7 @@ export async function main(argv, out = (s) => process.stdout.write(s), err = (s)
   try {
     if (o.cmd === 'list') return listCommand(o, line, eline);
     if (o.cmd === 'plan') return planCommand(o, line, eline);
-    if (o.cmd === 'run') return await runCommand(o, line, eline);
+    if (o.cmd === 'run') return await (o.resume === undefined ? runCommand : resumeCommand)(o, line, eline);
     return reportCommand(o, out, eline);
   } catch (e) {
     if (e instanceof Refused) {
