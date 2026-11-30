@@ -71,7 +71,7 @@
       [w.lo, w.hi, U.pointOf(w)].forEach(function (x) { if (!missing(x) && Math.abs(x) > top) top = Math.abs(x); });
     });
     top = Math.ceil(top * 4 - 1e-9) / 4;
-    return { min: -top, max: top, ticks: [-top, -top / 2, 0, top / 2, top] };
+    return { min: -top, max: top, ticks: [-top, 0, top] };
   };
 
   /**
