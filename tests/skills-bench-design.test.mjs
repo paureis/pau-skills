@@ -114,8 +114,11 @@ function walk(dir = DESIGN, prefix = '') {
   return out;
 }
 const read = (rel) => readFileSync(join(DESIGN, rel), 'utf8');
-const ATTR = /\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const attrs = (html) => [...html.matchAll(ATTR)].map((m) => (m[2] ?? m[3]).trim());
+// A value in double quotes, single quotes or none: <img src=missing.png> is a link too.
+const ATTR = /\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+const attrs = (html) => [...html.matchAll(ATTR)].map((m) => (m[2] ?? m[3] ?? m[4]).trim());
+/** A page without its HTML comments, so a commented-out attribute never counts as present. */
+const uncommented = (rel) => read(rel).replace(/<!--[\s\S]*?-->/g, '');
 /** A link relative to a design/ file, as a path relative to design/; null when it leaves design/. */
 function resolveLink(from, link) {
   const parts = from.split('/').slice(0, -1);
@@ -153,13 +156,19 @@ test('d. every href and src in the pages resolves to a tracked file, and index.h
 test('e. nothing under design/ loads anything from the network', () => {
   const bad = [];
   for (const f of walk().filter((x) => /\.(html|css|js|mjs)$/.test(x))) {
-    // The SVG namespace is an identifier that is never loaded, so it is the one URL allowed.
-    const text = read(f).split('http://www.w3.org/2000/svg').join('');
+    // The SVG namespace is an identifier that is never loaded, so it is the one URL allowed, and only as the exact
+    // quoted string: a longer URL that starts with it is still a URL.
+    const text = read(f).split('"http://www.w3.org/2000/svg"').join('""').split("'http://www.w3.org/2000/svg'").join("''");
     const rules = [
       [/https?:\/\//i, 'an http or https URL'],
       [/\b(?:src|href)\s*=\s*["']?\s*\/\//i, 'a protocol-relative src or href'],
       [/url\(\s*["']?\s*\/\//i, 'a protocol-relative url()'],
       [/@import\s+(?:url\(\s*)?["']?\s*\/\//i, 'a protocol-relative @import'],
+      [/\bsrcset\s*=\s*["']?[^"'>]*(?:\/\/|https?:)/i, 'a srcset with a protocol-relative or http URL'],
+      [/\bwss?:\/\//i, 'a ws or wss URL'],
+      [/\bWebSocket\b/, 'WebSocket'],
+      [/\bEventSource\b/, 'EventSource'],
+      [/\bsendBeacon\b/, 'sendBeacon'],
       [/\bfetch\s*\(/, 'fetch('],
       [/XMLHttpRequest/, 'XMLHttpRequest'],
       [/\bimport\s*\(/, 'import('],
@@ -175,7 +184,7 @@ test('f. every linked direction has the seven screens, a theme switch, a window-
   const data = readdirSync(join(DESIGN, 'data')).filter((f) => f.endsWith('.js')).sort();
   for (const { page } of linkedDirections()) {
     assert.ok(existsSync(join(DESIGN, page)), `${page} exists`);
-    const html = read(page);
+    const html = uncommented(page);
     for (const s of screens) assert.match(html, new RegExp(`data-screen="${s}"`), `${page} has data-screen="${s}"`);
     assert.match(html, /data-action="theme"/, `${page} has a theme switch`);
     assert.match(html, /data-action="window-mode"/, `${page} has a window-mode switch`);
@@ -185,7 +194,7 @@ test('f. every linked direction has the seven screens, a theme switch, a window-
 });
 
 test('g. no file under design/ has an em or an en dash', () => {
-  const hits = walk().filter((f) => /[–—]/.test(read(f)));
+  const hits = walk().filter((f) => /[\u2013\u2014]/.test(read(f)));
   assert.deepEqual(hits, []);
 });
 
