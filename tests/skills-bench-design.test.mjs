@@ -38,34 +38,40 @@ test('a. the committed data is what build-data.mjs makes', () => {
   assert.match(viaLink.stdout, /data is up to date/, 'run through a link, the check ran');
 });
 
+/** Every key path of an object, nested objects included and arrays as leaves, sorted: its shape, never its values. */
+function shape(o, prefix = '') {
+  if (o === null || typeof o !== 'object' || Array.isArray(o)) return [];
+  return Object.keys(o).flatMap((k) => [`${prefix}${k}`, ...shape(o[k], `${prefix}${k}.`)]).sort();
+}
+
 test('b. the sample summary has the fields of the engine summary', () => {
   const s = bench().summary;
   const f = summarizeExperiment(readExperiment(FIXTURE));
   assert.deepEqual(keys(s), keys(f), 'top level');
-  assert.deepEqual(keys(s.experiment), keys(f.experiment), 'experiment');
+  assert.deepEqual(shape(s.experiment), shape(f.experiment), 'experiment');
   assert.deepEqual(keys(s.skills), keys(f.skills), 'skill names');
+  const welchShape = shape(f.skills[keys(f.skills)[0]].tasks[0].score);
   for (const name of keys(s.skills)) {
     const k = s.skills[name];
     const fk = f.skills[name];
     assert.deepEqual(keys(k), keys(fk), `skills.${name}`);
     assert.ok(k.tasks.length > 0, `${name} has tasks`);
-    for (const [i, t] of k.tasks.entries()) {
-      const ft = fk.tasks[0];
-      assert.deepEqual(keys(t), keys(ft), `${name} tasks[${i}]`);
-      for (const arm of ['with', 'without']) assert.deepEqual(keys(t.arms[arm]), keys(ft.arms[arm]), `${name} tasks[${i}].arms.${arm}`);
-      assert.deepEqual(keys(t.score), keys(ft.score), `${name} tasks[${i}].score`);
-      assert.deepEqual(keys(t.pass), keys(ft.pass), `${name} tasks[${i}].pass`);
-    }
-    assert.deepEqual(keys(k.paired.score), keys(fk.paired.score), `${name} paired.score`);
+    // The fixture has fewer tasks than the pilot, so every pilot task is compared with the fixture's first.
+    for (const [i, t] of k.tasks.entries()) assert.deepEqual(shape(t), shape(fk.tasks[0]), `${name} tasks[${i}]`);
+    assert.deepEqual(shape(k.paired), shape(fk.paired), `${name} paired`);
     assert.deepEqual(keys(k.byDifficulty), keys(fk.byDifficulty), `${name} byDifficulty`);
     for (const d of keys(k.byDifficulty)) {
-      const p = k.byDifficulty[d].score;
-      const without = (o) => keys(o).filter((x) => x !== 'welch');
-      assert.deepEqual(without(p), without(fk.byDifficulty[d].score), `${name} byDifficulty.${d}.score`);
-      assert.equal(Object.hasOwn(p, 'welch'), p.k === 1, `${name} byDifficulty.${d}.score has welch exactly when k is 1`);
+      // The one optional key: welch, a Welch interval, present exactly when the difficulty has one task.
+      const noWelch = (o) => shape(o).filter((x) => !/^(score|outcome)\.welch(\.|$)/.test(x));
+      assert.deepEqual(noWelch(k.byDifficulty[d]), noWelch(fk.byDifficulty[d]), `${name} byDifficulty.${d}`);
+      for (const m of ['score', 'outcome']) {
+        const p = k.byDifficulty[d][m];
+        assert.equal(Object.hasOwn(p, 'welch'), p.k === 1, `${name} byDifficulty.${d}.${m} has welch exactly when k is 1`);
+        if (p.welch) assert.deepEqual(shape(p.welch), welchShape, `${name} byDifficulty.${d}.${m}.welch`);
+      }
     }
-    assert.deepEqual(keys(k.startRate), keys(fk.startRate), `${name} startRate`);
-    assert.deepEqual(keys(k.plan), keys(fk.plan), `${name} plan`);
+    assert.deepEqual(shape(k.startRate), shape(fk.startRate), `${name} startRate`);
+    assert.deepEqual(shape(k.plan), shape(fk.plan), `${name} plan`);
   }
 });
 
@@ -90,6 +96,25 @@ test("c. the sample numbers are the pilot round's", () => {
     assert.deepEqual(keys(task.arms), ['with', 'without'], `${t.skill}/${t.task} has no control arm`);
   }
   assert.equal(compared, 2 * round.tasks.length);
+  // Each run record: its money and seconds are the pilot's, charged at the task's hard stop only when there is no cost.
+  const records = bench().runs;
+  let runs = 0;
+  for (const t of round.tasks) {
+    for (const arm of ['with', 'without']) {
+      const dir = join(PILOT, t.skill, t.task, arm);
+      for (const n of readdirSync(dir).filter((x) => /^\d+$/.test(x))) {
+        const pilot = readJson(join(dir, n, 'result.json'));
+        const rec = records[`${t.skill}/${t.task}`].find((r) => r.arm === arm && r.n === Number(n));
+        const where = `${t.skill}/${t.task}/${arm}/${n}`;
+        assert.ok(rec, `${where} has a run record`);
+        assert.equal(rec.costMicros, pilot.costMicros, `${where} costMicros`);
+        assert.equal(rec.chargedMicros, pilot.costMicros ?? t.hardStopMicros, `${where} chargedMicros`);
+        assert.equal(rec.seconds, pilot.seconds, `${where} seconds`);
+        runs += 1;
+      }
+    }
+  }
+  assert.equal(runs, Object.values(records).flat().length, 'every run record is a pilot with or without run');
   const text = dataFiles().map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.doesNotMatch(text, /"(broken|empty)"/, 'no control arm appears in the data');
 });
