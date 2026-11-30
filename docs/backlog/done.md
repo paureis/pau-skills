@@ -76,6 +76,19 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-11-30: the thirty-second batch, Q47 Skills Bench design directions, merged as
+  [pull request 115](https://github.com/paureis/pau-skills/pull/115), with no release (no plugin changed). Three
+  clickable static prototypes in `apps/skills-bench/design/` (`workbench`, `paper`, `os`), each with the same seven
+  screens on the pilot round's real numbers through the engine's own summary. One slice from one `eng-lead` plan: a
+  read-only plan check that built the risky parts in a clone, one builder, a fresh reviewer and one fix round. 2,662
+  tests (2,653 before). With the roster:
+  - Worked: the plan check found ten false assumptions before the build (a missing `problems` argument, a shape test the
+    real data would fail, absolute paths the scrub rejects, a marker that would skip the size check); the reviewer's own
+    mutations found test gaps the builder's had not tried, all closed in one round; a headless Chromium walk of every
+    click path in every direction ran clean.
+  - Did not: one control mutation of the orchestrator's survived the build (the data was already in name order); the
+    pilot kept no diffs or outputs, so those views show labelled sample content; publishing the prototypes as a private
+    artifact was refused by the permission classifier.
 - 2026-11-30: the thirty-first batch, Q46 the Skills Bench engine, merged as
   [pull request 114](https://github.com/paureis/pau-skills/pull/114) and released as v0.27.3. Six slices in two waves
   from one `eng-lead` plan: S1 `skill-eval` hides Skill calls from blind readers, S2 the pilot analysis fixes and the
