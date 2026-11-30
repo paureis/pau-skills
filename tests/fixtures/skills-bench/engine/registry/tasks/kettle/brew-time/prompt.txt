@@ -1,0 +1,1 @@
+Green tea comes out bitter: brew_seconds in brewer/timer.py gives 300 for it. It should be 120. Please fix it.
