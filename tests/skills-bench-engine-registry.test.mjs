@@ -3,7 +3,7 @@
 // a temporary folder and registered by its path; nothing reaches the network, and git here never reads the real HOME.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdirSync, readFileSync, realpathSync, cpSync, existsSync, renameSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, realpathSync, cpSync, existsSync, renameSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -259,6 +259,17 @@ describe('resolveSkill: git', () => {
     resolveSkill(entryFor(url, head), { cacheDir });
     assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /First\./);
     assert.equal(existsSync(join(r.dir, 'left.md')), false);
+  });
+
+  test('refuses a checkout that leaves HEAD on another commit', () => {
+    const { dir: url, head: first } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
+    const second = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Second.') });
+    const cacheDir = tempDir('kettle-cache-');
+    resolveSkill(entryFor(url, first), { cacheDir });
+    const hook = join(cacheDir, sha12(url), '.git', 'hooks', 'post-checkout');
+    write(hook, `#!/bin/sh\n[ -n "$KETTLE_INNER" ] || KETTLE_INNER=1 git checkout -q --detach ${first}\n`);
+    chmodSync(hook, 0o755);
+    refused(() => resolveSkill(entryFor(url, second), { cacheDir }), new RegExp(`HEAD is ${first} after the checkout, not ${second}`));
   });
 
   test('refuses a commit that is not in the repository, no cacheDir, a wrong SKILL.md name and a folder in the way', () => {
