@@ -1,61 +1,18 @@
 // The Skills Bench engine registry (apps/skills-bench/engine/registry.mjs): registry.json checked, and each skill
-// resolved from this repository, a local folder or a git repository at a commit. A git source is a repository made in
-// a temporary folder and registered by its path; nothing reaches the network, and git here never reads the real HOME.
+// resolved from this repository or a local folder, and every from kind through loadRegistry. The git source is in
+// skills-bench-engine-registry-git.test.mjs. Nothing reaches the network, and git here never reads the real HOME.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdirSync, readFileSync, realpathSync, cpSync, existsSync, renameSync, chmodSync } from 'node:fs';
+import { writeFileSync, cpSync, existsSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { repo, tempDir } from './helpers.mjs';
+import { FIX, git, write, skillMd, commit, makeRepo, writeRegistry, refused, HEX40 } from './fixtures/skills-bench/engine/registry/helpers.mjs';
 import { loadRegistry, resolveSkill } from '../apps/skills-bench/engine/registry.mjs';
 
-const HOME = tempDir('kettle-home-');
-writeFileSync(join(HOME, '.gitconfig'), '');
-Object.assign(process.env, { HOME, XDG_CONFIG_HOME: HOME, GIT_CONFIG_GLOBAL: join(HOME, '.gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
-
-const FIX = repo('tests', 'fixtures', 'skills-bench', 'engine', 'registry');
-const G = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', '-c', 'commit.gpgsign=false'];
-
-function git(cwd, ...args) {
-  const r = spawnSync('git', [...G, ...args], { cwd, encoding: 'utf8' });
-  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
-  return r.stdout.trim();
-}
-function write(file, text) {
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, text);
-}
-const skillMd = (name, body = 'Boil the water first.') => `---\nname: ${name}\ndescription: A stand-in skill.\n---\n\n${body}\n`;
-
-/** Writes files ({ rel: text }) into a repository and commits them; returns the new HEAD. */
-function commit(dir, files) {
-  for (const [rel, text] of Object.entries(files)) write(join(dir, rel), text);
-  git(dir, 'add', '-A');
-  git(dir, 'commit', '-q', '-m', 'Change the kettle');
-  return git(dir, 'rev-parse', 'HEAD');
-}
-/** A git repository in a temporary folder holding files: { dir, head }. */
-function makeRepo(files) {
-  const dir = tempDir('kettle-repo-');
-  git(dir, 'init', '-q');
-  git(dir, 'config', 'user.name', 'Sam Rivera');
-  git(dir, 'config', 'user.email', 'sam@example.com');
-  return { dir, head: commit(dir, files) };
-}
-function writeRegistry(skills, { format = 'skills-bench-registry/1', dir = tempDir('kettle-reg-') } = {}) {
-  const f = join(dir, 'registry.json');
-  writeFileSync(f, JSON.stringify({ format, skills }, null, 2));
-  return f;
-}
-const refused = (fn, re) => assert.throws(fn, (e) => { assert.match(e.message, re); return true; });
 const problemCount = (fn) => {
   try { fn(); } catch (e) { return e.message.split('\n').filter((l) => l.startsWith('- ')).length; }
   return 0;
 };
-const real = (p) => realpathSync(p);
-const sha12 = (s) => createHash('sha256').update(s).digest('hex').slice(0, 12);
-const HEX40 = 'a'.repeat(40);
 
 describe('loadRegistry', () => {
   test('makes a relative folder source absolute against the registry file, and tasks against the repository root', () => {
@@ -218,69 +175,6 @@ describe('resolveSkill: folder', () => {
     const bare = tempDir('kettle-bare-');
     refused(() => resolveDir(bare), /kettle: .* has no SKILL\.md/);
     refused(() => resolveDir(join(bare, 'gone')), /kettle: .*gone is not a folder/);
-  });
-});
-
-describe('resolveSkill: git', () => {
-  const entryFor = (url, commitId, path = 'skills/kettle') => ({ name: 'kettle', from: { git: url, commit: commitId, path }, tasksDir: '/srv/t' });
-
-  test('clones into <cacheDir>/<12 hex of sha256(url)>/ and checks the commit out, HEAD equal to it', () => {
-    const { dir: url, head } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
-    const cacheDir = tempDir('kettle-cache-');
-    const r = resolveSkill(entryFor(url, head), { cacheDir });
-    const clone = join(cacheDir, sha12(url));
-    assert.equal(real(r.dir), join(real(clone), 'skills', 'kettle'));
-    assert.equal(r.source, `${url} at ${head} path skills/kettle`);
-    assert.equal(git(clone, 'rev-parse', 'HEAD'), head);
-    assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /First\./);
-  });
-
-  test('checks out an older commit, a newer one already cloned, and one made after the clone', () => {
-    const { dir: url, head: first } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
-    const second = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Second.') });
-    const cacheDir = tempDir('kettle-cache-');
-    const clone = join(cacheDir, sha12(url));
-    const body = (c) => readFileSync(join(resolveSkill(entryFor(url, c), { cacheDir }).dir, 'SKILL.md'), 'utf8');
-    assert.match(body(first), /First\./);
-    assert.equal(git(clone, 'rev-parse', 'HEAD'), first);
-    assert.match(body(second), /Second\./);
-    assert.equal(git(clone, 'rev-parse', 'HEAD'), second);
-    const third = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Third.') });
-    assert.match(body(third), /Third\./);
-    assert.equal(git(clone, 'rev-parse', 'HEAD'), third);
-  });
-
-  test('puts back a cached clone that was edited', () => {
-    const { dir: url, head } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
-    const cacheDir = tempDir('kettle-cache-');
-    const r = resolveSkill(entryFor(url, head), { cacheDir });
-    writeFileSync(join(r.dir, 'SKILL.md'), skillMd('kettle', 'Edited.'));
-    write(join(r.dir, 'left.md'), 'left behind\n');
-    resolveSkill(entryFor(url, head), { cacheDir });
-    assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /First\./);
-    assert.equal(existsSync(join(r.dir, 'left.md')), false);
-  });
-
-  test('refuses a checkout that leaves HEAD on another commit', () => {
-    const { dir: url, head: first } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
-    const second = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Second.') });
-    const cacheDir = tempDir('kettle-cache-');
-    resolveSkill(entryFor(url, first), { cacheDir });
-    const hook = join(cacheDir, sha12(url), '.git', 'hooks', 'post-checkout');
-    write(hook, `#!/bin/sh\n[ -n "$KETTLE_INNER" ] || KETTLE_INNER=1 git checkout -q --detach ${first}\n`);
-    chmodSync(hook, 0o755);
-    refused(() => resolveSkill(entryFor(url, second), { cacheDir }), new RegExp(`HEAD is ${first} after the checkout, not ${second}`));
-  });
-
-  test('refuses a commit that is not in the repository, no cacheDir, a wrong SKILL.md name and a folder in the way', () => {
-    const { dir: url, head } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle'), 'skills/ladle/SKILL.md': skillMd('spoon') });
-    const cacheDir = tempDir('kettle-cache-');
-    refused(() => resolveSkill(entryFor(url, 'b'.repeat(40)), { cacheDir }), new RegExp(`commit ${'b'.repeat(40)} is not in that repository`));
-    refused(() => resolveSkill(entryFor(url, head), {}), /kettle: a git source needs a cacheDir/);
-    refused(() => resolveSkill(entryFor(url, head, 'skills/ladle'), { cacheDir }), /names the skill "spoon", not kettle/);
-    const other = tempDir('kettle-cache-');
-    mkdirSync(join(other, sha12(url)));
-    refused(() => resolveSkill(entryFor(url, head), { cacheDir: other }), /is in the way: it is not a clone/);
   });
 });
 
