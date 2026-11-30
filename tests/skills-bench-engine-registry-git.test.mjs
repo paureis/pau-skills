@@ -81,6 +81,27 @@ describe('resolveSkill: git', () => {
     assert.equal(existsSync(marker), false, 'the smudge filter ran');
   });
 
+  test('refuses a skill path that leads out of the clone through a link above it', () => {
+    const outside = tempDir('kettle-outside-');
+    write(join(outside, 'kettle', 'SKILL.md'), skillMd('kettle'));
+    const { dir: url } = makeRepo({ 'notes/plan.txt': 'one\n' });
+    symlinkSync(outside, join(url, 'skills'));
+    const head = commit(url, {});
+    refused(() => resolveSkill(entryFor(url, head), { cacheDir: tempDir('kettle-cache-') }), /kettle \(.*\): skills\/kettle leads out of the clone/);
+  });
+
+  test('fetches a commit that is on no branch when the cached clone lacks it', () => {
+    const { dir: url, head: first } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
+    const cacheDir = tempDir('kettle-cache-');
+    resolveSkill(entryFor(url, first), { cacheDir });
+    const loose = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Loose.') });
+    git(url, 'update-ref', 'refs/pull/7/head', loose);
+    git(url, 'reset', '-q', '--hard', first);
+    const r = resolveSkill(entryFor(url, loose), { cacheDir });
+    assert.match(readFileSync(join(r.dir, 'SKILL.md'), 'utf8'), /Loose\./);
+    assert.equal(git(join(cacheDir, sha12(url)), 'rev-parse', 'HEAD'), loose);
+  });
+
   test('refuses a checkout that leaves HEAD on another commit', () => {
     const { dir: url, head: first } = makeRepo({ 'skills/kettle/SKILL.md': skillMd('kettle', 'First.') });
     const second = commit(url, { 'skills/kettle/SKILL.md': skillMd('kettle', 'Second.') });
