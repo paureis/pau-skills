@@ -3,6 +3,14 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-01: Q51, Skills Bench in its own repository
+
+- The Skills Bench moved to [paureis/skills-bench](https://github.com/paureis/skills-bench), with its history (a
+  subtree split of `apps/skills-bench/`). This repository no longer holds `apps/skills-bench/`, its 57 test files or
+  their fixtures, so `npm test` drops from 2,929 to 2,269 tests. The new repository vendors skill-eval's core and pulls
+  `tdd` and `bug-fix` from this repository at a pinned commit as its example set. Q51.
+- No plugin changed, so no version bump and no release.
+
 ## 2026-12-01: Q50, Skills Bench runs on Codex
 
 - In `apps/skills-bench/`, repository tooling that is not installed: the engine's runner is now picked from a registry

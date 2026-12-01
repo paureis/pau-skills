@@ -22,14 +22,13 @@ claude plugin install pau-skills@pau-skills
 
 That installs everything. If your skills come from your claude.ai account instead (they then sync to the terminal,
 the desktop app and the web), install only the hooks: `claude plugin install pau-skills-hooks@pau-skills`
-([docs/INSTALL.md](docs/INSTALL.md) explains both). To take only part of it, install individual plugins instead (`session-discipline`,
+([docs/INSTALL.md](docs/INSTALL.md) has every install, update and removal command). To take only part of it, install individual plugins instead (`session-discipline`,
 `verification`, `agent-orchestration`, `guards`, `planning`), or copy a single skill's folder: every skill works on its
-own, without the plugin or any other skill. For Codex, Cursor and other agents, the skills alone
+own, without the plugin or any other skill. For Codex, Cursor and other agents, the skills
 install with `npx skills@latest add paureis/pau-skills`.
 
 Not sure where to start? Run `/pau-skills:which-skill` and describe what you are doing.
 
-[docs/INSTALL.md](docs/INSTALL.md) has every install, update and removal command.
 [hooks/README.md](hooks/README.md) explains every hook and how to turn any of them off.
 
 ## What is where
@@ -258,13 +257,14 @@ A diagram of a session and how I use these day to day: [docs/WORKFLOW.md](docs/W
 ```bash
 npm test                          # node --test, no dependencies
 npm run scrub                     # fails on private names, account ids, machine paths or untranslated text
-node scripts/build-marketplace.mjs  # regenerate marketplace.json after changing a hooks.json or a plugin folder
+node scripts/build-marketplace.mjs  # regenerate marketplace.json after a hooks.json or plugin change
 claude plugin validate . --strict # the marketplace; add a plugin path to check one plugin
 npm run pack-skills -- <skill>    # dist/<skill>.zip for upload to claude.ai; --since <ref> or --all
 ```
 
-To bring a new skill into the repository, start with `node scripts/new-skill.mjs <plugin> <skill-name>` and follow
-[docs/ADDING-A-SKILL.md](docs/ADDING-A-SKILL.md).
+To add a skill, run `node scripts/new-skill.mjs <plugin> <skill-name>` and follow
+[docs/ADDING-A-SKILL.md](docs/ADDING-A-SKILL.md). The Skills Bench, which tests if a skill helps, moved to
+[paureis/skills-bench](https://github.com/paureis/skills-bench).
 
 ## Credits
 

@@ -2,30 +2,28 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-fifth batch (Q50 Skills Bench runner adapters for other agents, Codex first, pull request 121, no
-release) is done. Next: **Q51** Skills Bench in its own repository, then Q52 to Q54. Fill the item below with "Q51
-Skills Bench in its own repository (docs/backlog/q51.md), moving apps/skills-bench/". Before any brief, the owner
-settles the scope: the new repository's name, owner and visibility (only a private one can be created from a cloud
-session); whether it keeps the history of `apps/skills-bench/` (a subtree split) or starts fresh; what stays in this
-repository (the pilot in `evals/`, the tests that read the engine, the backlog items); and how the new repository gets
-this repository's skills and tasks as its example set (a pinned git source in its `registry.json`, or a copy). If the
-kickoff does not say, ask first. Nothing may be pushed to a new repository, and nothing removed from this one, until
-the owner has answered. Q51 changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit
-the thirty-fifth batch" (`docs/backlog/things-that-bit/batch-35.md`) and the thirty-fourth's first, and run every
-slice's plan check before the first builder starts.
+The thirty-sixth batch (Q51 Skills Bench in its own repository, pull request 123, no release) is done: the bench is
+now paureis/skills-bench, and Q53, Q54 and the engine half of Q52 are issues there (decision 40). Next: **Q52**, what
+stays of it here. Fill the item below with "Q52 what Q46 left in skill-eval: the rest of the arm leak and a flaky test
+(docs/backlog/q52.md)". It changes `skills/verification/skill-eval/`, so it bumps `verification` and the bundle, adds
+release notes and ships the skill-eval zip (step 10). The bench vendors skill-eval's core: after the merge, tell the
+owner which vendored files changed, so they can be copied to paureis/skills-bench with its `SOURCE.md` updated (a
+separate pull request there). Read "Things that bit the thirty-sixth batch"
+(`docs/backlog/things-that-bit/batch-36.md`) and the thirty-fifth's first, and run every slice's plan check before
+the first builder starts.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-sixth batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-seventh batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-34.md and
-   batch-35.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-35.md and
+   batch-36.md.
 3. The files the item names.
 
 First, before any brief:
@@ -49,7 +47,7 @@ Rules that matter most:
 - Run npm test before every commit, docs included. Bump every plugin whose files changed and the bundle, and add
   release notes, unless the change is tests and CI only; say which in the PR.
 - Every brief names the builder's own scratch folder under /tmp and, for a child session, its own branch. A refused
-  tool call is reported, never worked around.
+  tool call is reported, never worked around, and never routed through a script file.
 - The builder commits and never pushes. You push the working branch and open the PR. When CI is green on Linux, macOS
   and the validate job and every review is clean, merge it yourself.
 
