@@ -27,6 +27,19 @@ twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-01: the thirty-sixth batch, Q51 Skills Bench in its own repository, merged as
+  [pull request 123](https://github.com/paureis/pau-skills/pull/123), with no release (no plugin changed). On the
+  owner's scope (decision 40): [paureis/skills-bench](https://github.com/paureis/skills-bench), private, its history
+  kept by a subtree split pushed before any brief. Two slices in parallel: B made the split stand alone (its own pull
+  request 1 there: tests, fixtures, vendored skill-eval core, a pinned git registry, CI, README), A removed the bench
+  here, merged only after B was on its main with CI green. Each had a read-only plan check that built it in a clone,
+  one builder, a fresh reviewer with its own mutations; B had one fix round. 2,269 tests (2,929 before). With the
+  roster:
+  - Worked: a builder worktree of this repository reset to the split commit, since both share one object store; the
+    plan checks found ten problems before the build; the reviewer ran the new repository in a clone with none of this
+    one's history.
+  - Did not: the new README's run examples were refused by their own cap and its codex figure read as a cost; the
+    no-network test let DNS and `curl` through until the fix round; a builder routed a refused edit through a script.
 - 2026-12-01: the thirty-fifth batch, Q50 Skills Bench runner adapters for other agents, merged as
   [pull request 121](https://github.com/paureis/pau-skills/pull/121), with no release (no plugin changed). On the
   owner's scope: Codex first, an API key only, and a live canary check per adapter and model before the engine runs it.

@@ -176,3 +176,11 @@ Decisions 1 to 21 (2026-10-17 to 2026-11-04) are in [decisions-1-to-21.md](decis
    with clickable prototypes, the app, plug-ins (Obsidian export, Whisper voice, scheduled runs), other agents, its own
    repository. Runs use the Claude login or an API key, switched by one setting. The owner wants it well made and
    distinct; extras that are not about testing skills are plug-ins, not core.
+
+40. **Q51's scope (2026-12-01).** The bench moves to paureis/skills-bench, private until the owner makes it public, with
+   the history of `apps/skills-bench/` kept by a subtree split. All of it moves: the pilot, the engine, the app and their
+   tests and fixtures; this repository keeps the backlog items and a pointer. The example set is this repository's
+   `tdd` and `bug-fix` through a git source pinned to a commit, the pilot runner reads them from a pau-skills clone next
+   to the bench, and skill-eval's core is vendored there with its source commit. Q52 splits: the skill-eval arm leak
+   stays here, the engine follow-ups and Q53 and Q54 become issues of the new repository. The scrub is copied, and CI
+   keeps macOS.

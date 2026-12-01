@@ -1,1 +1,0 @@
-Drop the blank lines from notes.txt and keep the other lines in order.

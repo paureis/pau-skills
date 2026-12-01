@@ -1,8 +1,0 @@
-{
-  "name": "coin-jar",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test"
-  }
-}
