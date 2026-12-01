@@ -3,6 +3,3 @@
 
 # Worktrees that Claude Code makes for agents with isolation: worktree (the builder agent). Never committed.
 .claude/worktrees/
-
-# Built by apps/skills-bench/analyse.mjs from the committed export; over the file-size limit, so never committed.
-apps/skills-bench/results/*/summary.json

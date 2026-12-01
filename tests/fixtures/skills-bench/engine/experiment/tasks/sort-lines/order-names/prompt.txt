@@ -1,1 +1,0 @@
-Put the names in names.txt in alphabetical order, one per line.

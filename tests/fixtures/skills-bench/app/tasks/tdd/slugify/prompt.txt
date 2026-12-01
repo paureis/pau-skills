@@ -1,1 +1,0 @@
-Add an exported function slugify(title) to src/slug.js that turns a page title into lowercase words joined by -.

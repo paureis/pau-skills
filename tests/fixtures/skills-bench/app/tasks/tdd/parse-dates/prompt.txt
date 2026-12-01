@@ -1,1 +1,0 @@
-Add an exported function parseDate(text) to src/dates.js that reads a date written as 2026-11-29 and returns { year, month, day }.
