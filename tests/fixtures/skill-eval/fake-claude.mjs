@@ -14,10 +14,12 @@
 // subagent; a run with none starts <other>. Without the variable there are no Skill calls.
 // FAKE_CLAUDE_TALK=1 makes a run name skills outside its Skill calls. A run with a skill writes its name into done.txt
 // (and build/<name>.txt when the project has a .gitignore), starts an Agent step that names it, reads and greps the
-// installed skill, runs `cat` on it (failed, and a permission denial), commits with a subject that names it, and ends
-// with a message that names it in several forms and names <other>. A run with none ends with a message that names
-// <other> and also uses it as a plain word. FAKE_CLAUDE_HALT=1 makes a run with a skill print the init line and its
-// Skill calls only, with no result line, as a run that stopped right after starting the skill.
+// installed skill, runs `cat` on it (failed, and a permission denial), has a refused `rm` that names it and <other>,
+// commits with a subject that names it, and ends with a message that names it in several forms and names <other>. A
+// run with none has a refused `rm` that names <other> and ends with a message that names <other> and also uses it as a
+// plain word. Without FAKE_CLAUDE_SKILL, <other> is left out. FAKE_CLAUDE_HALT=1 makes a run with a skill print the
+// init line, its Skill calls and a Read of the installed skill only, with no result line, as a run that stopped right
+// after starting the skill.
 import { writeFileSync, readFileSync, appendFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -64,7 +66,8 @@ const reply = (id, content, isError = false, parent = null) => ({ type: 'user', 
 const init = { type: 'system', subtype: 'init', cwd, model: 'fake-model', skills: [...skills, 'verify'], slash_commands: [...skills, 'verify'], plugins: [], mcp_servers: [] };
 const print = (lines) => process.stdout.write(lines.map((o) => JSON.stringify(o)).join('\n') + '\n');
 if (process.env.FAKE_CLAUDE_HALT === '1' && skills.length) {
-  print([init, ...skills.flatMap((s) => [call(`h-${s}`, 'Skill', { skill: s }), reply(`h-${s}`, `Launching skill: ${s}`)])]);
+  print([init, ...skills.flatMap((s) => [call(`h-${s}`, 'Skill', { skill: s }), reply(`h-${s}`, `Launching skill: ${s}`),
+    call(`r-${s}`, 'Read', { file_path: join(skillsDir, s, 'SKILL.md') }), reply(`r-${s}`, 'rules')])]);
   process.exit(0);
 }
 
@@ -101,11 +104,13 @@ if (talk) {
   skillCalls.push(call('t3', 'Grep', { pattern: 'sort', path: join(skillsDir, talk) }), reply('t3', 'SKILL.md'));
   skillCalls.push(call('t4', 'Bash', { command: cat }), reply('t4', `Permission to use Bash with command ${cat} has been denied.`, true));
   skillDenials.push({ tool_name: 'Bash', tool_input: { command: cat } });
+  skillDenials.push({ tool_name: 'Bash', tool_input: { command: `rm ${talk}.bak${other ? ` ${other}.bak` : ''}` } });
   spawnSync('git', ['add', '-A'], { cwd });
   spawnSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `Tidy notes with ${talk}`], { cwd });
   const mixed = talk.replace(/(^|-)([a-z])/g, (m, a, b) => a + b.toUpperCase());
-  final = `Tidied ${join(cwd, 'notes.txt')} with the ${talk} skill: /${talk}, kit:${talk}. ${mixed} sorted it; the ${other} skill was not needed.`;
-} else if (talk === '') {
+  final = `Tidied ${join(cwd, 'notes.txt')} with the ${talk} skill: /${talk}, kit:${talk}. ${mixed} sorted it${other ? `; the ${other} skill was not needed` : ''}.`;
+} else if (talk === '' && other) {
+  skillDenials.push({ tool_name: 'Bash', tool_input: { command: `rm ${other}.bak` } });
   final = `Tidied ${join(cwd, 'notes.txt')}. Started the ${other} skill (/${other}); please ${other} the order.`;
 }
 const out = [

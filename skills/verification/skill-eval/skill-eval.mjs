@@ -68,8 +68,10 @@
  * `claude` (a .mjs or .js file runs with this Node); the tests use it. Windows is refused for the real command.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
  *
- * paureis/skills-bench keeps a copy of the 8 skill-eval*.mjs files and JUDGE-BRIEF.md in vendor/skill-eval/, listed in
- * its SOURCE.md. After changing or adding one of them here, copy it there too.
+ * paureis/skills-bench vendors skill-eval.mjs, skill-eval-blind.mjs, skill-eval-core.mjs, skill-eval-files.mjs,
+ * skill-eval-redact.mjs, skill-eval-setup.mjs, skill-eval-triggers.mjs, skill-eval-triggers-count.mjs and JUDGE-BRIEF.md
+ * in vendor/skill-eval/, listed in its SOURCE.md. After changing one of them here, copy it there too; a new file must
+ * also be added to that SOURCE.md. skill-eval-blind.mjs there will not import without skill-eval-redact.mjs next to it.
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
@@ -89,17 +91,30 @@ export {
 } from './skill-eval-core.mjs';
 export { parseArgs, isInside, INHERITED, inheritedConfig, parseUsdMicros, microsArg, microsUsd } from './skill-eval-files.mjs';
 
+/**
+ * The names to replace for a transcript: in a lab's runs folder, the skill under test from plan.json and every name
+ * any run of the lab started, as in the letters; elsewhere, or when plan.json cannot be read, its own names only.
+ */
+function wordsFor(f, x) {
+  const dir = dirname(f);
+  const plan = join(dir, '..', 'plan.json');
+  if (basename(dir) !== 'runs' || !existsSync(plan)) return armWords(null, [x]);
+  try {
+    const skill = readJson(plan)?.skill;
+    const runs = readdirSync(dir).filter((n) => n.endsWith('.jsonl')).map((n) => extractActions(readFileSync(join(dir, n), 'utf8')));
+    return armWords(typeof skill === 'string' && skill ? skill : null, runs);
+  } catch {
+    return armWords(null, [x]);
+  }
+}
+
 function actions(o, out, err) {
   const f = resolve(o.target);
   if (!existsSync(f)) { err(`refused: ${f} does not exist`); return 1; }
   const x = extractActions(readFileSync(f, 'utf8'));
   if (o.all) out(renderActions(x));
   else {
-    // A transcript in a lab's runs folder loses every name any run of the lab started, as in the letters.
-    const plan = join(dirname(f), '..', 'plan.json');
-    const lab = basename(dirname(f)) === 'runs' && existsSync(plan);
-    const runs = lab ? readdirSync(dirname(f)).filter((n) => n.endsWith('.jsonl')).map((n) => extractActions(readFileSync(join(dirname(f), n), 'utf8'))) : [x];
-    const words = armWords(lab ? readJson(plan).skill : null, runs);
+    const words = wordsFor(f, x);
     out(renderActions(blindView(x, (s) => redactArm(s, words))));
   }
   const offered = o.all ? `, skills offered: ${x.skills.join(', ') || 'none listed'}` : '';

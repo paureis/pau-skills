@@ -2,7 +2,7 @@
 // what `run` prints and `actions` replace the name of the skill under test and of every skill a run started, drop
 // the reads of .claude/skills/, and keep every other word. A run that stopped with nothing left once its hidden steps
 // are out is a dropout. The runs use the stand-in for `claude` with FAKE_CLAUDE_TALK or FAKE_CLAUDE_HALT set.
-import { SCRIPT, GOOD_RUBRIC, scratch, setup, plan, runFake } from './skill-eval.helpers.mjs';
+import { SCRIPT, FIX, GOOD_RUBRIC, scratch, setup, plan, runFake } from './skill-eval.helpers.mjs';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, mkdirSync, readdirSync } from 'node:fs';
@@ -27,7 +27,7 @@ function lab({ skill = SKILL, other = OTHER, env = { FAKE_CLAUDE_TALK: '1' }, gi
   if (gitignore) writeFileSync(join(task, '.gitignore'), 'build/\n');
   const s = setup({ prompt: 'my shopping list in notes.txt is a mess, please clean it up', task, variants: [`alpha=${dir}`, 'bravo=none'] });
   assert.equal(s.code, 0, s.stderr);
-  const r = runFake(s.lab, { extra: ['--pass-env', 'FAKE_CLAUDE_SKILL', 'FAKE_CLAUDE_TALK', 'FAKE_CLAUDE_HALT'], env: { FAKE_CLAUDE_SKILL: other, ...env } });
+  const r = runFake(s.lab, { extra: ['--pass-env', 'FAKE_CLAUDE_SKILL', 'FAKE_CLAUDE_TALK', 'FAKE_CLAUDE_HALT'], env: { ...(other ? { FAKE_CLAUDE_SKILL: other } : {}), ...env } });
   writeFileSync(join(s.lab, 'rubric.md'), GOOD_RUBRIC);
   const out = join(scratch(), 'b');
   const b = runNode(SCRIPT, { args: ['blind', s.lab, '--out', out, '--seed', '3'] });
@@ -66,7 +66,8 @@ describe('a TALK run: the names are replaced everywhere a blind reader looks', (
       `4. Bash: cat .claude/skills/${R}/SKILL.md (failed: Permission to use Bash with command cat .claude/skills/${R}/SKILL.md has been denied.)`,
       '5. Bash: ls <home>',
     ].join('\n'));
-    assert.match(alpha, new RegExp(`^Refused by permissions: Bash: cat \\.claude/skills/\\[removed\\]/SKILL\\.md$`, 'm'));
+    assert.ok(alpha.includes(`\nRefused by permissions: Bash: cat .claude/skills/${R}/SKILL.md; Bash: rm ${R}.bak ${R}.bak\n`), alpha);
+    assert.ok(bravo.includes(`\nRefused by permissions: Bash: rm ${R}.bak\n`), bravo);
     assert.ok(alpha.includes(`+finished with ${R}`), alpha);
     assert.ok(alpha.includes(`## Commits it made\n\nTidy notes with ${R}\n`), alpha);
     assert.ok(alpha.includes(`- new: build/${R}.txt`), alpha);
@@ -78,7 +79,8 @@ describe('a TALK run: the names are replaced everywhere a blind reader looks', (
 
   test('what run prints names neither skill and keeps the refused cat with the name replaced', () => {
     noName(L.ran, 'run');
-    assert.ok(L.ran.includes(`refused by permissions: Bash: cat .claude/skills/${R}/SKILL.md`), L.ran);
+    assert.ok(L.ran.includes(`refused by permissions: Bash: cat .claude/skills/${R}/SKILL.md; Bash: rm ${R}.bak ${R}.bak`), L.ran);
+    assert.ok(L.ran.includes(`refused by permissions: Bash: rm ${R}.bak`), L.ran);
   });
 
   test('actions on a lab transcript names neither skill; --all shows them', () => {
@@ -123,6 +125,42 @@ describe('a plain-word name and a skill named like a letter heading', () => {
   });
 });
 
+describe('a skill named like a word of the letter that no run started', () => {
+  // The skill under test is `new`, and no run makes a Skill call: only plan.skill names it.
+  const L = lab({ skill: 'new', other: null, gitignore: true });
+  const file = L.transcript(L.letter('alpha'));
+
+  test('an ignored-file line keeps its "new: " prefix and loses the name', () => {
+    const alpha = L.read(L.letter('alpha'));
+    assert.ok(alpha.includes(`\n- new: build/${R}.txt\n- new: build/out.txt\n`), alpha);
+  });
+
+  test('actions on a lab transcript replaces the skill under test from the plan', () => {
+    assert.ok(!extractActions(readFileSync(file, 'utf8')).steps.some((s) => s.tool === 'Skill'));
+    const r = runNode(SCRIPT, { args: ['actions', file] });
+    assert.equal(r.code, 0, r.stderr);
+    assert.ok(r.stdout.includes(`follow the ${R} rules`), r.stdout);
+    // No run started kit:new, so its plugin prefix stays (ISOLATION.md lists it).
+    assert.ok(r.stdout.includes(`with the ${R} skill: /${R}, kit:${R}. ${R} sorted it.`), r.stdout);
+  });
+});
+
+describe('actions on a transcript in a runs folder whose plan.json is not a skill-eval plan', () => {
+  const fixture = join(FIX, 'transcript.jsonl');
+  const plain = runNode(SCRIPT, { args: ['actions', fixture] });
+  for (const [what, text] of [['null', 'null'], ['not JSON', '{bad'], ['a skill that is not a string', '{"skill":5}']]) {
+    test(`prints the view when plan.json is ${what}`, () => {
+      const dir = scratch();
+      mkdirSync(join(dir, 'runs'));
+      writeFileSync(join(dir, 'plan.json'), text);
+      writeFileSync(join(dir, 'runs', 'x.jsonl'), readFileSync(fixture, 'utf8'));
+      const r = runNode(SCRIPT, { args: ['actions', join(dir, 'runs', 'x.jsonl')] });
+      assert.equal(r.code, 0, r.stderr);
+      assert.equal(r.stdout, plain.stdout);
+    });
+  }
+});
+
 describe('a run that stopped right after starting its skill', () => {
   test('is a dropout, not a letter that says "No tool calls."', () => {
     const L = lab({ env: { FAKE_CLAUDE_HALT: '1' } });
@@ -157,7 +195,7 @@ describe('armWords and redactArm', () => {
   test('an exact name is replaced in any case, never inside a longer word, and a plugin form once', () => {
     const w = { exact: ['kit:tdd', 'tdd'], context: [] };
     assert.equal(redactArm('use tdd, TDD or Tdd. kit:tdd ran', w), `use ${R}, ${R} or ${R}. ${R} ran`);
-    assert.equal(redactArm('tdd-style xtdd tdd_x tdd2', w), 'tdd-style xtdd tdd_x tdd2');
+    assert.equal(redactArm('tdd-style xtdd x-tdd tdd_x tdd2', w), 'tdd-style xtdd x-tdd tdd_x tdd2');
   });
 
   test('the path markers survive even when a name matches their word', () => {
@@ -186,11 +224,13 @@ describe('armWords and redactArm', () => {
   test('a / after a path marker or a path does not start a word', () => {
     const w = { exact: [], context: ['docs', 'run'] };
     assert.equal(redactArm('<project>/docs/README.md and /docs', w), `<project>/docs/README.md and /${R}`);
+    assert.equal(redactArm('<project>/docs', w), '<project>/docs');
     assert.equal(redactArm('ls /run/user', w), 'ls /run/user');
   });
 
   test('the folder after .claude/skills/ is replaced whatever its name', () => {
     assert.equal(redactArm('cat .claude/skills/zinnia/SKILL.md', { exact: [], context: [] }), `cat .claude/skills/${R}/SKILL.md`);
+    assert.equal(redactArm('cat .claude/skills/My_skill2.v1;ls', { exact: [], context: [] }), `cat .claude/skills/${R};ls`);
     assert.equal(redactArm('cat .claude/skills/x/SKILL.md; removed', armWords('removed', [])), `cat .claude/skills/${R}/SKILL.md; ${R}`);
   });
 
