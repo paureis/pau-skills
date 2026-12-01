@@ -5,8 +5,8 @@
 // files, links, homeList, rootList, at }, where names lists every environment variable that reached it, skills lists
 // the project's .claude/skills, files every path below it, links the symbolic links among them, homeList lists HOME
 // and rootList lists the folder two levels above the working folder (the run root). A run rewrites its record when it
-// ends, adding end (the time), cwdAtEnd (whether its working folder still exists) and waited (true when it waited for
-// another call, below).
+// ends, adding end (the time), cwdAtEnd (whether its working folder still exists) and waited (true when it went
+// through the FAKE_TRIGGERS_BREAK_AFTER handshake below, even if what it waits for already held at the first check).
 // `auth status` prints { loggedIn } and exits 1 when HOME starts with FAKE_TRIGGERS_LOGGED_OUT.
 //
 // A run prints stream-json lines. The words of the prompt decide what the main agent does:
