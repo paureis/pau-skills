@@ -38,15 +38,18 @@
       return A.get(A.path('tasks', skill, task));
     }).then(null, function () { return null; });
   }
+  /** Reloads the experiments for the rail: a job ended with one, or Results opened one the rail lacks. */
+  U.reloadList = function () { return list().then(function () { paintRail(); }); };
   var runBase = function (r) { return ['experiments', r.exp, 'tasks', r.skill, r.task, 'runs']; };
 
   U.paintStatus = function () {
     $('status').innerHTML = V.statusBar({ session: S.session, settings: U.settings(), running: J.list.filter(function (j) { return j.status === 'running'; }).length });
   };
-  /** The rail's experiments; the current one is the open experiment of History, else that of Results. */
+  /** The rail's experiments; the current one is the open experiment of History (given here), else that of Results. */
   function paintRail(current) {
+    if (current !== undefined) S.railCur = current;
     var r = S.res || {};
-    var cur = current || r.exp;
+    var cur = S.railCur || r.exp;
     $('rail-experiments').innerHTML = V.railExperiments({ list: S.list, current: cur, detail: cur ? S.details[cur] : null, skill: r.skill, task: r.task });
   }
 
@@ -100,7 +103,8 @@
       tabs(r.tab);
       $('open-chat').href = U.link('chat', r.exp, r.skill, r.task);
       $('open-share').href = U.link('share', r.exp, r.skill, r.task);
-      return Promise.all([detail(r.exp), runs(r.exp, r.skill, r.task), taskInfo(r.skill, r.task)]).then(function (got) {
+      var known = find(S.list, function (x) { return x.id === r.exp; });
+      return Promise.all([detail(r.exp), runs(r.exp, r.skill, r.task), taskInfo(r.skill, r.task), known ? null : list()]).then(function (got) {
         if (seq !== S.seq) return null;
         var d = got[0];
         var k = d.summary.skills[r.skill];
@@ -162,7 +166,7 @@
     var runsDir = S.session.runsDir;
     return list().then(function (l) {
       if (seq !== S.seq) return null;
-      paintRail();
+      paintRail(args[0] || null);
       if (!args[0]) { body.innerHTML = V.historyList(l, runsDir); return null; }
       var id = args[0];
       var entry = find(l, function (x) { return x.id === id; });
@@ -254,6 +258,7 @@
   function render(r) {
     var seq = ++S.seq;
     var u = under(r);
+    if (u.screen !== 'history') S.railCur = null;
     var el = show(u.screen, r.screen);
     var d = $('share');
     if (r.screen !== 'share' && d.open) { S.closing = true; d.close(); S.closing = false; }
@@ -331,7 +336,7 @@
       J.bindSettings();
       U.paintStatus();
       J.refresh();
-      list().then(paintRail, function () { /* the rail stays empty */ });
+      list().then(function () { paintRail(); }, function () { /* the rail stays empty */ });
       window.addEventListener('hashchange', route);
       route();
     }, function (err) { $('main').innerHTML = errorHtml('The app could not start: ' + err.message); });

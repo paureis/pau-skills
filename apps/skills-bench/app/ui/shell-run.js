@@ -6,7 +6,7 @@
   var V = U.views;
   var A = U.api;
   var $ = function (id) { return document.getElementById(id); };
-  var J = U.jobs = { list: [], following: null, stream: null, away: null, timer: null };
+  var J = U.jobs = { list: [], following: null, stream: null, timer: null };
 
   function jobOf(id) { for (var i = 0; i < J.list.length; i++) if (J.list[i].id === id) return J.list[i]; return null; }
   var running = function () { return J.list.filter(function (j) { return j.status === 'running'; }); };
@@ -27,7 +27,6 @@
   J.follow = function (id) {
     if (J.stream) J.stream.close();
     J.following = id;
-    J.away = null;
     var out = $('term-out');
     out.textContent = '';
     $('term-job').textContent = 'job ' + id.slice(0, 8);
@@ -50,7 +49,6 @@
     if (J.stream) J.stream.close();
     J.stream = null;
     J.following = null;
-    J.away = id;
     $('term-out').textContent = 'Job ' + id.slice(0, 8) + ' runs in the background. Open it again from the jobs button at the top or from the rail.';
     $('term-job').textContent = '';
     termButtons();
@@ -84,7 +82,12 @@
   /** GET /api/jobs; polls every 2 s while any job runs. */
   J.refresh = function () {
     return A.get('/api/jobs').then(function (list) {
+      var before = J.list;
       J.list = list;
+      // A job that ended, or wrote an experiment the rail does not list yet: the rail's experiments are reloaded.
+      var listed = function (id) { return U.state.list.some(function (x) { return x.id === id; }); };
+      var ended = function (j) { return before.some(function (b) { return b.id === j.id && b.status === 'running'; }) && j.status !== 'running'; };
+      if (U.reloadList && list.some(function (j) { return j.experimentId && (ended(j) || !listed(j.experimentId)); })) U.reloadList();
       paint();
       clearTimeout(J.timer);
       J.timer = running().length ? setTimeout(J.refresh, 2000) : null;
