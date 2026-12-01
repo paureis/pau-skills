@@ -143,8 +143,10 @@ test('apps/skills-bench/engine.json writes out adapterChecks and an empty usdPer
   const raw = JSON.parse(readFileSync(repo('apps', 'skills-bench', 'engine.json'), 'utf8'));
   assert.equal(raw.adapterChecks, 'apps/skills-bench/engine/adapter-checks.json');
   assert.deepEqual(raw.usdPerMillionTokens, {});
-  assert.deepEqual(JSON.parse(readFileSync(repo('apps', 'skills-bench', 'engine', 'adapter-checks.json'), 'utf8')),
-    { format: 'skills-bench-adapter-checks/1', checks: [] });
+  // The tracked records file holds the live checks: the format is right and only the record fields appear.
+  const checks = JSON.parse(readFileSync(repo('apps', 'skills-bench', 'engine', 'adapter-checks.json'), 'utf8'));
+  assert.equal(checks.format, 'skills-bench-adapter-checks/1');
+  assert.deepEqual(Object.keys(checks).sort(), ['checks', 'format']);
 });
 
 test('a task start folder may not hold AGENTS.override.md, nor any registered adapter\'s project folders', () => {

@@ -3,6 +3,22 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-01: Q50, Skills Bench runs on Codex
+
+- In `apps/skills-bench/`, repository tooling that is not installed: the engine's runner is now picked from a registry
+  of adapters (settings `adapter`, `run --adapter`), and the second adapter runs the OpenAI Codex CLI
+  (`engine/adapters/codex.mjs`). Codex logs in with an API key only, under an empty `CODEX_HOME` per run, and its shell
+  does not inherit the key. It reports tokens, never dollars, and has no budget flag: the cost comes from a per-model
+  token price in the settings (`usdPerMillionTokens`), and a codex run is stopped by its timeout, never on cost. Q50.
+- An adapter other than claude runs only after it passes a canary check with that model: `engine.mjs adapter-check`
+  runs a skill whose body asks for a file holding a random token, once with the skill and once without. It passes
+  only when the run with the skill read `SKILL.md`, wrote the token and finished, and the run without it did neither.
+  Records go to `engine/adapter-checks.json`; `engine/CODEX.md` is the runbook. Live checks with codex-cli 0.172.0:
+  `gpt-6-sol` passed, `gpt-6.2-sol` read the skill and did not follow it, so the gate refuses it. Q50.
+- The app shows which adapter ran each experiment in History, Results and Skills, its own runs stay on claude, and the
+  Settings model hint names the newest claude experiment. Nothing compares runs of different adapters (decision 39).
+- No plugin changed, so no version bump and no release.
+
 ## 2026-12-01: Q49, Skills Bench plug-ins and the Obsidian export
 
 - New in `apps/skills-bench/`, repository tooling that is not installed: a plug-in system for the Skills Bench app.

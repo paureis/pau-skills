@@ -122,7 +122,9 @@ test('loadChecks: a missing file is an empty list; the records of a good file ar
   assert.deepEqual(loadChecks(join(TMP, 'none.json')), []);
   const r = rec();
   assert.deepEqual(loadChecks(checksFile({ format: CHECKS_FORMAT, checks: [r] })), [r]);
-  assert.deepEqual(loadChecks(repo('apps', 'skills-bench', 'engine', 'adapter-checks.json')), []);
+  // The tracked file holds the live check records; each must pass checkProblem, or loadChecks throws.
+  const tracked = loadChecks(repo('apps', 'skills-bench', 'engine', 'adapter-checks.json'));
+  assert.ok(tracked.every((t) => checkProblem(t) === null));
 });
 
 test('loadChecks throws on bad JSON, a wrong format and a bad record, with every problem listed', () => {
