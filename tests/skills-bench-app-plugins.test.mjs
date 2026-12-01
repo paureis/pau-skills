@@ -1,7 +1,8 @@
 // The Skills Bench app's plug-ins (apps/skills-bench/app/server/plugins.mjs, plugin-api.mjs): with no plug-in the app
 // answers as before; a plug-in that is off is never imported; a broken one is listed with its problem and the app
-// keeps serving; the state file persists across starts and one inside the repository is refused; names and setting
-// ids such as constructor and toString never reach Object. Every request goes through node:http.
+// keeps serving; the state file persists across starts and one inside the repository or in a missing folder is
+// refused; names and setting ids such as constructor and toString never reach Object. Every request goes through
+// node:http.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -127,6 +128,21 @@ test('a state file inside the repository is refused at start (exit 1), as the ru
   assert.equal(code, 1);
   assert.match(errs.join(''), /^refused: .*inside the repository/);
   assert.equal(existsSync(inside), false);
+});
+
+test('a state file whose folder does not exist is refused at start (exit 1); the default folder, runs, is made', T, async () => {
+  const s = pluginSandbox();
+  const lost = join(s.dir, 'no-such-folder', 'state.json');
+  await assert.rejects(startWith(s, { pluginsState: lost }), /folder .* does not exist/);
+  const errs = [];
+  const code = await main(['--port', '0', '--runs', s.runs, '--plugins', PLUGINS, '--plugins-state', lost], () => {}, (x) => errs.push(x));
+  assert.equal(code, 1);
+  assert.match(errs.join(''), /^refused: .*does not exist/);
+  assert.equal(existsSync(join(s.dir, 'no-such-folder')), false, 'nothing is made for it');
+  const fresh = pluginSandbox();
+  fresh.runs = join(fresh.dir, 'new-runs');
+  const app = await start(fresh, { plugins: PLUGINS });
+  assert.equal(json(await get(app, '/api/plugins')).stateFile, join(fresh.runs, '.skills-bench-plugins.json'), 'control: the default in a new runs folder');
 });
 
 test('the flags: --plugins and --plugins-state add a key only when given', () => {

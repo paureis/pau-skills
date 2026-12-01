@@ -80,8 +80,8 @@ export async function startApp(options = {}) {
   const settings = resolve(options.settings ?? join(REPO, 'apps', 'skills-bench', 'engine.json'));
   loadSettings(settings);
   const pluginsState = resolve(options.pluginsState ?? join(runs, '.skills-bench-plugins.json'));
-  checkStateFile(pluginsState);
   mkdirSync(runs, { recursive: true });
+  checkStateFile(pluginsState);
   const passEnv = [...(options.passEnv ?? [])];
   const jobs = new Jobs({ settings, runs, passEnv, env });
   const app = {

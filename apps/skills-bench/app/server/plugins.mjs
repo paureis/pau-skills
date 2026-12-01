@@ -2,7 +2,7 @@
 // file (on or off and the settings of each plug-in, written whole through a temp file and a rename, mode 0600) and the
 // import of a plug-in's server module, only when it is on. apps/skills-bench/app/PLUGINS.md is the contract. Names
 // and setting ids from a folder, a manifest or the state file are kept in Maps, never as keys of a plain object.
-import { lstatSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,6 +20,7 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const KEYS = ['format', 'name', 'title', 'version', 'description', 'server', 'settings', 'panel', 'export'];
 const lstatOrNull = (p) => { try { return lstatSync(p); } catch { return null; } };
+const statOrNull = (p) => { try { return statSync(p); } catch { return null; } };
 export const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 class ManifestError extends Error {}
@@ -113,10 +114,16 @@ export function discover(dir) {
   return { problems, found };
 }
 
-/** Refuses a state file inside the repository, as the runs folder is refused. */
+/**
+ * Refuses a state file inside the repository, as the runs folder is refused, and one whose folder is not an existing
+ * folder: the app never makes a folder for it (the default folder, the runs folder, is made before this check).
+ */
 export function checkStateFile(file) {
   if (isInside(realOrPlanned(file), realOrPlanned(REPO))) {
     throw new Error(`the plug-ins state file ${file} is inside the repository; keep it outside, so no setting is ever committed by mistake`);
+  }
+  if (!statOrNull(dirname(file))?.isDirectory()) {
+    throw new Error(`the folder of the plug-ins state file ${file} does not exist; make it first, or pick another file`);
   }
 }
 
