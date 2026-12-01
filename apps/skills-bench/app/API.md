@@ -17,7 +17,7 @@ node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [
 - `--plugins`: the plug-ins folder, default `apps/skills-bench/plugins`, read once at start. `PLUGINS.md` is the
   contract.
 - `--plugins-state`: the plug-ins' on/off state and settings, default `<runs>/.skills-bench-plugins.json`. One inside
-  the repository is refused (exit 1).
+  the repository, or in a folder that does not exist, is refused (exit 1).
 
 It prints `Skills Bench on http://127.0.0.1:<port>/` and the runs folder, never the token. Exit codes: 0 done (after
 SIGINT or SIGTERM), 1 refused, 2 usage. On SIGINT or SIGTERM it stops taking connections, sends SIGINT to every

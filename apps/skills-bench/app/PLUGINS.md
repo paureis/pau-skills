@@ -62,7 +62,8 @@ name order, and on `POST .../enabled` with `true`. An import that throws, a wron
 ## 4. The state file
 
 `--plugins-state <file>`, default `<runs>/.skills-bench-plugins.json` (the runs folder is already outside the
-repository, and a dot name is never an experiment id). A state file inside the repository is refused at start, exit 1.
+repository, and a dot name is never an experiment id). A state file inside the repository, or one whose folder does
+not exist, is refused at start, exit 1; the app makes the runs folder, never a folder for another state file.
 
 ```json
 { "format": "skills-bench-plugins-state/1", "plugins": { "<name>": { "enabled": true, "settings": { "vault": "/path/to/vault" } } } }
@@ -116,7 +117,8 @@ clears a value; any other value must pass the target folder rules (section 6), e
 11. `exportFiles(input)` runs. A throw is a 500 `plugin <name>: <message cut at 300>`, also written to the app's log.
     The whole result is then checked (section 6): a 500 `plugin <name>: <why>`, and nothing is written.
 12. The write, then 200 `{ folder, files, skipped }`: `folder` the real path of the owned folder, `files` the relative
-    paths written in code-unit order, `skipped` the core's lines, then the plug-in's own.
+    paths written in code-unit order, `skipped` the input's `omitted` lines, then the core's copy lines, then the
+    plug-in's own.
 
 ## 6. The writer
 
@@ -133,8 +135,9 @@ saying the bench owns the folder and overwrites the files it writes). If present
 with the marker as a plain file, checked with `lstat` only; otherwise 409 `<folder>: exists and is not the bench's
 export folder`.
 
-**The result.** `exportFiles` returns `{ files: [entries], skipped: [text] }` and nothing else. `skipped` holds at
-most 1,000 lines of 1 to 500 characters with no control character. Each entry is `{ path: [parts], text }` or
+**The result.** `exportFiles` returns `{ files: [entries], skipped: [text] }` and nothing else, both real arrays (a
+hole in either is a 500 that names it). `skipped` holds at most 1,000 lines of 1 to 500 characters with no control
+character. Each `path` array is copied once, when it is checked, and written from that copy. Each entry is `{ path: [parts], text }` or
 `{ path: [parts], copy: { skill, task, arm, n, name } }`:
 
 - `path`: 1 to 8 parts, each `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`; the last part ends in `.md`, `.json`, `.jsonl`,
@@ -144,7 +147,8 @@ most 1,000 lines of 1 to 500 characters with no control character. Each entry is
   (macOS) would merge them.
 - `text`: at most 16 MB of UTF-8 each, 256 MB in all; at most 20,000 entries.
 - `copy`: `skill` and `task` inside the export's scope and a task of the experiment, `arm` `with` or `without`, `n` a
-  run of it, `name` `result.json`, `transcript.jsonl` or `changes.diff`. The source must be a plain file directly in
+  run of it, `name` `result.json`, `transcript.jsonl` or `changes.diff`, and the skill and task names pass the
+  registry `NAME` (a name the input left out cannot be copied). The source must be a plain file directly in
   the run folder; one that is missing, a link or over 64 MB is skipped and named in `skipped`. In a pilot round every
   copy is skipped.
 
@@ -161,7 +165,7 @@ failed temp file is removed. The writer deletes nothing else. In the target fold
 running }`; `scope` is `{ experiment, skill, task }` with skill and task both null for the whole experiment.
 
 ```
-{ contract: 'skills-bench-plugin/1', scope: { experiment, skill: string|null, task: string|null }, truncated,
+{ contract: 'skills-bench-plugin/1', scope: { experiment, skill: string|null, task: string|null }, truncated, omitted: [text],
   experiment: { id, kind: 'engine'|'pilot', notes: [text], facts },
   skills: [ { name, summary, tasks: [ { task, prompt: string|null, runs: [
     { arm, n, record, finalText, finalTextTruncated, hasTranscript, diff: { text, truncated } | null,
@@ -178,11 +182,16 @@ running }`; `scope` is `{ experiment, skill, task }` with skill and task both nu
   registry the experiment recorded, or null.
 - Files come from the run's `files/`: at most 200 per run (`filesOmitted` counts the rest), each cut at 1 MB; a NUL in
   the first 8 KB gives `text: null, binary: true`. Past 256 MB of diff and file text in the whole input, files are
-  left out, counted in `filesOmitted`, and `truncated` is true. A diff is cut at 1 MB.
+  left out, counted in `filesOmitted`, and `truncated` is true. A diff is cut at 1 MB and always kept; its text counts
+  toward that total. A file whose path the core's path rules refuse (a `\` in a name, say) is left out and counted in
+  `filesOmitted`.
 - A pilot round has `finalText` null, `hasTranscript` false, `diff` null and no files.
-- Names are passed through as the experiment holds them. Skill and task names in an engine experiment are checked
-  only by `engine/results.mjs`, which allows capitals, `.`, `_` and `--`, and pilot ids by a looser rule. A plug-in
-  must check every name it puts in a path against the registry `NAME` and the writer's `PART`, and skip what fails.
+- Names. Skill and task names in an engine experiment are checked only by `engine/results.mjs`, which allows
+  capitals, `.`, `_` and `--`, and pilot ids by a looser rule. In an experiment scope, a skill or task whose name fails
+  the registry `NAME` is left out of the input and named in `omitted` (for example `skill "T.dd": left out: not a
+  registry name ...`); the core puts those lines first in the answer's `skipped`. A task scope that names such a skill
+  or task is a 400, as the routes refuse it anyway. The names that reach the input pass `NAME`, but a plug-in must still
+  check every name it puts in a path (the experiment id included) against the writer's `PART`, and skip what fails.
 
 ## 8. Decision 39 for exporters
 
@@ -221,3 +230,7 @@ figure, table row or numbered list holds two skills. Its numbers come from `summ
   stays in the folder.
 - A write that fails half way (a full disk, a permission) can leave the files written before it; each file is whole,
   through its temp file and rename.
+- A copy's source is checked with one `lstat` and read later, at write time; a file swapped in between is not checked
+  again.
+- A plug-in module whose top-level `await` never settles holds the start (when it is on in the state file) or the
+  `enabled` request forever; one that ends the process ends the app. Turn on only what you trust.
