@@ -148,15 +148,19 @@ describe('a skill named like a word of the letter that no run started', () => {
 describe('actions on a transcript in a runs folder whose plan.json is not a skill-eval plan', () => {
   const fixture = join(FIX, 'transcript.jsonl');
   const plain = runNode(SCRIPT, { args: ['actions', fixture] });
-  for (const [what, text] of [['null', 'null'], ['not JSON', '{bad'], ['a skill that is not a string', '{"skill":5}']]) {
+  // Another run in the folder started a skill named notes.txt: its name is replaced only when the folder's runs are
+  // read, which they are whenever plan.json parses, and never when it does not.
+  const other = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 's', name: 'Skill', input: { skill: 'notes.txt' } }] } });
+  for (const [what, text, runsRead] of [['null', 'null', true], ['not JSON', '{bad', false], ['a skill that is not a string', '{"skill":5}', true]]) {
     test(`prints the view when plan.json is ${what}`, () => {
       const dir = scratch();
       mkdirSync(join(dir, 'runs'));
       writeFileSync(join(dir, 'plan.json'), text);
       writeFileSync(join(dir, 'runs', 'x.jsonl'), readFileSync(fixture, 'utf8'));
+      writeFileSync(join(dir, 'runs', 'y.jsonl'), other + '\n');
       const r = runNode(SCRIPT, { args: ['actions', join(dir, 'runs', 'x.jsonl')] });
       assert.equal(r.code, 0, r.stderr);
-      assert.equal(r.stdout, plain.stdout);
+      assert.equal(r.stdout, runsRead ? plain.stdout.split('notes.txt').join(R) : plain.stdout);
     });
   }
 });
