@@ -229,7 +229,9 @@ test('a SIGINT during the with run stops the check: exit 1, no record and no run
   child.kill('SIGINT');
   const end = await done;
   assert.equal(end.code, 1, end.stdout + end.stderr);
-  assert.match(end.stderr, /SIGINT/);
+  assert.match(end.stderr, /SIGINT: stopping/);
+  assert.doesNotMatch(end.stderr, /failed:/);
+  assert.match(end.stdout, /^Stopped by SIGINT: no record written\./m);
   assert.doesNotMatch(end.stdout, /^(PASS|FAIL)/m);
   assert.equal(runLogs(s).length, 1, 'the without run never started');
   assert.deepEqual(loadChecks(readJson(settings).adapterChecks), []);

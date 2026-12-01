@@ -64,7 +64,7 @@ test('a read of SKILL.md counts by a relative, absolute, quoted or ./ path, chai
 test('a path that is not this skill\'s SKILL.md, a start with no end, or a run still going does not count', () => {
   for (const c of [
     'cat .agents/skills/tidy-notes-plus/SKILL.md', 'cat x.agents/skills/tidy-notes/SKILL.md', 'cat a.agents/skills/tidy-notes/SKILL.md',
-    'cat _.agents/skills/tidy-notes/SKILL.md', 'cat .codex/skills/tidy-notes/SKILL.md', 'cat .agents/skills/tidy-notes/SKILL.md.orig',
+    'cat _.agents/skills/tidy-notes/SKILL.md', 'cat ..agents/skills/tidy-notes/SKILL.md', 'cat .codex/skills/tidy-notes/SKILL.md', 'cat .agents/skills/tidy-notes/SKILL.md.orig',
     'cat .agents/skills/tidy-notes/SKILL.mdx', 'cat .agents/skills/tidy-notes/README.md',
   ]) assert.equal(read([cmd(c), completed()]).skillStarted, false, c);
   const c = 'cat .agents/skills/tidy-notes/SKILL.md';
