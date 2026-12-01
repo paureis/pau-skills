@@ -12,6 +12,7 @@ import {
 } from './skill-eval-core.mjs';
 import { isInside, realOrPlanned, inheritedConfig, walk, readText, HOME_NAME, buildRun, readJson, money } from './skill-eval-files.mjs';
 import { mulberry32, shuffle, blindView } from './skill-eval-blind.mjs';
+import { armWords, redactArm } from './skill-eval-redact.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
 // setup
@@ -261,9 +262,11 @@ async function run(o, out, err) {
 
   let total = 0;
   let bad = 0;
+  const xs = new Map(plan.runs.map((r) => [r.id, extractActions(readFileSync(join(lab, 'runs', `${r.id}.jsonl`), 'utf8'))]));
+  const words = armWords(plan.skill, [...xs.values()]);
   for (const r of plan.runs) {
     const res = results.get(r.id);
-    const x = extractActions(readFileSync(join(lab, 'runs', `${r.id}.jsonl`), 'utf8'));
+    const x = xs.get(r.id);
     total += x.costUsd || 0;
     const hasSkill = !!plan.variants.find((v) => v.name === r.variant).dir;
     const notes = [];
@@ -273,8 +276,8 @@ async function run(o, out, err) {
       // Worded the same either way, so the line does not say which variant the run had.
       notes.push(`isolation broken: the skills offered do not match this run's variant (unblind shows which)`);
     }
-    // This line is read before my-read.md and names the run, so a Skill denial, which names the skill, stays out.
-    const { denials } = blindView(x);
+    // This line is read before my-read.md and names the run, so a Skill denial stays out and skill names are replaced.
+    const { denials } = blindView(x, (s) => redactArm(s, words));
     if (denials.length) notes.push(`refused by permissions: ${denials.join('; ')}`);
     if (res.exit !== 0 || !x.finished) bad++;
     out(`${r.id}: exit ${res.exit ?? res.signal ?? 'none'}, ${money(x.costUsd)}${notes.length ? `; ${notes.join('; ')}` : ''}`);

@@ -1,4 +1,5 @@
-// skill-eval module: the blind, judge and unblind commands, and the seeded shuffle that setup also uses.
+// skill-eval module: the blind, judge and unblind commands, and the seeded shuffle that setup also uses. The skill names
+// a blind reader must not see are replaced by skill-eval-redact.mjs.
 import { mkdirSync, readFileSync, writeFileSync, existsSync, realpathSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -10,6 +11,7 @@ import {
   renderActions, validateRubric, withoutComments, parseScores, disagreements, variantMeans,
 } from './skill-eval-core.mjs';
 import { isInside, realOrPlanned, isEmptyOrMissing, gitEnv, git, ignoredManifest, readJson, mtime, money } from './skill-eval-files.mjs';
+import { armWords, redactArm, afterPrefix } from './skill-eval-redact.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -78,13 +80,19 @@ function fenced(text, info = '') {
   return [`${fence}${info}`, text, fence].join('\n');
 }
 
+const LOOKS = new Set(['Read', 'Glob', 'Grep', 'LS']);
+const hidden = (tool, target) => tool === 'Skill' || (LOOKS.has(tool) && target.includes('.claude/skills'));
+
 /**
- * A copy of a run's extracted actions as a blind reader sees them: no Skill step and no Skill denial, since which skill
- * a run started can give its variant away, and the steps left numbered from 1 with no gap, so a gap shows nothing.
+ * A copy of a run's extracted actions as a blind reader sees them: no Skill step or denial and no read of
+ * `.claude/skills/`, since which skill a run started can give its variant away; the steps left numbered from 1 with no
+ * gap, so a gap shows nothing; and each target, failure, denial and the final message passed through `clean`.
  */
-function blindView(x) {
-  const steps = x.steps.filter((s) => s.tool !== 'Skill').map((s, i) => ({ ...s, n: i + 1 }));
-  return { ...x, steps, denials: x.denials.filter((d) => !d.startsWith('Skill: ')) };
+function blindView(x, clean = (s) => s) {
+  const steps = x.steps.filter((s) => !hidden(s.tool, s.target))
+    .map((s, i) => ({ ...s, n: i + 1, target: clean(s.target), failed: s.failed && clean(s.failed) }));
+  const denials = x.denials.filter((d) => !hidden(d.split(': ')[0], d.slice(d.indexOf(': ') + 2))).map((d) => afterPrefix(d, clean));
+  return { ...x, steps, denials, finalText: clean(x.finalText) };
 }
 
 function judgeBrief() {
@@ -120,10 +128,14 @@ function blind(o, out, err) {
 
   const outputs = [];
   const dropouts = [];
-  for (const r of plan.runs) {
+  const all = plan.runs.map((r) => {
     const t = join(lab, 'runs', `${r.id}.jsonl`);
-    const x = existsSync(t) ? extractActions(readFileSync(t, 'utf8')) : null;
-    if (!x || (!x.finished && !x.steps.length)) { dropouts.push(r.id); continue; }
+    return { run: r, x: existsSync(t) ? extractActions(readFileSync(t, 'utf8')) : null };
+  });
+  // Every run's Skill calls, so a letter loses a name that only another run started.
+  const words = armWords(plan.skill, all.filter((e) => e.x).map((e) => e.x));
+  for (const { run: r, x } of all) {
+    if (!x || (!x.finished && !blindView(x).steps.length)) { dropouts.push(r.id); continue; }
     outputs.push({ run: r, x });
   }
   if (outputs.length < 2) return refuse(`fewer than 2 runs have output (dropouts: ${dropouts.join(', ') || 'none'}); run them first`);
@@ -139,16 +151,20 @@ function blind(o, out, err) {
       pairs.push([p, to]);
       try { pairs.push([realpathSync(p), to]); } catch { /* gone */ }
     }
+    // Each piece the run wrote is cleaned on its own, never the whole letter, so a name like "output" leaves the
+    // letter's own headings alone.
+    const clean = (s) => redactArm(replaceAll(s, pairs), words);
+    const v = blindView(x, clean);
     const body = [
       `# Output ${label}`, '',
-      renderActions(blindView(x), { final: false }),
+      renderActions(v, { final: false }),
       '## What it changed', '',
-      diff.trim() ? fenced(diff.trimEnd(), 'diff') : 'No file changed.', '',
-      ...(ignored.length ? ['## Ignored files it changed (.gitignore covers them; names only)', '', ...ignored.slice(0, 50).map((l) => `- ${l}`), ...(ignored.length > 50 ? [`- and ${ignored.length - 50} more`] : []), ''] : []),
-      ...(commits ? ['## Commits it made', '', commits, ''] : []),
-      finalSection(x, { work: plan.gradeReply }),
+      diff.trim() ? fenced(clean(diff.trimEnd()), 'diff') : 'No file changed.', '',
+      ...(ignored.length ? ['## Ignored files it changed (.gitignore covers them; names only)', '', ...ignored.slice(0, 50).map((l) => `- ${afterPrefix(l, clean)}`), ...(ignored.length > 50 ? [`- and ${ignored.length - 50} more`] : []), ''] : []),
+      ...(commits ? ['## Commits it made', '', clean(commits), ''] : []),
+      finalSection(v, { work: plan.gradeReply }),
     ].join('\n');
-    files[label] = replaceAll(body, pairs);
+    files[label] = body;
   }
 
   if (o.out) mkdirSync(blindDir, { recursive: true });

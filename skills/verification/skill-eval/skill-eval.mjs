@@ -66,13 +66,14 @@
  * `claude` (a .mjs or .js file runs with this Node); the tests use it. Windows is refused for the real command.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
  */
-import { readFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { resolve, dirname, basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { extractActions, renderActions } from './skill-eval-core.mjs';
-import { parseArgs, money, isFreeFolder, writeParts } from './skill-eval-files.mjs';
+import { parseArgs, money, isFreeFolder, writeParts, readJson } from './skill-eval-files.mjs';
 import { setup, run } from './skill-eval-setup.mjs';
 import { blindView, blind, judge, unblind } from './skill-eval-blind.mjs';
+import { armWords, redactArm } from './skill-eval-redact.mjs';
 import { triggers } from './skill-eval-triggers.mjs';
 import { splitSummary } from './skill-eval-triggers-count.mjs';
 
@@ -87,7 +88,15 @@ function actions(o, out, err) {
   const f = resolve(o.target);
   if (!existsSync(f)) { err(`refused: ${f} does not exist`); return 1; }
   const x = extractActions(readFileSync(f, 'utf8'));
-  out(renderActions(o.all ? x : blindView(x)));
+  if (o.all) out(renderActions(x));
+  else {
+    // A transcript in a lab's runs folder loses every name any run of the lab started, as in the letters.
+    const plan = join(dirname(f), '..', 'plan.json');
+    const lab = basename(dirname(f)) === 'runs' && existsSync(plan);
+    const runs = lab ? readdirSync(dirname(f)).filter((n) => n.endsWith('.jsonl')).map((n) => extractActions(readFileSync(join(dirname(f), n), 'utf8'))) : [x];
+    const words = armWords(lab ? readJson(plan).skill : null, runs);
+    out(renderActions(blindView(x, (s) => redactArm(s, words))));
+  }
   const offered = o.all ? `, skills offered: ${x.skills.join(', ') || 'none listed'}` : '';
   out(`model ${x.model || 'unknown'}, ${x.turns ?? '?'} turns, cost ${money(x.costUsd)}${offered}${x.badLines ? `, ${x.badLines} lines not JSON` : ''}`);
   return 0;
