@@ -90,6 +90,9 @@ export function readAll(ctx) {
   }).sort(newestFirst);
 }
 
+/** True when a run of the experiment was aborted (the engine stopped by SIGINT or SIGTERM): it can be resumed. */
+const stoppedOf = (read) => read.runs.some((r) => r.aborted === true);
+
 /** GET /api/experiments: each experiment, newest first; one that cannot be read is listed with readError. */
 export function listExperiments(ctx) {
   return readAll(ctx).map(({ id, loaded, error }) => {
@@ -98,16 +101,16 @@ export function listExperiments(ctx) {
     return {
       id, kind: id.startsWith(PILOT) ? 'pilot' : 'engine', startedAt: x.startedAt ?? null, endedAt: x.endedAt ?? null, model: x.model ?? null,
       auth: x.auth ?? null, isolation: x.isolation ?? null, spentMicros: x.spentMicros ?? null, capMicros: x.capMicros ?? null,
-      runs: loaded ? loaded.read.runs.length : null, skills, problems: loaded ? loaded.read.problems : [], running: ctx.running(id), readError: error,
+      runs: loaded ? loaded.read.runs.length : null, skills, problems: loaded ? loaded.read.problems : [], running: ctx.running(id), stopped: loaded ? stoppedOf(loaded.read) : false, readError: error,
     };
   });
 }
 
-/** GET /api/experiments/<id>: { id, kind, notes, running, summary, problems }. */
+/** GET /api/experiments/<id>: { id, kind, notes, running, stopped, summary, problems }. */
 export function experimentDetail(ctx, id) {
   const e = findExperiment(ctx, id);
   const summary = summarizeExperiment(e.read);
-  return { id, kind: e.kind, notes: e.notes, running: ctx.running(id), summary, problems: summary.problems };
+  return { id, kind: e.kind, notes: e.notes, running: ctx.running(id), stopped: stoppedOf(e.read), summary, problems: summary.problems };
 }
 
 /** The model of the newest experiment by start time, or null. */
