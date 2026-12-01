@@ -82,7 +82,9 @@ async function runExport(app, reg, p, body) {
       throw new HttpError(500, msg);
     }
     try {
-      return ok(writeExport({ realTarget, folder: x.folder, result, e, scope }));
+      const out = writeExport({ realTarget, folder: x.folder, result, e, scope });
+      // What the input left out comes first in skipped, then the core's copy lines, then the plug-in's own.
+      return ok({ ...out, skipped: [...input.omitted, ...out.skipped] });
     } catch (err) {
       if (err instanceof HttpError && err.status === 500) throw new HttpError(500, `plugin ${p.name}: ${err.message}`);
       throw err;

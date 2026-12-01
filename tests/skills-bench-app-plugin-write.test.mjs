@@ -193,3 +193,15 @@ test('a re-export overwrites what it writes, deletes nothing, and changes nothin
   assert.deepEqual(tree(s.dir).filter((l) => !l.startsWith('vault/skills-bench')), outside);
   assert.ok(!tree(owned).some((l) => l.endsWith('.tmp')), 'no temp file left');
 });
+
+test('a path is read once, at check time: a part that changes on a later read never reaches the disk', () => {
+  const { s, run, owned } = setup();
+  let reads = 0;
+  const path = ['wiki', 'x.md'];
+  Object.defineProperty(path, 1, { enumerable: true, get: () => (++reads === 1 ? 'checked.md' : 'swapped.md') });
+  const out = run([{ path, text: 'x' }]);
+  assert.deepEqual(out.files, ['wiki/checked.md']);
+  assert.equal(reads, 1);
+  assert.deepEqual(tree(owned).filter((l) => l.startsWith('wiki/')), ['wiki/checked.md file 1']);
+  assert.ok(!tree(s.vault).some((l) => l.includes('swapped')));
+});

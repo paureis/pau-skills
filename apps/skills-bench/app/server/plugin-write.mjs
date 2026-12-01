@@ -11,6 +11,7 @@ import { runFolder } from './files.mjs';
 import { HttpError } from './security.mjs';
 import { byCodeUnit } from './format.mjs';
 import { isObject } from './plugins.mjs';
+import { NAME } from '../../engine/registry.mjs';
 
 /** One part of an entry's path. */
 export const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -52,12 +53,14 @@ export function checkTarget(v, roots, owned = null) {
 /** The skipped lines of an exporter, checked. */
 function checkSkipped(v, limits) {
   if (!Array.isArray(v) || v.length > limits.skipped) throw bad(`skipped: must be a list of at most ${limits.skipped} lines`);
-  v.forEach((s, i) => {
+  // Array.from turns a hole into undefined, which the check below refuses, instead of skipping it.
+  const lines = Array.from(v);
+  lines.forEach((s, i) => {
     if (typeof s !== 'string' || s.length < 1 || s.length > limits.skippedText || CONTROL.test(s)) {
       throw bad(`skipped[${i}]: must be text of 1 to ${limits.skippedText} characters with no control character`);
     }
   });
-  return [...v];
+  return lines;
 }
 
 /** A copy entry's source, checked against the scope and the experiment. */
@@ -68,6 +71,7 @@ function checkCopy(f, c, e, scope) {
   if (!COPY_NAMES.includes(c.name)) throw bad(`${f}.copy.name: must be one of ${COPY_NAMES.join(', ')}`);
   if ((scope.skill !== null && c.skill !== scope.skill) || (scope.task !== null && c.task !== scope.task)) throw bad(`${f}.copy: is outside the export's scope`);
   if (!e.read.experiment.tasks.some((t) => t.skill === c.skill && t.task === c.task)) throw bad(`${f}.copy: is not a task of the experiment`);
+  if (!NAME.test(c.skill) || !NAME.test(c.task)) throw bad(`${f}.copy: names a skill or task the input left out`);
   if (c.arm !== 'with' && c.arm !== 'without') throw bad(`${f}.copy.arm: must be with or without`);
   if (!Number.isInteger(c.n) || !e.read.runs.some((r) => r.skill === c.skill && r.task === c.task && r.arm === c.arm && r.n === c.n)) {
     throw bad(`${f}.copy.n: is not a run of that task and arm`);
@@ -88,12 +92,13 @@ export function checkResult(result, e, scope, limits = LIMITS) {
   const files = new Map();
   const folders = new Map();
   let total = 0;
-  const entries = result.files.map((x, i) => {
+  const entries = Array.from(result.files).map((x, i) => {
     const f = `files[${i}]`;
     if (!isObject(x) || Object.keys(x).length !== 2 || !Array.isArray(x.path) || (Object.hasOwn(x, 'text') === Object.hasOwn(x, 'copy'))) {
       throw bad(`${f}: must be { path, text } or { path, copy }`);
     }
-    const parts = x.path;
+    // Read once, here: every check and the write use this copy, never the plug-in's array again.
+    const parts = [...x.path];
     if (parts.length < 1 || parts.length > limits.parts) throw bad(`${f}.path: must have 1 to ${limits.parts} parts`);
     parts.forEach((p, j) => { if (typeof p !== 'string' || !PART.test(p)) throw bad(`${f}.path[${j}]: must be a letter or digit, then letters, digits, . _ or -, up to 128`); });
     if (!EXTENSIONS.includes(extname(parts[parts.length - 1]))) throw bad(`${f}.path: the file name must end in ${EXTENSIONS.join(' ')}`);
