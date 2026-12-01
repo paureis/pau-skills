@@ -30,6 +30,11 @@ async function setup() {
   writeFileSync(join(run, 'files', 'src', 'pages.js'), 'export const x = 1;\n');
   symlinkSync(join(s.dir, 'secret.txt'), join(run, 'files', 'leak.txt'));
   symlinkSync(s.dir, join(run, 'files', 'up'));
+  // A link that stays inside files/: still refused, since no link is ever followed.
+  symlinkSync('src', join(run, 'files', 'alias'));
+  // A pilot round whose folder name would break out of the Content-Disposition file name.
+  mkdirSync(join(s.results, 'x";a=b'));
+  writeFileSync(join(s.results, 'x";a=b', 'round.json'), '{}');
   // An experiment folder that is a link out of the runs folder.
   const outside = copyExperiment({ runs: join(s.dir, 'elsewhere') }, '2026-03-03');
   symlinkSync(outside, join(s.runs, '2026-03-03'));
@@ -108,7 +113,7 @@ test('POST and DELETE need the token (403), a JSON content type (415) and a body
     const post = (headers, b = body, method = 'POST') => request(app.port, { method, path: '/api/key', headers, body: b });
     assert.equal((await post({ 'content-type': 'application/json', 'x-bench-token': app.token })).status, 204, 'control');
     assert.equal((await post({ 'content-type': 'application/json' })).status, 403, 'no token');
-    assert.equal((await post({ 'content-type': 'application/json', 'x-bench-token': `${app.token.slice(0, -1)}0` })).status, 403, 'wrong token');
+    assert.equal((await post({ 'content-type': 'application/json', 'x-bench-token': `${app.token.slice(0, -1)}${app.token.endsWith('0') ? '1' : '0'}` })).status, 403, 'wrong token');
     assert.equal((await post({ 'content-type': 'application/json', 'x-bench-token': '' })).status, 403, 'empty token');
     assert.equal((await post({ 'content-type': 'application/json' }, '', 'DELETE')).status, 403, 'DELETE with no token');
     assert.equal((await post({ 'content-type': 'text/plain', 'x-bench-token': app.token })).status, 415);
@@ -159,6 +164,9 @@ test('experiment ids and run file paths: traversal, a backslash, NUL and links o
       assert.ok(!r.body.includes(SECRET) && !r.body.includes('"format"'), p);
     }
     assert.equal((await get(app, `${base}/leak.txt`)).status, 400, 'a link in files/ is refused');
+    const inside = await get(app, `${base}/alias/pages.js`);
+    assert.equal(inside.status, 400, 'a link to a folder inside files/ is refused too');
+    assert.match(json(inside).error, /^path: is a link/);
     for (const part of ['..', 'tdd%2f..', 'Bad', 'with%00']) {
       const r = await get(app, `/api/experiments/2026-11-29/tasks/${part}/off-by-one/runs`);
       assert.equal(r.status, 400, part);
@@ -197,6 +205,22 @@ test('bad names, model, n, cap and auth are refused with 400 naming the field', 
       const r = await get(app, path);
       assert.equal(r.status, 400, path);
       assert.ok(json(r).error.startsWith(`${field}: `));
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('a pilot round folder whose name is not a plain name is never listed, read or put in a header', T, async () => {
+  const { app } = await setup();
+  try {
+    const ids = json(await get(app, '/api/experiments')).experiments.map((x) => x.id);
+    assert.ok(ids.includes('2026-11-29'), 'control: the engine experiment is listed');
+    assert.ok(!ids.some((id) => id.startsWith('pilot-')), ids.join(', '));
+    for (const path of ['/api/experiments/pilot-x%22%3Ba%3Db', '/api/report?experiment=pilot-x%22%3Ba%3Db&download=1']) {
+      const r = await get(app, path);
+      assert.ok([400, 404].includes(r.status), `${path}: ${r.status}`);
+      assert.equal(r.headers['content-disposition'], undefined);
     }
   } finally {
     await app.close();

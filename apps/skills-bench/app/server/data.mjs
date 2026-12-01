@@ -16,6 +16,7 @@ import { ENGINE_ID, HttpError, bad, checkName } from './security.mjs';
 
 export const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const PILOT = 'pilot-';
+const ROUND = /^[A-Za-z0-9._-]+$/;
 const lstatOrNull = (p) => { try { return lstatSync(p); } catch { return null; } };
 /** A path for display: relative to the repository root when inside it. */
 export const shown = (p) => (isInside(resolve(p), REPO) ? relative(REPO, resolve(p)).split('\\').join('/') : resolve(p));
@@ -36,7 +37,9 @@ export function registryOf(settingsFile) {
 /** The ids of the experiments: engine folders of the runs folder, then pilot-<round> of the results folder. */
 export function experimentIds(ctx) {
   const ids = existsSync(ctx.runs) ? readdirSync(ctx.runs).filter((n) => ENGINE_ID.test(n)) : [];
+  // A round's name reaches a file name in a header: only a plain name of letters, digits, . _ and - is listed.
   const rounds = existsSync(ctx.results) ? readdirSync(ctx.results).filter((n) => {
+    if (!ROUND.test(n) || n === '.' || n === '..') return false;
     const st = lstatOrNull(join(ctx.results, n));
     const round = lstatOrNull(join(ctx.results, n, 'round.json'));
     return st?.isDirectory() && round?.isFile();
