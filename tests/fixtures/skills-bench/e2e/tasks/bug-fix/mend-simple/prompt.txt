@@ -1,1 +1,0 @@
-The word tally in src/thing.js is one too high. Please fix it.

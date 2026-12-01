@@ -1,7 +1,0 @@
-{
-  "format": "skills-bench-registry/1",
-  "skills": [
-    { "name": "tdd", "from": { "repo": "skills/verification/tdd" }, "tasks": "apps/skills-bench/tasks/tdd" },
-    { "name": "bug-fix", "from": { "repo": "skills/verification/bug-fix" }, "tasks": "apps/skills-bench/tasks/bug-fix" }
-  ]
-}
