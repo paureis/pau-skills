@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
  * Skills Bench engine: runs an experiment from the command line, with no UI. It picks skills and tasks from the
- * registry, runs each task with and without its skill n times through the claude adapter in throwaway run folders,
- * within a cap, grades every run with the task's code grader, writes the experiment folder (E4) and reports the
- * with minus without differences per skill. Nothing compares one skill with another.
+ * registry, runs each task with and without its skill n times through an adapter from engine/adapters/ (claude, the
+ * default) in throwaway run folders, within a cap, grades every run with the task's code grader, writes the
+ * experiment folder (E4) and reports the with minus without differences per skill. Nothing compares one skill with
+ * another, and nothing compares runs of one adapter with runs of another.
  *
  *   node apps/skills-bench/engine.mjs list
  *   node apps/skills-bench/engine.mjs plan --model <id> [--skill <name>]... [--task <id>]... [--n <n>] [--max-usd <x>] [--price <difficulty>=<usd>]...
- *   node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]... [--task <id>]...
- *       [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
- *   node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
+ *   node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--adapter <id>] [--auth login|api-key] [--skill <name>]...
+ *       [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
+ *   node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
  *   node apps/skills-bench/engine.mjs report <experiment folder> [--write]
  *
  * Every command but run --resume takes [--settings <file>] (default apps/skills-bench/engine.json); a resume uses the

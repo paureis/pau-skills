@@ -2,19 +2,25 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { REPO, DIFFICULTIES, parseUsdMicros } from '../lib/run/common.mjs';
+import { ADAPTERS, adapterOf } from './adapters/index.mjs';
 
 export const SETTINGS_FORMAT = 'skills-bench-engine/1';
 export const DEFAULT_SETTINGS = join(REPO, 'apps', 'skills-bench', 'engine.json');
 export const AUTHS = ['login', 'api-key'];
+const DEFAULT_CHECKS = join(REPO, 'apps', 'skills-bench', 'engine', 'adapter-checks.json');
+/** A model id, as a check record and a token price name it. */
+export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]-]{0,199}$/;
+/** The token prices of one model, each US dollars per million tokens. */
+const TOKEN_PRICES = ['input', 'cachedInput', 'output'];
 
 export const USAGE = `usage:
   node apps/skills-bench/engine.mjs list [--settings <file>]
   node apps/skills-bench/engine.mjs plan --model <id> [--skill <name>]... [--task <id>]... [--n <n>] [--max-usd <x>]
       [--price <difficulty>=<usd>]... [--settings <file>]
-  node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]...
-      [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
-      [--settings <file>]
-  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
+  node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--adapter <id>] [--auth login|api-key]
+      [--skill <name>]... [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]...
+      [--pass-env <NAME>...] [--settings <file>]
+  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
   node apps/skills-bench/engine.mjs report <experiment folder> [--write] [--settings <file>]
 Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 
@@ -22,8 +28,8 @@ Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 export class UsageError extends Error {}
 
 const RUN = {
-  '--model': 'one', '--runs': 'one', '--max-usd': 'one', '--auth': 'one', '--skill': 'many', '--task': 'many', '--n': 'one',
-  '--parallel': 'one', '--seed': 'one', '--price': 'many', '--pass-env': 'list', '--resume': 'one',
+  '--model': 'one', '--runs': 'one', '--max-usd': 'one', '--adapter': 'one', '--auth': 'one', '--skill': 'many', '--task': 'many',
+  '--n': 'one', '--parallel': 'one', '--seed': 'one', '--price': 'many', '--pass-env': 'list', '--resume': 'one',
 };
 const FLAGS = {
   list: {},
@@ -94,11 +100,35 @@ export function parseArgs(argv) {
 }
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const KEYS = ['format', 'registry', 'adapter', 'auth', 'n', 'usdPerRun', 'hardStopFactor', 'parallel', 'allowTools'];
+const KEYS = ['format', 'registry', 'adapter', 'auth', 'n', 'usdPerRun', 'hardStopFactor', 'parallel', 'allowTools', 'adapterChecks',
+  'usdPerMillionTokens'];
+const quoted = (list) => list.map((a) => `"${a}"`).join(' or ');
+
+/** usdPerMillionTokens as a Map from model id to { input, cachedInput, output } in micro-dollars; problems are added. */
+function tokenPricesOf(table, problems) {
+  const prices = new Map();
+  if (table === undefined) return prices;
+  if (!isObject(table)) { problems.push('usdPerMillionTokens must be an object from model id to prices'); return prices; }
+  for (const [model, p] of Object.entries(table)) {
+    if (!MODEL_ID.test(model)) { problems.push(`usdPerMillionTokens: ${JSON.stringify(model)} is not a model id`); continue; }
+    if (!isObject(p)) { problems.push(`usdPerMillionTokens.${model} must be an object of input, cachedInput and output`); continue; }
+    const micros = {};
+    for (const k of TOKEN_PRICES) {
+      micros[k] = typeof p[k] === 'string' ? parseUsdMicros(p[k]) : null;
+      const rule = 'US dollars above 0 with at most 6 decimals, as a string such as "1.25"';
+      if (p[k] === undefined) problems.push(`usdPerMillionTokens.${model}.${k} is missing: give ${rule}`);
+      else if (!micros[k]) problems.push(`usdPerMillionTokens.${model}.${k} must be ${rule}: ${JSON.stringify(p[k])}`);
+    }
+    for (const k of Object.keys(p)) if (!TOKEN_PRICES.includes(k)) problems.push(`usdPerMillionTokens.${model}.${k} is not a price (${TOKEN_PRICES.join(', ')})`);
+    prices.set(model, micros);
+  }
+  return prices;
+}
 
 /**
- * engine.json, checked: { file, registry (absolute), adapter, auth, n, priceMicros, hardStopFactor, parallel,
- * allowTools }. Paths in it are relative to the repository root. Throws one Error listing every problem.
+ * engine.json, checked: { file, registry (absolute), adapter (the id), auth, n, priceMicros, hardStopFactor, parallel,
+ * allowTools, adapterChecks (absolute), tokenPrices (a Map) }. Paths in it are relative to the repository root, or
+ * absolute. Throws one Error listing every problem.
  */
 export function loadSettings(file = DEFAULT_SETTINGS) {
   const where = resolve(file);
@@ -112,8 +142,10 @@ export function loadSettings(file = DEFAULT_SETTINGS) {
   for (const k of Object.keys(s)) if (!KEYS.includes(k)) problems.push(`${k} is not a setting (${KEYS.join(', ')})`);
   if (s.format !== SETTINGS_FORMAT) problems.push(`format must be "${SETTINGS_FORMAT}"`);
   if (typeof s.registry !== 'string' || !s.registry.trim()) problems.push('registry must be a path to registry.json');
-  if (s.adapter !== 'claude') problems.push('adapter must be "claude", the only adapter');
-  if (!AUTHS.includes(s.auth)) problems.push(`auth must be ${AUTHS.map((a) => `"${a}"`).join(' or ')}`);
+  // An adapter that is not registered: the auth is checked against the auths of every registered adapter.
+  let auths = [...new Set([...ADAPTERS.values()].flatMap((a) => a.auths))];
+  try { auths = adapterOf(s.adapter).auths; } catch (e) { problems.push(e.message); }
+  if (!auths.includes(s.auth)) problems.push(`auth must be ${quoted(auths)}`);
   whole('n', 1, 20);
   whole('hardStopFactor', 1, 10);
   whole('parallel', 1, 100);
@@ -128,11 +160,15 @@ export function loadSettings(file = DEFAULT_SETTINGS) {
   if (!Array.isArray(s.allowTools) || !s.allowTools.every((t) => typeof t === 'string' && t.trim())) {
     problems.push('allowTools must be a list of tool rules, each a non-empty string');
   }
+  const checks = s.adapterChecks ?? DEFAULT_CHECKS;
+  if (typeof checks !== 'string' || !checks.trim()) problems.push('adapterChecks must be a path to the check records file');
+  const tokenPrices = tokenPricesOf(s.usdPerMillionTokens, problems);
   if (problems.length) {
     throw new Error(`${where} has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${problems.map((p) => `- ${p}`).join('\n')}`);
   }
   return {
     file: where, registry: isAbsolute(s.registry) ? s.registry : join(REPO, s.registry), adapter: s.adapter, auth: s.auth, n: s.n,
     priceMicros, hardStopFactor: s.hardStopFactor, parallel: s.parallel, allowTools: s.allowTools,
+    adapterChecks: isAbsolute(checks) ? checks : join(REPO, checks), tokenPrices,
   };
 }

@@ -3,8 +3,6 @@
 // experiment folder's id, and the result record of one run, from the run or from what its folder holds.
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { lastResult } from '../lib/run/collect.mjs';
-import { claude } from './adapters/claude.mjs';
 import { experimentProblem } from './results.mjs';
 import { Refused } from './plan.mjs';
 
@@ -70,7 +68,7 @@ export function record(ctx, r, f) {
   const hardStopMicros = ctx.hardStop(r.task);
   return {
     format: RUN_FORMAT, experiment: x.id, skill: r.task.skill, task: r.task.id, arm: r.arm, n: r.n, difficulty: r.task.difficulty,
-    adapter: claude.id, auth: x.auth, isolation: x.isolation, model: x.model, modelReported: f.facts.modelReported ?? null,
+    adapter: ctx.adapter.id, auth: x.auth, isolation: x.isolation, model: x.model, modelReported: f.facts.modelReported ?? null,
     startedAt: f.startedAt, seconds: f.seconds, finished: f.finished, exit: f.exit ?? null, signal: f.signal ?? null,
     timedOut: !!f.timedOut, aborted: !!f.aborted, resultSubtype: f.facts.resultSubtype ?? null,
     costMicros: f.costMicros, chargedMicros: f.costMicros ?? hardStopMicros, hardStopMicros,
@@ -80,13 +78,14 @@ export function record(ctx, r, f) {
 }
 
 /**
- * What read() says of a transcript. An empty one, or one read() cannot take (a line such as `null`), gives the facts
- * of a run that did not finish, marked unreadable, so it is charged its hard stop and never blocks a resume.
+ * What the adapter's read() says of a transcript; price is the model's token price or null. An empty one, or one
+ * read() cannot take (a line such as `null`), gives the facts of a run that did not finish, marked unreadable, so it
+ * is charged its hard stop and never blocks a resume.
  */
-export function readFacts(text, skill) {
+export function readFacts(adapter, text, skill, price) {
   if (!text.trim()) return NO_FACTS;
   try {
-    return claude.read(text, { skill });
+    return adapter.read(text, { skill, price });
   } catch {
     return { ...NO_FACTS, unreadable: true };
   }
@@ -100,11 +99,11 @@ export function folderRecord(ctx, r, gradeError = STOPPED) {
   const dir = runDir(ctx, r);
   const file = join(dir, 'transcript.jsonl');
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  const facts = readFacts(text, r.task.skill);
-  const ms = facts.finished ? lastResult(text)?.duration_ms : null;
+  const facts = readFacts(ctx.adapter, text, r.task.skill, ctx.price);
+  const ms = facts.finished ? ctx.adapter.durationMs(text) : null;
   return record(ctx, r, {
     facts, finished: facts.finished, startedAt: statSync(dir).mtime.toISOString(),
-    seconds: facts.finished ? (typeof ms === 'number' ? Math.round(ms / 1000) : 0) : null,
+    seconds: facts.finished ? (ms !== null ? Math.round(ms / 1000) : 0) : null,
     costMicros: facts.costMicros ?? (facts.finished ? ctx.hardStop(r.task) : null), grade: null, gradeError,
   });
 }
