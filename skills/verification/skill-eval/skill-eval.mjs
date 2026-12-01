@@ -25,17 +25,19 @@
  *       uses your HOME instead, when the empty one cannot log in. Prints the cost of each run and the total.
  *
  *   node skill-eval.mjs actions <transcript.jsonl> [--all]
- *       Prints what one run did as a letter file shows it: every tool call but the Skill calls, numbered from 1, with
- *       the file, command or pattern it used, failures, permission denials (Skill ones left out), and its final message
- *       (which is not evidence). --all adds the Skill calls and the skills the run was offered: use it only after
- *       my-read.md is written.
+ *       Prints what one run did as a letter file shows it: every tool call but the Skill calls and the reads of
+ *       .claude/skills/, numbered from 1, with the file, command or pattern it used, failures, permission denials
+ *       (Skill ones left out), and its final message (which is not evidence), with skill names replaced by [removed]
+ *       (for a transcript in a lab's runs folder, every name a run of the lab started). --all shows the transcript
+ *       whole, with the skills the run was offered: use it only after my-read.md is written.
  *
  *   node skill-eval.mjs blind <lab-dir> [--out <dir>] [--seed <integer>] [--force]
  *       Checks <lab-dir>/rubric.md (3 to 6 numbered criteria, no placeholder), then writes one file per run under
  *       shuffled letters: its actions, the diff of everything it changed (the installed skill left out), the ignored
- *       files it changed, its commits, and its final message, with machine paths replaced. Also writes bundle.md: the
- *       reviewer brief, the rubric and every output. The key goes to <lab-dir>/key.json and is not printed. --force
- *       makes new letters, and is refused while my-read.md or verdict.md for the old letters exists.
+ *       files it changed, its commits, and its final message, with machine paths replaced and, as in actions, skill
+ *       names; a run that stopped with no step left is a dropout. Also writes bundle.md: the reviewer brief, the rubric
+ *       and every output. The key goes to <lab-dir>/key.json and is not printed. --force makes new letters, and is
+ *       refused while my-read.md or verdict.md for the old letters exists.
  *
  *   node skill-eval.mjs judge <lab-dir> --model <model> [--effort <level>] [--pass-env <NAME>...] [--real-home] [--force]
  *       Needs your own scores in <lab-dir>/my-read.md first, newer than the key. Sends bundle.md on standard input to
@@ -65,14 +67,20 @@
  * line per output; the block ends at the first other line. SKILL_EVAL_CLAUDE names the command to run instead of
  * `claude` (a .mjs or .js file runs with this Node); the tests use it. Windows is refused for the real command.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
+ *
+ * paureis/skills-bench vendors skill-eval.mjs, skill-eval-blind.mjs, skill-eval-core.mjs, skill-eval-files.mjs,
+ * skill-eval-redact.mjs, skill-eval-setup.mjs, skill-eval-triggers.mjs, skill-eval-triggers-count.mjs and JUDGE-BRIEF.md
+ * in vendor/skill-eval/, listed in its SOURCE.md. After changing one of them here, copy it there too; a new file must
+ * also be added to that SOURCE.md. skill-eval-blind.mjs there will not import without skill-eval-redact.mjs next to it.
  */
-import { readFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { resolve, dirname, basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { extractActions, renderActions } from './skill-eval-core.mjs';
-import { parseArgs, money, isFreeFolder, writeParts } from './skill-eval-files.mjs';
+import { parseArgs, money, isFreeFolder, writeParts, readJson } from './skill-eval-files.mjs';
 import { setup, run } from './skill-eval-setup.mjs';
 import { blindView, blind, judge, unblind } from './skill-eval-blind.mjs';
+import { armWords, redactArm } from './skill-eval-redact.mjs';
 import { triggers } from './skill-eval-triggers.mjs';
 import { splitSummary } from './skill-eval-triggers-count.mjs';
 
@@ -83,11 +91,32 @@ export {
 } from './skill-eval-core.mjs';
 export { parseArgs, isInside, INHERITED, inheritedConfig, parseUsdMicros, microsArg, microsUsd } from './skill-eval-files.mjs';
 
+/**
+ * The names to replace for a transcript: in a lab's runs folder, the skill under test from plan.json and every name
+ * any run of the lab started, as in the letters; elsewhere, or when plan.json cannot be read, its own names only.
+ */
+function wordsFor(f, x) {
+  const dir = dirname(f);
+  const plan = join(dir, '..', 'plan.json');
+  if (basename(dir) !== 'runs' || !existsSync(plan)) return armWords(null, [x]);
+  try {
+    const skill = readJson(plan)?.skill;
+    const runs = readdirSync(dir).filter((n) => n.endsWith('.jsonl')).map((n) => extractActions(readFileSync(join(dir, n), 'utf8')));
+    return armWords(typeof skill === 'string' && skill ? skill : null, runs);
+  } catch {
+    return armWords(null, [x]);
+  }
+}
+
 function actions(o, out, err) {
   const f = resolve(o.target);
   if (!existsSync(f)) { err(`refused: ${f} does not exist`); return 1; }
   const x = extractActions(readFileSync(f, 'utf8'));
-  out(renderActions(o.all ? x : blindView(x)));
+  if (o.all) out(renderActions(x));
+  else {
+    const words = wordsFor(f, x);
+    out(renderActions(blindView(x, (s) => redactArm(s, words))));
+  }
   const offered = o.all ? `, skills offered: ${x.skills.join(', ') || 'none listed'}` : '';
   out(`model ${x.model || 'unknown'}, ${x.turns ?? '?'} turns, cost ${money(x.costUsd)}${offered}${x.badLines ? `, ${x.badLines} lines not JSON` : ''}`);
   return 0;
