@@ -6,8 +6,10 @@ import { REPO, DIFFICULTIES, MAX_BYTES, readJson, withoutComments } from '../lib
 import { findMetaWords, META_WORDS, validateRubric } from '../../../skills/verification/skill-eval/skill-eval-core.mjs';
 import { isInside } from '../../../skills/verification/skill-eval/skill-eval-files.mjs';
 import { NAME, walk, isLink } from './registry.mjs';
+import { ADAPTERS } from './adapters/index.mjs';
 
-const FORBIDDEN_NAMES = ['.git', '.claude', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'];
+/** Names an agent reads as its own config; a start folder holds none, nor any registered adapter's projectDirs. */
+const CONFIG_NAMES = ['.git', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md'];
 const MAX_MINUTES = 120;
 
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
@@ -33,9 +35,11 @@ export function rubricProblems(file) {
 function checkStart(start, where, allow, problems) {
   if (isLink(start)) return;
   if (!isDir(start)) { problems.push(`${where}: start/ is missing`); return; }
+  // Built here, not at load: an adapter module may lead back to this one, and the registry is read only once all load.
+  const forbidden = [...CONFIG_NAMES, ...[...ADAPTERS.values()].flatMap((a) => a.projectDirs)];
   for (const e of walk(start)) {
     const name = e.rel.split('/').pop();
-    if (FORBIDDEN_NAMES.includes(name)) problems.push(`${where}: start/${e.rel} may not be in a task`);
+    if (forbidden.includes(name)) problems.push(`${where}: start/${e.rel} may not be in a task`);
     const hits = findMetaWords(name, { allow });
     if (hits.length) problems.push(`${where}: start/${e.rel} has a name with ${hits.join(', ')}`);
   }

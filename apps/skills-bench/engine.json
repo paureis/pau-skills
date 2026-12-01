@@ -7,5 +7,7 @@
   "usdPerRun": { "simple": "0.15", "medium": "0.35", "complex": "0.90" },
   "hardStopFactor": 2,
   "parallel": 4,
-  "allowTools": []
+  "allowTools": [],
+  "adapterChecks": "apps/skills-bench/engine/adapter-checks.json",
+  "usdPerMillionTokens": {}
 }

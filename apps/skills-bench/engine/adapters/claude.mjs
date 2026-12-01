@@ -169,10 +169,22 @@ async function run({
   });
 }
 
+/** The last result line's duration_ms when it is a number, else null. */
+function durationMs(text) {
+  const ms = lastResult(text)?.duration_ms;
+  return typeof ms === 'number' ? ms : null;
+}
+
+/** The last result line's result (the agent's final answer) when it is a string, else null. */
+function finalText(text) {
+  const r = lastResult(text)?.result;
+  return typeof r === 'string' ? r : null;
+}
+
 /**
  * The facts of one transcript a result needs. skillStarted counts a Skill step of the main agent only, named <skill>
  * or <plugin>:<skill>; a subagent's call does not count. costMicros is the reported cost in whole micro-dollars,
- * rounded half up once, here; null when there is none.
+ * rounded half up once, here; null when there is none. claude reports dollars, so a token price is not used.
  */
 function read(text, { skill = null } = {}) {
   const x = extractActions(text);
@@ -185,4 +197,7 @@ function read(text, { skill = null } = {}) {
   };
 }
 
-export const claude = { id: 'claude', authPlan, checkAuth, version, skillPath, installSkill, run, read };
+export const claude = {
+  id: 'claude', auths: ['login', 'api-key'], projectDirs: ['.claude'], needsCheck: false, stopsOnCost: true,
+  authPlan, checkAuth, version, skillPath, installSkill, run, read, durationMs, finalText,
+};
