@@ -21,10 +21,12 @@ raw/<skill>/<experiment>/<task>/<arm>/<n>/changes.diff      the diff, when the r
 ```
 
 - The skill note has the paired score difference over the skill's tasks with its interval and flag, the same by
-  difficulty, the start rate, and a table with a row per task: a link to the task note, its difficulty, the mean score
-  with and without the skill, the score difference with its Welch interval and the pass rate difference.
+  difficulty, the start rate, and a table with a row per task: the task's name, its difficulty, the mean score with and
+  without the skill, the score difference with its Welch interval and the pass rate difference. The table names each
+  task in plain text, with no link, so a one-task export never links to a note it did not write.
 - The task note has the prompt, each arm's numbers, the differences, and a line per run (score, pass, finished, cost
-  in dollars, seconds, whether the skill started) with a link to its outputs note and the paths of its raw files.
+  in dollars, seconds, whether the skill started) with a link to its outputs note and the paths its raw files are
+  copied to. The app copies a file when it can; the export's skipped list names any it could not copy.
 - The outputs note of the without arm is headed "Without the skill (before)", the with arm's "With <skill> (after)".
   It holds the final text, the diff and each kept file, and says when the bench cut one of them or left files out.
 - Every note starts with front matter: `skill`, `experiment`, `kind`, `model`, `startedAt`, `endedAt`, `auth`,
@@ -76,9 +78,11 @@ Text from a run, a prompt or a file goes inside a code fence one backtick longer
 so it shows as text and never as Markdown or HTML. Values such as the model and the times go in the front matter as
 JSON-quoted strings. Paths and headings use only checked names: the experiment id, skill and task names that pass the
 registry name rule, the arm and the run number. A name that fails is left out and named in the answer's skipped lines.
-A note stops taking run text at 4 MB and an export at 128 MB; what is cut says so in the note and in the answer.
+A note stops taking run text at 4 MB and an export at 128 MB, fixed text included; what is cut says so in the note and
+in the answer. Once the export's budget is spent, each further run's files are one line saying so.
 
 ## Hidden files in Obsidian
 
-Obsidian lists Markdown files only by default. The `.json`, `.jsonl` and `.diff` files under `raw/` show in its file
-list only when "Detect all file extensions" is on (Settings, Files and links). They are on disk either way.
+Obsidian lists only the file types it knows, such as Markdown, images, PDFs and canvas files. The `.json`, `.jsonl`
+and `.diff` files under `raw/` are not among them: they show in its file list only when "Detect all file extensions"
+is on (Settings, Files and links). They are on disk either way.
