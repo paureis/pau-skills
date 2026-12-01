@@ -96,8 +96,9 @@ body { display: grid; grid-template-rows: 40px minmax(0, 1fr) 24px; overflow: hi
   .chat { top: 0; bottom: 0; width: 100%; }
   .status { flex-wrap: wrap; white-space: normal; padding: 6px 10px; }
   .preview-frame { height: 420px; }
-  .skills-table, .tasks-table, .runs-table { display: block; overflow-x: auto; }
-  .skills-table td.wrap { min-width: 240px; }
+  #skills-body, #history-body { overflow-x: auto; }
+  .skills-table, .tasks-table { min-width: 960px; }
+  .runs-table { min-width: 640px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
