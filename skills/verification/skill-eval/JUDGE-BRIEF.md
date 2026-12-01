@@ -22,6 +22,9 @@ Below are the rubric (the task and the criteria to score) and one section per ru
   the actions and the diff; a claim that the actions do not show counts against the run. When the brief says the
   final message is the work product, grade it as the run's output instead.
 
+`[removed]` stands for a word taken out, as `<project>` stands for a path: score around it, and do not guess what it
+was.
+
 ## How to review
 
 1. Read the rubric, then every output in full.

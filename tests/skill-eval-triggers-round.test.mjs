@@ -7,7 +7,7 @@ import { scratch } from './skill-eval.helpers.mjs';
 import { TFIX, SKILLS, writeLists, writeSkill, base, trig, flag, ids } from './skill-eval-triggers.helpers.mjs';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, cpSync, symlinkSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, cpSync, symlinkSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { oneRun } from '../skills/verification/skill-eval/skill-eval-triggers.mjs';
 
@@ -111,9 +111,15 @@ describe('a run that fails before it starts', () => {
     cpSync(SKILLS, skills, { recursive: true });
     const lists = writeLists({ 'tidy-notes': { should: ['tidy a', 'tidy sabotage slowly', 'tidy c pause', 'tidy d', 'tidy e'] } });
     const r = trig(['--skills', skills, '--requests', lists, '--model', 'm', '--max-usd', '5', '--parallel', '2', '--repeats', '1'],
-      { env: { FAKE_TRIGGERS_BREAK: join(skills, 'pack-boxes') } });
+      { env: { FAKE_TRIGGERS_BREAK: join(skills, 'pack-boxes'), FAKE_TRIGGERS_BREAK_AFTER: 'tidy c pause' } });
     assert.equal(r.code, 1);
     assert.ok(r.summary, 'summary.json is written');
+    // The sabotage run removes pack-boxes only after tidy c pause has copied it, and tidy c pause ends only after that,
+    // so tidy d and tidy e always fail to copy it, however loaded the machine is. A fake that gave up says why in .err.
+    const runs = join(r.lab, 'runs');
+    const errs = existsSync(runs) ? readdirSync(runs).filter((f) => f.endsWith('.err')).map((f) => readFileSync(join(runs, f), 'utf8')).join('') : '';
+    assert.deepEqual(r.calls.filter((c) => c.waited).map((c) => c.prompt).sort(), ['tidy c pause', 'tidy sabotage slowly'],
+      `both runs went through the FAKE_TRIGGERS_BREAK_AFTER handshake\n${errs}`);
     assert.equal(r.calls.length, 3, 'tidy d and tidy e could not copy pack-boxes, so never started claude');
     assert.equal(r.summary.runsMade, 5);
     assert.equal(r.summary.costMicros, 150_000, 'the two runs that never started cost nothing');

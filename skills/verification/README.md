@@ -5,8 +5,8 @@ Skills: `tdd` (with `PROPERTIES.md`), `mutation-test` (with `mutate.sh`), `evalu
 `review-scope.mjs`, `review-scope-rules.mjs` and `review-scope-checklist.mjs`), `bug-fix` (with `EVIDENCE.md`), `verify-app` (with `check-map.mjs` and
 `check-map-rules.mjs`, `DRIVING.md`, `MAINTAIN.md` and templates, `templates/measure-boxes.js` among them), `hillclimb`
 (with `decisions.mjs`, `decisions-core.mjs`, `decisions-log.mjs`, `HARNESS.md` and `BENCHMARK-CHECKLIST.md`),
-`skill-eval` (with `skill-eval.mjs` and its modules `skill-eval-core.mjs`, `skill-eval-files.mjs`, `skill-eval-setup.mjs`
-and `skill-eval-blind.mjs`, `ISOLATION.md` and `JUDGE-BRIEF.md`, and the trigger mode in `skill-eval-triggers.mjs`,
+`skill-eval` (with `skill-eval.mjs` and its modules `skill-eval-core.mjs`, `skill-eval-files.mjs`, `skill-eval-setup.mjs`,
+`skill-eval-blind.mjs` and `skill-eval-redact.mjs`, `ISOLATION.md` and `JUDGE-BRIEF.md`, and the trigger mode in `skill-eval-triggers.mjs`,
 `skill-eval-triggers-count.mjs` and `TRIGGERS.md`), `launch-readiness` (with `ledger.mjs`, `table.mjs`, `rules.mjs`, `areas/`, `PROBES.md`,
 `QUESTIONNAIRE.md`, `READINESS-TEMPLATE.md` and `PRODUCTION-RULES.md`, whose copies `project-setup`, `rule-to-hook` and `geppetto` carry). Hooks: `test-tamper-guard`, `suppression-reason` and `verify-before-done`.
 

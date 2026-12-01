@@ -5,7 +5,8 @@
 // files, links, homeList, rootList, at }, where names lists every environment variable that reached it, skills lists
 // the project's .claude/skills, files every path below it, links the symbolic links among them, homeList lists HOME
 // and rootList lists the folder two levels above the working folder (the run root). A run rewrites its record when it
-// ends, adding end (the time) and cwdAtEnd (whether its working folder still exists).
+// ends, adding end (the time), cwdAtEnd (whether its working folder still exists) and waited (true when it went
+// through the FAKE_TRIGGERS_BREAK_AFTER handshake below, even if what it waits for already held at the first check).
 // `auth status` prints { loggedIn } and exits 1 when HOME starts with FAKE_TRIGGERS_LOGGED_OUT.
 //
 // A run prints stream-json lines. The words of the prompt decide what the main agent does:
@@ -23,7 +24,10 @@
 // turn share it) and msg_sub_1 for the subagent. num_turns on the result line is the number of turns used.
 // The cost is FAKE_TRIGGERS_COST (default 0.05; "stop" spends the whole --max-budget-usd), or 0.01 when the prompt
 // says cheaply. slowly waits 1500 ms before printing, pause 500 ms. sabotage removes the folder FAKE_TRIGGERS_BREAK
-// names (a skill's source folder), so the next run's copy of it fails.
+// names (a skill's source folder), so the next run's copy of it fails. With FAKE_TRIGGERS_BREAK_AFTER=<prompt>, the
+// sabotage call first waits for a call record with that prompt (that run's copy is done once it has started), and the
+// call with that prompt waits for the folder to be gone before it prints: the round's copies and the removal take turns
+// without timing. Each wait polls every 20 ms and gives up after 30 s with a line on stderr and exit code 3.
 // FAKE_TRIGGERS_FAIL=1 exits 1 with no output; FAKE_TRIGGERS_EXIT1=<code> prints the whole transcript and then exits
 // with that code (real claude -p --max-turns 1 exits 1 after a run that ends error_max_turns);
 // FAKE_TRIGGERS_DROP=<name> leaves that skill out of the init line's skills list. A run also writes answered.txt in its
@@ -52,14 +56,15 @@ const below = walk(skillsDir);
 let earlier = 0;
 let logFile = null;
 let record = null;
+const calls = (p) => (env.FAKE_TRIGGERS_LOG ? readdirSync(env.FAKE_TRIGGERS_LOG) : []).filter((f) => {
+  try {
+    const c = JSON.parse(readFileSync(join(env.FAKE_TRIGGERS_LOG, f), 'utf8'));
+    return c.kind === 'call' && c.prompt === p;
+  } catch { return false; /* a log being written by a parallel call */ }
+}).length;
 if (env.FAKE_TRIGGERS_LOG) {
   mkdirSync(env.FAKE_TRIGGERS_LOG, { recursive: true });
-  for (const f of readdirSync(env.FAKE_TRIGGERS_LOG)) {
-    try {
-      const c = JSON.parse(readFileSync(join(env.FAKE_TRIGGERS_LOG, f), 'utf8'));
-      if (c.kind === 'call' && c.prompt === prompt) earlier++;
-    } catch { /* a log being written by a parallel call */ }
-  }
+  earlier = calls(prompt);
   record = {
     kind, argv, prompt, cwd, home: env.HOME, names: Object.keys(env).sort(), skills: list(skillsDir),
     files: below.map((p) => relative(skillsDir, p)), links: below.filter((p) => lstatSync(p).isSymbolicLink()).map((p) => relative(skillsDir, p)),
@@ -87,7 +92,22 @@ const use = (name, input, parent, id) => ({
 });
 const say = (text, id) => ({ type: 'assistant', parent_tool_use_id: null, message: { id, role: 'assistant', content: [{ type: 'text', text }] } });
 const maxTurns = kind === 'call' ? Number(argv[argv.indexOf('--max-turns') + 1]) : 0;
-if (has('sabotage') && env.FAKE_TRIGGERS_BREAK) rmSync(env.FAKE_TRIGGERS_BREAK, { recursive: true, force: true });
+let waited;
+const waitFor = async (ready, what) => {
+  for (const until = Date.now() + 30_000; !ready(); await new Promise((r) => setTimeout(r, 20))) {
+    if (Date.now() > until) {
+      process.stderr.write(`fake-claude: gave up after 30 s waiting for ${what}\n`);
+      process.exit(3);
+    }
+  }
+  waited = true;
+};
+const after = env.FAKE_TRIGGERS_BREAK_AFTER;
+if (has('sabotage') && env.FAKE_TRIGGERS_BREAK) {
+  if (after) await waitFor(() => calls(after) > 0, `a call record with prompt "${after}"`);
+  rmSync(env.FAKE_TRIGGERS_BREAK, { recursive: true, force: true });
+}
+if (after && prompt === after && env.FAKE_TRIGGERS_BREAK) await waitFor(() => !existsSync(env.FAKE_TRIGGERS_BREAK), `${env.FAKE_TRIGGERS_BREAK} to be removed`);
 
 const lines = [];
 if (has('helper')) lines.push(use('Skill', { skill: 'pack-boxes' }, 'toolu_agent', 'msg_sub_1'));
@@ -128,7 +148,7 @@ for (const s of installed) appendFileSync(join(skillsDir, s, 'SKILL.md'), '\nINS
 appendFileSync(join(env.HOME, '.seen'), 'seen\n');
 
 setTimeout(() => {
-  if (logFile) writeFileSync(logFile, JSON.stringify({ ...record, end: Date.now(), cwdAtEnd: existsSync(cwd) }));
+  if (logFile) writeFileSync(logFile, JSON.stringify({ ...record, end: Date.now(), cwdAtEnd: existsSync(cwd), waited }));
   process.stdout.write(out.map((o) => JSON.stringify(o)).join('\n') + '\n');
   if (env.FAKE_TRIGGERS_EXIT1) process.exitCode = Number(env.FAKE_TRIGGERS_EXIT1);
 }, has('slowly') ? 1500 : has('pause') ? 500 : 0);

@@ -4,7 +4,8 @@ Names such as `setup`, `run` and `actions`, and `${CLAUDE_SKILL_DIR}`, mean what
 
 Checked on Claude Code 2.1.302 in October 2026. Check again with one run when the version changes: the first line
 of every transcript lists the skills, plugins and MCP servers the run got, and `actions --all` prints the skills.
-The blind copies and `actions` without `--all` leave out the Skill calls and the skills offered.
+The blind copies and `actions` without `--all` leave out the Skill calls, the reads of `.claude/skills/` and the
+skills offered, and replace skill names with `[removed]` (SKILL.md, Phase 4, says which).
 
 - A headless `claude -p` with your real HOME loads every user skill under `~/.claude/skills/`, skills synced from
   claude.ai included (`~/.claude/skills/synced/`), your plugins, your MCP servers and `~/.claude/CLAUDE.md`. On the
@@ -46,6 +47,15 @@ The blind copies and `actions` without `--all` leave out the Skill calls and the
 - A subagent started with the Agent tool is not used for the runs: it inherits this session's skills (including any
   installed copy of the skill under test), CLAUDE.md files and MCP servers, and returns only its last message, not a
   transcript. A prompt only change runs headless too, with `--variant <name>=none`.
+- **What the replacement cannot hide.** Only a name is replaced, never a whole message, and only the skill under
+  test and the names some run started: a skill named but never started stays. It also misses a paraphrase ("the list
+  skill"), another spelling (`larkspur_lines`), a name joined to another word (`larkspur-lines-notes.md`), a name cut
+  by a clip (300 characters for a target, 200 for a failure, 100,000 for the diff), a plugin prefix alone, and a
+  plain-word name outside a skill context. The `[removed]` marker itself shows that a name stood there. Bash, Write
+  and Edit steps that touch `.claude/skills/` stay, with the name replaced, and only the arm with the skill has them.
+  A skill under test named with a common word loses that word everywhere, diff headers included (`/dev/null` becomes
+  `/[removed]/null` for a skill named `dev`). Behaviour that gives the variant away stays too.
+  Read every letter for all of these before `my-read.md`.
 - **One turn only.** `claude -p` runs the prompt as one turn: the run ends at its first reply. A skill that talks
   with the user over several turns (an interview, a plan agreed step by step) shows only its first move: the files it
   read, the first question or the first draft. Measure what the change does before the run needs an answer, and say

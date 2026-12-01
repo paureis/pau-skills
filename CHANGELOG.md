@@ -3,6 +3,21 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-01: Q52, skill-eval hides skill names outside the Skill calls
+
+- `skill-eval` (`verification` 0.16.2): a letter, `bundle.md`, the default `actions` view and the refusals `run` prints
+  no longer name the skill under test, or any skill a run started, outside the Skill calls: in the final message, a
+  subagent's description, a command on `.claude/skills/<name>`, a commit subject, the diff and the ignored-file names.
+  Each name becomes `[removed]`. The skill under test and any name with a character outside a-z are replaced
+  everywhere; a plain-word name is replaced only next to "skill", after a `/` or as `Skill(...)`. Only the name goes,
+  never the whole message. Reads, searches and listings of `.claude/skills/` are dropped and the steps renumbered. A
+  run that stopped with no step left once those are out is a dropout, not a letter saying "No tool calls.". New
+  module `skill-eval-redact.mjs`; `ISOLATION.md` lists what the replacement cannot hide. `actions` falls back to a
+  transcript's own names when the runs folder's `plan.json` is not a skill-eval plan. Q52.
+- Tests: the triggers round test "is a failed run that costs nothing" no longer depends on timing. The fake's sabotage
+  run and the run named by `FAKE_TRIGGERS_BREAK_AFTER` wait for each other, so the round's copies and the removal of
+  `pack-boxes` always happen in the same order. Q52.
+
 ## 2026-12-01: Q51, Skills Bench in its own repository
 
 - The Skills Bench moved to [paureis/skills-bench](https://github.com/paureis/skills-bench), with its history (a
