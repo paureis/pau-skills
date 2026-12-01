@@ -1,8 +1,11 @@
 # Skills Bench engine: runner adapters
 
 An adapter runs one agent that can load skills. There is one module per agent in `adapters/`; the first is
-`adapters/claude.mjs`, for the local `claude` command. `isolation.mjs` makes the throwaway run folders every adapter
-runs in. Both are Node.js standard library only.
+`adapters/claude.mjs`, for the local `claude` command. `adapters/index.mjs` is the registry: `ADAPTERS`, a Map from id
+to adapter (only claude now), `adapterOf(id)`, which refuses an id that is not registered (`constructor` and
+`__proto__` included), and `defaultAuth(adapter, settings)`. The engine takes its adapter from there and imports no
+adapter module itself. `isolation.mjs` makes the throwaway run folders every adapter runs in. All are Node.js standard
+library only.
 
 ## The interface every adapter implements
 
@@ -12,16 +15,25 @@ environment variable: it reads names, and passes values only to the child it sta
 | Member | What it does |
 | --- | --- |
 | `id` | The adapter's name, recorded in every result (`"claude"`). |
+| `auths` | The auth modes it takes, the default first (claude: `["login", "api-key"]`). |
+| `projectDirs` | The top-level folders of a project where the agent reads its skills and settings (claude: `[".claude"]`). A run's saved `files/` and `changes.diff` leave them out, and a task's `start/` may not hold them. |
+| `needsCheck` | True when `run` needs a passing check record for the adapter and the model (claude: false). |
+| `stopsOnCost` | True when the agent stops itself at `maxBudgetMicros` (claude: true). False means only the timeout stops a run. |
 | `authPlan({ auth, env })` | How a run is logged in: `{ auth, isolation, passEnv, realHome, problem }`. Pure: it only reads `env` (default `process.env`). `problem` is null or a sentence; a plan with a problem never runs. |
 | `checkAuth(plan, { env, passEnv })` | Null, or the reason the runs would not be logged in. |
 | `version({ env })` | The agent's version line, or `"unknown"`. |
 | `skillPath(name)` | Where the skill goes in a project, relative, with `/`. |
 | `installSkill(project, skillDir, name)` | Copies the skill folder there. Refuses a name that is not a plain folder name and a folder with no `SKILL.md`. |
 | `run({ project, home, prompt, model, skill, allowTools, timeoutMin, maxBudgetMicros, plan, env, passEnv, transcriptFile, signal })` | One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard output goes to `transcriptFile` as it arrives. Resolves `{ exit, signal, seconds, timedOut, aborted, stderrTail }`; rejects before the agent starts on a missing model, a plan with a problem, a bad passEnv, or a budget that is not whole micro-dollars. |
-| `read(text, { skill })` | The facts a result needs from a transcript: `{ finished, modelReported, costMicros, turns, toolCalls, failedToolCalls, denials, skillStarted, resultSubtype, steps }`. |
+| `read(text, { skill, price })` | The facts a result needs from a transcript: `{ finished, modelReported, costMicros, turns, toolCalls, failedToolCalls, denials, skillStarted, resultSubtype, steps }`. `price` is the model's `{ input, cachedInput, output }` in whole micro-dollars per million tokens, or null, for an agent that reports tokens, not dollars; claude ignores it. |
+| `durationMs(text)` | The last result line's `duration_ms` when it is a number, else null. |
+| `finalText(text)` | The last result line's `result` when it is a string, else null. |
 
 Arms are with and without only. A result records the adapter's `id`, the plan's `auth` and `isolation`, the model
-requested, and what `read` gives.
+requested, and what `read` gives. A run on one adapter is never ranked against a run on another (decision 39).
+
+An adapter with `needsCheck` true runs only when the newest check record for it and the model passed; the record
+lives in a tracked file and holds no account data. ENGINE.md, The check record gate, has the rules.
 
 ## The claude adapter
 
@@ -100,14 +112,16 @@ When the optional `signal` (an AbortSignal) aborts, the group is killed the same
   `GIT_CONFIG_NOSYSTEM=1`) and without the `GIT_CONFIG_*` variables that add config from the environment, so your
   excludes, hooks and signing never reach a run folder.
 - It refuses a root where Claude Code would read `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `.claude` in it or
-  above it (`inheritedConfig`).
+  above it (`inheritedConfig`). Known gap: that list is skill-eval's and names claude's files only, so another
+  agent's config above a root (such as `AGENTS.override.md`, or a `projectDirs` folder of another adapter) is not
+  refused there. A task's `start/` refuses them all.
 - A run sees its working folder's path in its system prompt, so a meta word anywhere in `<root>/<slug>` is refused.
   A random name with one is made again (up to 20 tries); `mkdtemp` is the name source, there for tests.
 - A path part that starts with `-` is refused, not warned about: in a skill-eval dry run such a path was mistyped and
   the run was refused its own folder. A slug is a plain name that starts with a letter or digit.
 - `saveProduced({ project, base, dest, exclude })` writes `dest/changes.diff` (everything since `base`, commits and
   new files included, the excluded paths left out) and `dest/files/` (the working tree without `.git` and the
-  excluded paths). The diff is made in a temporary index, so the run folder's own index is never changed. Pass the
-  skill's `skillPath` in `exclude`.
+  excluded paths). The diff is made in a temporary index, so the run folder's own index is never changed. The engine
+  passes the adapter's `projectDirs` in `exclude`, so the installed skill is in neither arm's files.
 - `removeRunFolder(root)` deletes a root that `makeRunFolder` made in this process and refuses any other folder, a
   folder inside a root included.
