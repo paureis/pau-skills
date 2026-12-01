@@ -135,20 +135,21 @@ not running; 404 for an unknown id.
 `{ experiments: [...] }`, newest first by `startedAt`. Each:
 
 ```
-{ id, kind: "engine"|"pilot", startedAt, endedAt, model, auth, isolation, spentMicros, capMicros, runs, skills, problems, running, readError }
+{ id, kind: "engine"|"pilot", startedAt, endedAt, model, auth, isolation, spentMicros, capMicros, runs, skills, problems, running, stopped, readError }
 ```
 
 Engine ids are the runs folder's `<yyyy-mm-dd>[-<n>]` folders; a pilot round is `pilot-<round id>`. `skills` are
 names in code-unit order, `runs` a count, `problems` the reader's list. `running` is true while a job of this app
-writes the experiment. A folder that cannot be read (or leads out of its folder) is listed with `readError` and null
-values, never left out.
+writes the experiment. `stopped` is true when any run record of the experiment has `aborted: true` (the engine was
+stopped and the experiment can be resumed), false for a folder that cannot be read. A folder that cannot be read (or
+leads out of its folder) is listed with `readError` and null values, never left out.
 
 ### GET /api/experiments/&lt;id&gt;
 
-`{ id, kind, notes, running, summary, problems }`. `summary` is exactly what `summarizeExperiment` returns. `notes`
-are empty for an engine experiment; for a pilot round they say that the id is a pilot round id, isolation and seed
-are not recorded, the controls are left out, spent includes the controls and the judge, and no output, diffs or
-files were kept. 400 for a folder that cannot be read, 404 for an unknown id.
+`{ id, kind, notes, running, stopped, summary, problems }`. `stopped` is as in the list. `summary` is exactly what
+`summarizeExperiment` returns. `notes` are empty for an engine experiment; for a pilot round they say that the id is a
+pilot round id, isolation and seed are not recorded, the controls are left out, spent includes the controls and the
+judge, and no output, diffs or files were kept. 400 for a folder that cannot be read, 404 for an unknown id.
 
 ### GET /api/experiments/&lt;id&gt;/tasks/&lt;skill&gt;/&lt;task&gt;/runs
 
