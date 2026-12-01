@@ -193,7 +193,7 @@ test('the engine env: login mode drops ANTHROPIC_API_KEY, api-key mode takes the
   assert.throws(() => engineEnv({ PATH: '/bin' }, 'api-key', null), (e) => e.status === 400 && /^auth: /.test(e.message));
   assert.equal(env.ANTHROPIC_API_KEY, 'sk-env-1', 'the app env is not changed');
   const args = engineArgs({ settings: 's.json', model: 'm', runs: '/r', capMicros: 2_500_000, auth: 'login', skill: 'k', tasks: ['a', 'b'], n: 3, passEnv: ['X', 'Y'] });
-  assert.deepEqual(args.slice(1), ['run', '--settings', 's.json', '--model', 'm', '--runs', '/r', '--max-usd', '2.5', '--auth', 'login', '--skill', 'k',
+  assert.deepEqual(args.slice(1), ['run', '--settings', 's.json', '--model', 'm', '--runs', '/r', '--max-usd', '2.5', '--auth', 'login', '--adapter', 'claude', '--skill', 'k',
     '--task', 'a', '--task', 'b', '--n', '3', '--pass-env', 'X', 'Y']);
 });
 

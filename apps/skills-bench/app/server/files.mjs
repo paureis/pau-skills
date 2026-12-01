@@ -3,7 +3,7 @@
 import { closeSync, lstatSync, openSync, readFileSync, readSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { isInside } from '../../lib/run/common.mjs';
-import { lastResult } from '../../lib/run/collect.mjs';
+import { ADAPTERS } from '../../engine/adapters/index.mjs';
 import { HttpError, bad, checkParts } from './security.mjs';
 import { byCodeUnit } from './format.mjs';
 
@@ -94,13 +94,17 @@ export function readRunFile(runDir, parts) {
   return { text: buf.toString('utf8'), truncated };
 }
 
-/** The result text of the transcript's last result line, cut at MAX_FINAL_TEXT characters; null when there is none. */
-export function finalTextOf(runDir) {
+/**
+ * The transcript's final text as the run's own adapter reads it, cut at MAX_FINAL_TEXT characters; null when there is
+ * none. A record with no adapter (older runs) is claude's; an id the registry does not hold gives null.
+ */
+export function finalTextOf(runDir, adapterId) {
+  const adapter = ADAPTERS.get(adapterId ?? 'claude');
   const file = plainFile(runDir, 'transcript.jsonl');
-  const last = file ? lastResult(readFileSync(file, 'utf8')) : null;
-  if (!last || typeof last.result !== 'string') return { finalText: null, truncated: false };
-  const truncated = last.result.length > MAX_FINAL_TEXT;
-  return { finalText: truncated ? last.result.slice(0, MAX_FINAL_TEXT) : last.result, truncated };
+  const text = adapter && file ? adapter.finalText(readFileSync(file, 'utf8')) : null;
+  if (typeof text !== 'string') return { finalText: null, truncated: false };
+  const truncated = text.length > MAX_FINAL_TEXT;
+  return { finalText: truncated ? text.slice(0, MAX_FINAL_TEXT) : text, truncated };
 }
 
 /** True when the run folder holds `name` as a plain file, not a link. */

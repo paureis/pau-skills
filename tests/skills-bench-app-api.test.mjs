@@ -57,9 +57,9 @@ test('last comes from the newest experiment by start time that holds the skill, 
     const by = Object.fromEntries(r.skills.map((k) => [k.name, k]));
     const sumNew = summarizeExperiment(readExperiment(newer));
     const sumOld = summarizeExperiment(readExperiment(join(s.runs, '2026-11-29')));
-    assert.deepEqual(by.tdd.last, { experiment: '2026-01-01', startedAt: '2026-12-01T09:00:00Z', paired: sumNew.skills.tdd.paired.score, startRate: sumNew.skills.tdd.startRate });
+    assert.deepEqual(by.tdd.last, { experiment: '2026-01-01', startedAt: '2026-12-01T09:00:00Z', adapter: 'claude', paired: sumNew.skills.tdd.paired.score, startRate: sumNew.skills.tdd.startRate });
     // bug-fix is not in the newer experiment: its last is the older one's.
-    assert.deepEqual(by['bug-fix'].last, { experiment: '2026-11-29', startedAt: '2026-11-29T09:00:00Z', paired: sumOld.skills['bug-fix'].paired.score, startRate: sumOld.skills['bug-fix'].startRate });
+    assert.deepEqual(by['bug-fix'].last, { experiment: '2026-11-29', startedAt: '2026-11-29T09:00:00Z', adapter: 'claude', paired: sumOld.skills['bug-fix'].paired.score, startRate: sumOld.skills['bug-fix'].startRate });
     assert.equal(by['alpha-notes'].last, null);
     const t = sumNew.skills.tdd.tasks.find((x) => x.task === 'parse-dates');
     assert.deepEqual(by.tdd.tasks[0].last, { experiment: '2026-01-01', score: t.score, pass: t.pass, withMeanScore: t.arms.with.meanScore, withoutMeanScore: t.arms.without.meanScore });

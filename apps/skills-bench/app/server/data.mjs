@@ -99,7 +99,7 @@ export function listExperiments(ctx) {
     const x = loaded?.read.experiment ?? {};
     const skills = loaded ? [...new Set([...Object.keys(x.skills), ...x.tasks.map((t) => t.skill)])].sort(byCodeUnit) : [];
     return {
-      id, kind: id.startsWith(PILOT) ? 'pilot' : 'engine', startedAt: x.startedAt ?? null, endedAt: x.endedAt ?? null, model: x.model ?? null,
+      id, kind: id.startsWith(PILOT) ? 'pilot' : 'engine', startedAt: x.startedAt ?? null, endedAt: x.endedAt ?? null, model: x.model ?? null, adapter: x.adapter ?? null,
       auth: x.auth ?? null, isolation: x.isolation ?? null, spentMicros: x.spentMicros ?? null, capMicros: x.capMicros ?? null,
       runs: loaded ? loaded.read.runs.length : null, skills, problems: loaded ? loaded.read.problems : [], running: ctx.running(id), stopped: loaded ? stoppedOf(loaded.read) : false, readError: error,
     };
@@ -113,8 +113,9 @@ export function experimentDetail(ctx, id) {
   return { id, kind: e.kind, notes: e.notes, running: ctx.running(id), stopped: stoppedOf(e.read), summary, problems: summary.problems };
 }
 
-/** The model of the newest experiment by start time, or null. */
-export const recordedModel = (ctx) => readAll(ctx).find((r) => r.loaded)?.loaded.read.experiment.model ?? null;
+/** The model of the newest claude experiment by start time, or null: the app's jobs run claude. No adapter is claude. */
+const isClaude = (x) => (x.adapter ?? 'claude') === 'claude';
+export const recordedModel = (ctx) => readAll(ctx).find((r) => r.loaded && isClaude(r.loaded.read.experiment))?.loaded.read.experiment.model ?? null;
 
 /** A skill and task of an experiment, checked: both must be one of its tasks. */
 export function taskOf(e, skill, task) {
@@ -123,14 +124,17 @@ export function taskOf(e, skill, task) {
   if (!e.read.experiment.tasks.some((t) => t.skill === skill && t.task === task)) throw new HttpError(404, 'task: not a task of this experiment');
 }
 
-/** The runs of one task: result.json records with finalText, truncated, hasDiff and hasFiles; with then without, by n. */
+/**
+ * The runs of one task: result.json records with finalText (read by the run's own adapter), truncated, hasDiff and
+ * hasFiles; with then without, by n.
+ */
 export function taskRuns(e, skill, task) {
   taskOf(e, skill, task);
   const mine = e.read.runs.filter((r) => r.skill === skill && r.task === task);
   return ARMS.flatMap((arm) => mine.filter((r) => r.arm === arm).sort((a, b) => a.n - b.n)).map((r) => {
     if (e.kind === 'pilot') return { ...r, finalText: null, truncated: false, hasDiff: false, hasFiles: false };
     const dir = runFolder(e.dir, skill, task, r.arm, r.n);
-    return { ...r, ...finalTextOf(dir), hasDiff: readDiff(dir) !== null, hasFiles: hasFiles(dir) };
+    return { ...r, ...finalTextOf(dir, r.adapter), hasDiff: readDiff(dir) !== null, hasFiles: hasFiles(dir) };
   });
 }
 
@@ -142,14 +146,17 @@ export function runDirOf(e, skill, task, arm, n) {
   return runFolder(e.dir, skill, task, arm, n);
 }
 
-/** The last result of each skill and its tasks, from the newest experiment by start time that holds the skill. */
+/**
+ * The last result of each skill and its tasks, from the newest experiment by start time that holds the skill, whatever
+ * its adapter, with that adapter named. Nothing compares it with another adapter's result (decision 39).
+ */
 function lastOf(all, name) {
   for (const { loaded } of all) {
     if (!loaded) continue;
     const x = loaded.read.experiment;
     if (!Object.hasOwn(x.skills, name) && !x.tasks.some((t) => t.skill === name)) continue;
     const k = summarizeExperiment(loaded.read).skills[name];
-    return { id: loaded.id, startedAt: x.startedAt ?? null, k };
+    return { id: loaded.id, startedAt: x.startedAt ?? null, adapter: x.adapter ?? null, k };
   }
   return null;
 }
@@ -175,7 +182,7 @@ export function listSkills(ctx) {
     });
     return {
       name: entry.name, source: sourceLine(entry.from), tasksDir: shown(entry.tasksDir), tasks,
-      last: last ? { experiment: last.id, startedAt: last.startedAt, paired: last.k.paired.score, startRate: last.k.startRate } : null,
+      last: last ? { experiment: last.id, startedAt: last.startedAt, adapter: last.adapter, paired: last.k.paired.score, startRate: last.k.startRate } : null,
     };
   });
   return { skills, problems };
