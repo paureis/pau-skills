@@ -30,16 +30,19 @@ const resultFile = (dir, ...p) => join(dir, 'bug-fix', 'off-by-one', ...p, 'resu
 /**
  * A sandbox with the fixture experiment as 2026-11-29 (claude) and a newer copy, 2026-01-01, whose experiment.json
  * says adapter codex and model codex-model. In 2026-11-29's bug-fix/off-by-one, with 1 says adapter nope, with 2 has
- * no adapter field, with 3 stays claude; each has a transcript with a result line.
+ * no adapter field, with 3 stays claude, without 1 says adapter null; each has a transcript with a result line.
  */
 async function setup() {
   const s = appSandbox();
   const old = copyExperiment(s, '2026-11-29');
   copyExperiment(s, '2026-01-01', { patch: (x) => ({ ...x, adapter: 'codex', startedAt: '2026-12-01T09:00:00Z', model: 'codex-model' }) });
-  const edit = (n, f) => { const p = resultFile(old, 'with', String(n)); writeFileSync(p, JSON.stringify(f(JSON.parse(readFileSync(p, 'utf8'))), null, 2)); };
-  edit(1, (r) => ({ ...r, adapter: 'nope' }));
-  edit(2, ({ adapter, ...r }) => r);
-  for (const n of [1, 2, 3]) writeFileSync(join(old, 'bug-fix', 'off-by-one', 'with', String(n), 'transcript.jsonl'), transcript(`Final ${n}.`));
+  const edit = (arm, n, f) => { const p = resultFile(old, arm, String(n)); writeFileSync(p, JSON.stringify(f(JSON.parse(readFileSync(p, 'utf8'))), null, 2)); };
+  edit('with', 1, (r) => ({ ...r, adapter: 'nope' }));
+  edit('with', 2, ({ adapter, ...r }) => r);
+  edit('without', 1, (r) => ({ ...r, adapter: null }));
+  for (const [arm, n] of [['with', 1], ['with', 2], ['with', 3], ['without', 1]]) {
+    writeFileSync(join(old, 'bug-fix', 'off-by-one', arm, String(n), 'transcript.jsonl'), transcript(`Final ${arm} ${n}.`));
+  }
   const settings = fixtureRegistry(s, ['tdd', 'alpha-notes', 'bug-fix']);
   const app = await start(s, { settings });
   return { s, app, settings };
@@ -70,12 +73,15 @@ test('recordedModel takes the newest experiment with no adapter recorded, as a c
   }
 });
 
-test("a run's final text is read by its own adapter: claude's, claude's for no adapter field, none for an unknown id", T, async () => {
+test("a run's final text is read by its own adapter: claude's, claude's for no adapter or null, none for an unknown id", T, async () => {
   const { app } = await setup();
   try {
     const runs = json(await get(app, '/api/experiments/2026-11-29/tasks/bug-fix/off-by-one/runs')).runs;
-    const got = Object.fromEntries(runs.filter((r) => r.arm === 'with').map((r) => [r.n, [r.adapter, r.finalText, r.truncated]]));
-    assert.deepEqual(got, { 1: ['nope', null, false], 2: [undefined, 'Final 2.', false], 3: ['claude', 'Final 3.', false] });
+    const got = Object.fromEntries(runs.filter((r) => r.arm === 'with' || r.n === 1).map((r) => [`${r.arm} ${r.n}`, [r.adapter, r.finalText, r.truncated]]));
+    assert.deepEqual(got, {
+      'with 1': ['nope', null, false], 'with 2': [undefined, 'Final with 2.', false], 'with 3': ['claude', 'Final with 3.', false],
+      'without 1': [null, 'Final without 1.', false],
+    });
   } finally {
     await app.close();
   }
@@ -92,12 +98,18 @@ test("the skills' last result names its adapter: the newest experiment that hold
   }
 });
 
-test('a pilot round says claude in the experiments list', T, async () => {
+test('a pilot round and its runs say claude', T, async () => {
   const s = appSandbox();
   const app = await start(s, { results: repo('apps', 'skills-bench', 'results') });
   try {
     const list = json(await get(app, '/api/experiments')).experiments;
     assert.deepEqual(list.map((x) => [x.id, x.adapter]), [[PILOT, 'claude']]);
+    const runs = json(await get(app, `/api/experiments/${PILOT}/tasks/tdd/page-slice/runs`)).runs;
+    assert.ok(runs.length > 0, 'control: the pilot task has runs');
+    assert.deepEqual([...new Set(runs.map((r) => r.adapter))], ['claude']);
+    // A pilot Results line keeps its note and names the adapter after it.
+    const sub = views().resultsSub({ experiment: PILOT, kind: 'pilot', skill: 'tdd', task: 'page-slice', info: null, adapter: 'claude' });
+    assert.match(sub, /, a pilot round\. Adapter claude/);
   } finally {
     await app.close();
   }
@@ -140,6 +152,9 @@ test('History, Results and the Skills screen show the adapter, "not recorded" wh
   assert.match(sk, /<a href="#\/history\/2026-01-01">2026-01-01<\/a><\/td><td class="mono">codex<\/td>/);
   assert.match(sk, /<th scope="col">Experiment<\/th><th scope="col">Adapter<\/th>/);
   assert.match(sk, /<a href="#\/results\/2026-01-01\/tdd\/parse-dates">2026-01-01<\/a><\/td><td class="mono">codex<\/td>/);
+  const unrecorded = V.skillsScreen({ ...skills, skills: skills.skills.map((k) => (k.last ? { ...k, last: { ...k.last, adapter: null } } : k)) }, 'tdd');
+  assert.match(unrecorded, /<a href="#\/history\/2026-01-01">2026-01-01<\/a><\/td><td class="mono">not recorded<\/td>/);
+  assert.match(unrecorded, /<a href="#\/results\/2026-01-01\/tdd\/parse-dates">2026-01-01<\/a><\/td><td class="mono">not recorded<\/td>/);
   // Every adapter value is escaped.
   const poisoned = [
     V.historyList(list.map((x) => ({ ...x, adapter: XSS })), '/runs'),

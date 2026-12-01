@@ -126,13 +126,13 @@ export function taskOf(e, skill, task) {
 
 /**
  * The runs of one task: result.json records with finalText (read by the run's own adapter), truncated, hasDiff and
- * hasFiles; with then without, by n.
+ * hasFiles; with then without, by n. A pilot run takes the round's adapter.
  */
 export function taskRuns(e, skill, task) {
   taskOf(e, skill, task);
   const mine = e.read.runs.filter((r) => r.skill === skill && r.task === task);
   return ARMS.flatMap((arm) => mine.filter((r) => r.arm === arm).sort((a, b) => a.n - b.n)).map((r) => {
-    if (e.kind === 'pilot') return { ...r, finalText: null, truncated: false, hasDiff: false, hasFiles: false };
+    if (e.kind === 'pilot') return { ...r, adapter: e.read.experiment.adapter, finalText: null, truncated: false, hasDiff: false, hasFiles: false };
     const dir = runFolder(e.dir, skill, task, r.arm, r.n);
     return { ...r, ...finalTextOf(dir, r.adapter), hasDiff: readDiff(dir) !== null, hasFiles: hasFiles(dir) };
   });
