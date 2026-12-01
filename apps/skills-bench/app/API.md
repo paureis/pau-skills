@@ -164,10 +164,11 @@ judge, and no output, diffs or files were kept. 400 for a folder that cannot be 
 ### GET /api/experiments/&lt;id&gt;/tasks/&lt;skill&gt;/&lt;task&gt;/runs
 
 `{ runs: [record + { finalText, truncated, hasDiff, hasFiles }] }`, arm `with` then `without`, each in n order. The
-record is the run's `result.json` (for a pilot round, the engine record the pilot reader makes). `finalText` is the
-transcript's final text as the run's own adapter's `finalText` reads it (claude's: the last result line's `result`;
-claude's too for a record with no `adapter`), cut at 20,000 characters (`truncated` true), or null (always for a pilot
-round, and for an adapter id the registry does not hold).
+record is the run's `result.json` (for a pilot round, the engine record the pilot reader makes, with the round's
+`adapter`, `claude`). `finalText` is the transcript's final text as the run's own adapter's `finalText` reads it
+(claude's: the last result line's `result`; claude's too for an older record whose `adapter` is missing or null), cut
+at 20,000 characters (`truncated` true), or null (always for a pilot round, and for an adapter id the registry does
+not hold).
 
 ### GET .../runs/&lt;arm&gt;/&lt;n&gt;/diff
 
