@@ -1,0 +1,9 @@
+{
+  "format": "skills-bench-plugin/1",
+  "name": "throws-on-import",
+  "title": "Throws on import",
+  "version": "1.0.0",
+  "description": "Its module throws when it is imported.",
+  "server": "server.mjs",
+  "settings": []
+}

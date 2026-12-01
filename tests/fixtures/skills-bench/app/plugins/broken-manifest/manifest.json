@@ -1,0 +1,9 @@
+{
+  "format": "skills-bench-plugin/1",
+  "name": "not-the-folder",
+  "title": "Broken manifest",
+  "version": "1.0.0",
+  "description": "Its name differs from its folder.",
+  "server": "server.mjs",
+  "settings": []
+}

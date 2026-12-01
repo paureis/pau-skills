@@ -1,0 +1,10 @@
+{
+  "format": "skills-bench-plugin/1",
+  "name": "second-export",
+  "title": "Second export",
+  "version": "0.1.0",
+  "description": "A test exporter that tests leave off.",
+  "server": "server.mjs",
+  "settings": [{ "id": "target", "type": "folder", "label": "Target folder", "help": "" }],
+  "export": { "label": "Export again", "scopes": ["experiment"], "target": "target", "folder": "second" }
+}

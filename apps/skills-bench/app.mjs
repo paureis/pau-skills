@@ -3,9 +3,11 @@
  * Skills Bench app: a localhost server for the Skills Bench engine. It serves the UI folder app/ui/ and a JSON API that
  * lists the registry's skills, plans, starts, streams and stops engine experiments, reads every experiment and pilot
  * round, serves each run's output, diff and files, answers a side-chat question through the local claude command and
- * returns the static share report. apps/skills-bench/app/API.md is the API.
+ * returns the static share report. apps/skills-bench/app/API.md is the API. Plug-ins (app/PLUGINS.md) are found in
+ * --plugins once, at start; each is off until turned on in Settings, and only one that is on is ever imported. Their
+ * on/off state and settings live in --plugins-state, which must be outside the repository.
  *
- *   node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--pass-env <NAME>...]
+ *   node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--plugins <dir>] [--plugins-state <file>] [--pass-env <NAME>...]
  *
  * It listens on 127.0.0.1 only, refuses a foreign Host or Origin, needs a per-start token on every request that
  * changes state, never runs a shell and never writes, logs or returns an API key. Background runs belong to the
@@ -23,10 +25,11 @@ import { listen } from './app/server/http.mjs';
 import { newToken } from './app/server/security.mjs';
 import { Jobs } from './app/server/jobs.mjs';
 import { Chat } from './app/server/chat.mjs';
+import { checkStateFile, loadPlugins } from './app/server/plugins.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_PORT = 4848;
-export const USAGE = `usage: node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--pass-env <NAME>...]
+export const USAGE = `usage: node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--plugins <dir>] [--plugins-state <file>] [--pass-env <NAME>...]
 Exit codes: 0 done; 1 refused; 2 usage.`;
 
 export class UsageError extends Error {}
@@ -34,7 +37,9 @@ export class UsageError extends Error {}
 /** The command line as options for startApp; throws a UsageError. */
 export function parseArgs(argv) {
   const o = { passEnv: [] };
-  const one = { '--port': 'port', '--runs': 'runs', '--settings': 'settings', '--results': 'results' };
+  const one = {
+    '--port': 'port', '--runs': 'runs', '--settings': 'settings', '--results': 'results', '--plugins': 'plugins', '--plugins-state': 'pluginsState',
+  };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag === '--pass-env') {
@@ -64,7 +69,9 @@ export function parseArgs(argv) {
 
 /**
  * Starts the server: resolves { url, port, token, close(), shutdown(graceMs) }. Rejects with the reason when the runs
- * folder is inside the repository or the settings cannot be read. env is the environment of every child.
+ * folder or the plug-ins state file is inside the repository or the settings cannot be read. env is the environment
+ * of every child. plugins is the plug-ins folder (default apps/skills-bench/plugins), pluginsState the state file
+ * (default <runs>/.skills-bench-plugins.json); the plug-ins that are on in it are imported here, in name order.
  */
 export async function startApp(options = {}) {
   const env = options.env ?? process.env;
@@ -72,6 +79,8 @@ export async function startApp(options = {}) {
   outsideRepo(runs);
   const settings = resolve(options.settings ?? join(REPO, 'apps', 'skills-bench', 'engine.json'));
   loadSettings(settings);
+  const pluginsState = resolve(options.pluginsState ?? join(runs, '.skills-bench-plugins.json'));
+  checkStateFile(pluginsState);
   mkdirSync(runs, { recursive: true });
   const passEnv = [...(options.passEnv ?? [])];
   const jobs = new Jobs({ settings, runs, passEnv, env });
@@ -80,6 +89,7 @@ export async function startApp(options = {}) {
     uiDir: resolve(options.uiDir ?? join(HERE, 'app', 'ui')),
     ctx: { runs, results: resolve(options.results ?? join(HERE, 'results')), settings, running: (id) => jobs.isRunning(id) },
     log: options.log ?? ((s) => process.stderr.write(`${s}\n`)),
+    plugins: await loadPlugins({ dir: resolve(options.plugins ?? join(HERE, 'plugins')), stateFile: pluginsState }),
   };
   const server = await listen(app, options.port ?? 0);
   app.port = server.address().port;
