@@ -21,7 +21,7 @@ function send(res, status, { json, body, headers = {} } = {}) {
     body = JSON.stringify(json);
     headers = { 'Content-Type': 'application/json; charset=utf-8', ...headers };
   }
-  if (!headers['Content-Security-Policy']) headers['Content-Security-Policy'] = APP_CSP;
+  // A Content-Security-Policy in headers (the share report's) replaces the APP_CSP set for every response.
   res.writeHead(status, headers);
   res.end(body ?? undefined);
 }
@@ -60,13 +60,14 @@ function serveStatic(app, req, res, seg) {
   }
   if (!lstatSync(file).isFile()) throw new HttpError(404, 'not found');
   const body = readFileSync(file);
-  res.writeHead(200, { 'Content-Type': type, 'Content-Security-Policy': APP_CSP });
+  res.writeHead(200, { 'Content-Type': type });
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
 async function handle(app, req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', APP_CSP);
   const why = refusal(req, app.port);
   if (why) { req.resume(); return fail(res, 403, why); }
   const seg = splitPath(req.url);

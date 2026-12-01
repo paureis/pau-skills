@@ -12,6 +12,7 @@ import {
 } from './fixtures/skills-bench/app/helpers.mjs';
 import { runLogs, results, experimentDir, filesUnder, until, leftRoots, readJson } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
 import { engineEnv, engineArgs, Jobs, MAX_JOBS } from '../apps/skills-bench/app/server/jobs.mjs';
+import { APP_CSP } from '../apps/skills-bench/app/server/security.mjs';
 
 const T = { timeout: 90000 };
 const JOB = { skill: 'sort-lines', tasks: ['order-names'], n: 1, capUsd: '5', model: 'fake-model', auth: 'api-key' };
@@ -39,6 +40,8 @@ test('a job streams the Experiment and Next lines, ends with exit 0, and its exp
     const got = await events(app, id);
     assert.equal(got.status, 200);
     assert.match(got.headers['content-type'], /^text\/event-stream/);
+    assert.equal(got.headers['content-security-policy'], APP_CSP, 'the stream has the CSP too');
+    assert.equal(got.headers['x-content-type-options'], 'nosniff');
     const texts = lineTexts(got.events);
     const exp = texts.find((t) => /^Experiment \S+ in /.test(t));
     assert.ok(exp, texts.join('\n'));
