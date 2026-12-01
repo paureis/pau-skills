@@ -25,6 +25,10 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
 - `engine/adapters/claude.mjs` and `engine/isolation.mjs`: the engine's runner adapter for the local claude command
   (auth login or api-key, one isolated headless run, reading its transcript) and its throwaway run folders;
   `engine/ADAPTERS.md` sets out the adapter interface and the isolation each auth mode gives.
+- `engine/adapters/codex.mjs`: the runner adapter for the OpenAI Codex CLI (`codex exec --json`, an API key only,
+  the cost from tokens), gated by a check record; `engine/adapters/process.mjs` holds the process code both share.
+- `engine/canary.mjs` and `engine/CODEX.md`: the `adapter-check` command, a canary skill run with and without it
+  that writes the check record a gated adapter needs, and the runbook for codex runs.
 - `engine/results.mjs`, `summary.mjs`, `report.mjs` and `STATS.md`: read and check one experiment, work out per skill
   the with minus without differences with error bars, write the report, and the methods. Nothing compares one skill
   with another.

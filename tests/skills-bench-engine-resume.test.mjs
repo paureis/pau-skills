@@ -134,3 +134,80 @@ test('records are written through a temp file and a rename: the old file stays w
   assert.throws(() => writeJsonAtomic(file, { a: 3 }));
   assert.equal(readJson(file).a, 2);
 });
+
+test('resume refuses an --adapter other than the experiment\'s, and takes the same one', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  const before = runLogs(s).length;
+  let r = resume(s, dir, '--adapter', 'nope');
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /refused: this experiment has adapter claude; resume it with the same --adapter, or none/);
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+  r = resume(s, dir, '--adapter', 'claude');
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(runLogs(s).length, before + 1);
+});
+
+test('an experiment from before adapterCheck and tokenPriceMicros still resumes', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  const { adapterCheck, tokenPriceMicros, ...old } = readJson(join(dir, 'experiment.json'));
+  writeFileSync(join(dir, 'experiment.json'), JSON.stringify(old));
+  const r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.deepEqual(readExperiment(dir).problems, []);
+});
+
+test('a run recorded from its folder has seconds from the result line: rounded, 0 without it, null when not finished', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  const [a, b] = runDirs(dir);
+  const transcript = (d) => join(d.dir, 'transcript.jsonl');
+  // a keeps its transcript (duration_ms 1200); b loses the duration_ms of its result line.
+  const lines = readFileSync(transcript(b), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  for (const l of lines) delete l.duration_ms;
+  writeFileSync(transcript(b), `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+  for (const d of [a, b]) rmSync(join(d.dir, 'result.json'));
+  let r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.deepEqual([readJson(join(a.dir, 'result.json')).seconds, readJson(join(b.dir, 'result.json')).seconds], [1, 0]);
+  // Not finished: the result line is gone.
+  writeFileSync(transcript(a), `${readFileSync(transcript(a), 'utf8').split('\n')[0]}\n`);
+  rmSync(join(a.dir, 'result.json'));
+  r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(readJson(join(a.dir, 'result.json')).seconds, null);
+});
+
+test('resume refuses an experiment whose recorded adapter is not registered, and runs nothing', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  writeFileSync(join(dir, 'experiment.json'), JSON.stringify({ ...readJson(join(dir, 'experiment.json')), adapter: 'nope' }));
+  const before = runLogs(s).length;
+  const r = resume(s, dir);
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /adapter must be "claude"/);
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+});
+
+test('a run recorded from its folder has its duration_ms rounded to seconds, not cut', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  const [a] = runDirs(dir);
+  const file = join(a.dir, 'transcript.jsonl');
+  const lines = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  for (const l of lines) if (l.type === 'result') l.duration_ms = 1700;
+  writeFileSync(file, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+  rmSync(join(a.dir, 'result.json'));
+  const r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(readJson(join(a.dir, 'result.json')).seconds, 2);
+});

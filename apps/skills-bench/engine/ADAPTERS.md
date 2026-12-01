@@ -1,8 +1,12 @@
 # Skills Bench engine: runner adapters
 
-An adapter runs one agent that can load skills. There is one module per agent in `adapters/`; the first is
-`adapters/claude.mjs`, for the local `claude` command. `isolation.mjs` makes the throwaway run folders every adapter
-runs in. Both are Node.js standard library only.
+An adapter runs one agent that can load skills. There is one module per agent in `adapters/`:
+`adapters/claude.mjs`, for the local `claude` command, and `adapters/codex.mjs`, for the OpenAI Codex CLI. Both start
+their runs through `adapters/process.mjs` (the limit checks, the scratch folder, the spawn, timeout and abort kill).
+`adapters/index.mjs` is the registry: `ADAPTERS`, a Map from id to adapter (claude, then codex), `adapterOf(id)`, which refuses an id that is not registered (`constructor` and
+`__proto__` included), and `defaultAuth(adapter, settings)`. The engine takes its adapter from there and imports no
+adapter module itself. `isolation.mjs` makes the throwaway run folders every adapter runs in. All are Node.js standard
+library only.
 
 ## The interface every adapter implements
 
@@ -12,16 +16,25 @@ environment variable: it reads names, and passes values only to the child it sta
 | Member | What it does |
 | --- | --- |
 | `id` | The adapter's name, recorded in every result (`"claude"`). |
+| `auths` | The auth modes it takes, the default first (claude: `["login", "api-key"]`). |
+| `projectDirs` | The top-level folders of a project where the agent reads its skills and settings (claude: `[".claude"]`). A run's saved `files/` and `changes.diff` leave them out, and a task's `start/` may not hold them. |
+| `needsCheck` | True when `run` needs a passing check record for the adapter and the model (claude: false). |
+| `stopsOnCost` | True when the agent stops itself at `maxBudgetMicros` (claude: true). False means only the timeout stops a run. |
 | `authPlan({ auth, env })` | How a run is logged in: `{ auth, isolation, passEnv, realHome, problem }`. Pure: it only reads `env` (default `process.env`). `problem` is null or a sentence; a plan with a problem never runs. |
 | `checkAuth(plan, { env, passEnv })` | Null, or the reason the runs would not be logged in. |
 | `version({ env })` | The agent's version line, or `"unknown"`. |
 | `skillPath(name)` | Where the skill goes in a project, relative, with `/`. |
 | `installSkill(project, skillDir, name)` | Copies the skill folder there. Refuses a name that is not a plain folder name and a folder with no `SKILL.md`. |
 | `run({ project, home, prompt, model, skill, allowTools, timeoutMin, maxBudgetMicros, plan, env, passEnv, transcriptFile, signal })` | One headless run in `project`. `skill` is the skill's name for the with arm and null for the without arm. Standard output goes to `transcriptFile` as it arrives. Resolves `{ exit, signal, seconds, timedOut, aborted, stderrTail }`; rejects before the agent starts on a missing model, a plan with a problem, a bad passEnv, or a budget that is not whole micro-dollars. |
-| `read(text, { skill })` | The facts a result needs from a transcript: `{ finished, modelReported, costMicros, turns, toolCalls, failedToolCalls, denials, skillStarted, resultSubtype, steps }`. |
+| `read(text, { skill, price })` | The facts a result needs from a transcript: `{ finished, modelReported, costMicros, turns, toolCalls, failedToolCalls, denials, skillStarted, resultSubtype, steps }`. `price` is the model's `{ input, cachedInput, output }` in whole micro-dollars per million tokens, or null, for an agent that reports tokens, not dollars; claude ignores it. |
+| `durationMs(text)` | The last result line's `duration_ms` when it is a number, else null. |
+| `finalText(text)` | The last result line's `result` when it is a string, else null. |
 
 Arms are with and without only. A result records the adapter's `id`, the plan's `auth` and `isolation`, the model
-requested, and what `read` gives.
+requested, and what `read` gives. A run on one adapter is never ranked against a run on another (decision 39).
+
+An adapter with `needsCheck` true runs only when the newest check record for it and the model passed; the record
+lives in a tracked file and holds no account data. ENGINE.md, The check record gate, has the rules.
 
 ## The claude adapter
 
@@ -87,6 +100,81 @@ When the optional `signal` (an AbortSignal) aborts, the group is killed the same
 - `resultSubtype` is the `subtype` of the last result line (`lastResult`); `finished` is false with no result line.
 - `failedToolCalls` counts every tool call whose result was an error; `denials` counts the permission denials.
 
+## The codex adapter
+
+`adapters/codex.mjs` runs `codex exec --json` (OpenAI Codex CLI) headless. `SKILL_BENCH_CODEX`, read from
+`process.env` only, names another command (a `.mjs` or `.js` path runs with node); unset, it is `codex` on PATH. Its
+members: `auths: ["api-key"]`, `projectDirs: [".agents", ".codex"]`, `needsCheck: true` (the gate, ENGINE.md),
+`stopsOnCost: false`, `skillPath(name)` = `.agents/skills/<name>`, and `durationMs` always null: codex prints none.
+`finalText` is the text of the last completed `agent_message`. The `adapter-check` runbook is CODEX.md.
+
+### Auth
+
+| `auth` | When | HOME of the run | Variable passed on | `isolation` |
+| --- | --- | --- | --- | --- |
+| `"api-key"` | `CODEX_API_KEY` or `OPENAI_API_KEY` is set and not empty (else `problem`) | a new empty folder | `CODEX_API_KEY` | `empty-home` |
+
+- The run's `CODEX_API_KEY` is the value of `CODEX_API_KEY` when set and not empty, else of `OPENAI_API_KEY`
+  (`keySource` in the plan names which). `OPENAI_API_KEY` itself never reaches a run. Any other auth is refused:
+  never `codex login`, never an `auth.json`, never a key in a file.
+- A `passEnv` that names `HOME`, any `OPENAI_` or `CODEX_` variable other than `CODEX_API_KEY` (`CODEX_HOME`,
+  `OPENAI_BASE_URL` included), or any `ANTHROPIC_` or `CLAUDE_` variable (another vendor's login) is refused by `run`
+  and `checkAuth`.
+- The run's environment is skill-eval's `childEnv` allowlist, the names passed on, HOME, `CODEX_API_KEY`, and
+  `CODEX_HOME` = `<home>/.codex`, made before the run starts (codex refuses a missing one).
+
+### Isolation and flags
+
+Every run gets exactly: `exec --json --ephemeral --ignore-user-config --ignore-rules -s workspace-write
+-c approval_policy="never" -c web_search="disabled" -c shell_environment_policy.inherit="core" -m <model>
+-C <project> -- <prompt>`, as an argument array (never a shell), standard input closed (codex adds piped input to the
+prompt). The run sees an empty HOME and an empty CODEX_HOME, into which codex writes its 4 built-in system skills
+(imagegen, openai-docs, skill-creator, skill-installer) at start, as claude has its built-in skills; the one skill in
+`.agents/skills`; and no user config, rules or session files. `shell_environment_policy.inherit="core"` keeps the key
+out of the agent's own commands, so an `env` there does not print it.
+
+- `allowTools` is ignored: codex has no tool rules. With `workspace-write` and approval `never`, the agent may run any
+  command inside the sandbox without asking. `skill` is not sent either: codex finds the installed skill itself.
+- `maxBudgetMicros` is checked and not sent: codex has no budget flag and reports usage only at the end of its one
+  turn, so a run is never stopped on cost, only by its timeout. A run killed in the middle has no usage and is charged
+  its hard stop.
+- `stderrTail` is always empty: codex's error text (an OpenAI 401 message) can quote the end of the key. Nothing the
+  engine or adapter-check prints, or writes into a check record, `experiment.json`, `result.json` or `check.json`,
+  holds a key or codex's error text. The transcripts keep codex's own output as it wrote it, `turn.failed` and `error`
+  messages included, which can hold such text: keep the runs folder private.
+- Known limits, to settle in the live check: `workspace-write` leaves `/tmp` and `$TMPDIR` writable, where every run
+  folder, HOME and CODEX_HOME lives, so one run could write into another's folder (codex has
+  `sandbox_workspace_write.exclude_slash_tmp` and `exclude_tmpdir_env_var`, not set until the live check shows tasks
+  still work). Network access inside the sandbox is not verified. codex also reads `AGENTS.md` from the git root down
+  and `AGENTS.override.md`; a run folder is its own git root, and a task's `start/` refuses both, but
+  `inheritedConfig` above a root names claude's files only.
+
+### checkAuth
+
+It runs `codex --version` in a scratch folder (removed afterwards) with an empty HOME, a CODEX_HOME made in it and the
+variables the runs get. Exit 0 is null; else the reason has the exit code, never the output. It proves less than
+claude's check: only that the key variable is set and the binary starts. `codex login status` ignores a key passed by
+variable, so it cannot check one; the first run shows whether the key works.
+
+### read
+
+- Lines that are not JSON objects (`null`, a list, text) are skipped. `finished` is a `turn.completed` with no
+  `turn.failed` after it; `error` events and error items (such as "Reconnecting...") are not fatal. `resultSubtype` is
+  `completed` when finished, `failed` when the last turn event is `turn.failed`, else null. `turns` counts the
+  `turn.completed` lines. `modelReported` is null and `denials` 0: codex reports neither.
+- Tool calls are the completed `command_execution`, `file_change`, `mcp_tool_call` and `web_search` items. One failed
+  when its status is `failed`, or when it is a command with a numeric exit code other than 0.
+- `skillStarted`: there is no Skill tool, so the agent reads SKILL.md with a shell command. It is true when a
+  completed command (status `completed` or `failed`: a chained `cat ...; ls missing` read it but failed) names
+  `.agents/skills/<skill>/SKILL.md`, relative or absolute, in any quoting. Before `.agents` is the start or a character
+  outside `A-Z a-z 0-9 . _ -`; after `SKILL.md` the end, a quote, a space, `;`, `&`, `|` or `)`. An `item.started`
+  alone, a `.codex/skills/...` path and `SKILL.md.orig` do not count. Misses: `cd .agents/skills/x && cat SKILL.md`
+  and a glob such as `.agents/skills/*/SKILL.md`; a plain `ls` of the path counts.
+- `costMicros` comes from the last `turn.completed` usage at `price`: ((input - cached) x input price + cached x cached
+  price + output x output price) / 1,000,000, in BigInt, rounded half up once. Cache writes and reasoning tokens are
+  inside `input_tokens` and `output_tokens` already. Null with no price, no usage, a count that is not a whole number
+  0 or more, or cached above input; then a finished run is charged its hard stop.
+
 ## Run folders (isolation.mjs)
 
 - `makeRunFolder({ startDir, slug, install, forceAdd, mkdtemp })` returns `{ root, project, home, base }`. `root` is
@@ -100,14 +188,16 @@ When the optional `signal` (an AbortSignal) aborts, the group is killed the same
   `GIT_CONFIG_NOSYSTEM=1`) and without the `GIT_CONFIG_*` variables that add config from the environment, so your
   excludes, hooks and signing never reach a run folder.
 - It refuses a root where Claude Code would read `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `.claude` in it or
-  above it (`inheritedConfig`).
+  above it (`inheritedConfig`). Known gap: that list is skill-eval's and names claude's files only, so another
+  agent's config above a root (such as `AGENTS.override.md`, or a `projectDirs` folder of another adapter) is not
+  refused there. A task's `start/` refuses them all.
 - A run sees its working folder's path in its system prompt, so a meta word anywhere in `<root>/<slug>` is refused.
   A random name with one is made again (up to 20 tries); `mkdtemp` is the name source, there for tests.
 - A path part that starts with `-` is refused, not warned about: in a skill-eval dry run such a path was mistyped and
   the run was refused its own folder. A slug is a plain name that starts with a letter or digit.
 - `saveProduced({ project, base, dest, exclude })` writes `dest/changes.diff` (everything since `base`, commits and
   new files included, the excluded paths left out) and `dest/files/` (the working tree without `.git` and the
-  excluded paths). The diff is made in a temporary index, so the run folder's own index is never changed. Pass the
-  skill's `skillPath` in `exclude`.
+  excluded paths). The diff is made in a temporary index, so the run folder's own index is never changed. The engine
+  passes the adapter's `projectDirs` in `exclude`, so the installed skill is in neither arm's files.
 - `removeRunFolder(root)` deletes a root that `makeRunFolder` made in this process and refuses any other folder, a
   folder inside a root included.

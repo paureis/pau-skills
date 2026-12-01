@@ -41,8 +41,8 @@ test("the app's pilot summary and each task's runs are the design data's", T, as
     for (const key of keys) {
       const [skill, task] = key.split('/');
       const runs = json(await get(app, `/api/experiments/${ID}/tasks/${skill}/${task}/runs`)).runs;
-      for (const r of runs) assert.deepEqual([r.finalText, r.truncated, r.hasDiff, r.hasFiles], [null, false, false, false]);
-      const bare = runs.map(({ finalText, truncated, hasDiff, hasFiles, ...rest }) => rest);
+      for (const r of runs) assert.deepEqual([r.finalText, r.truncated, r.hasDiff, r.hasFiles, r.adapter], [null, false, false, false, 'claude']);
+      const bare = runs.map(({ finalText, truncated, hasDiff, hasFiles, adapter, ...rest }) => rest);
       assert.deepEqual(bare, b.runs[key], key);
     }
     assert.equal((await get(app, `/api/experiments/${ID}/tasks/tdd/page-slice/runs/with/1/diff`)).status, 404, 'the pilot kept no diffs');

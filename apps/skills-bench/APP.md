@@ -34,20 +34,22 @@ The page is `app/ui/`: `index.html`, two style sheets and classic scripts with n
 
 - **Skills**: one row per skill of the registry, in name order. Each row is that skill alone: its source, task count,
   with minus without over its own tasks as text (the paired interval and its flag, and the experiment it comes from,
-  or "no result yet") and start rate. No chart: two figures one above the other would invite a comparison. Below the
-  table, the selected skill's tasks with their last results.
+  or "no result yet"), the adapter that experiment ran and start rate. No chart: two figures one above the other would
+  invite a comparison. Below the table, the selected skill's tasks with their last results and that adapter.
 - **Run**: pick a skill, its tasks, runs per task (1 to 20) and a cost cap (the Settings cap by default, $15 when
   Settings holds none). The estimate comes from the engine's own plan; a plan over the cap cannot start, and neither
   can a run with no model set. Start spawns the engine; its own lines show in the terminal pane. Stop sends SIGINT;
   Send to background lets it run while you look elsewhere. The jobs button at the top lists every job of this app,
   finished ones too; Open shows one in the terminal again, Results opens its experiment.
-- **Results**: one task of one skill in one experiment. Output (with and without side by side: summary numbers, then
-  each run's facts, grade checks and final text), Changes (a run's diff), Files (a run's files) and Preview (the share
-  report). A plug-in that is on can add a panel above the tabs with export buttons for this task or the whole
-  experiment. The inspector on the right holds that one skill's error bars on its own axis: the Welch interval per task,
-  the paired interval over its tasks, the current task's pass rate (Newcombe), by difficulty, start rate and flags.
-- **History**: every experiment and pilot round, newest first, with model, auth, isolation and spent of cap. Open one
-  for its runs, one table per skill; open a run for its detail. A stopped experiment shows the engine's resume command.
+- **Results**: one task of one skill in one experiment, its adapter named under the heading. Output (with and without
+  side by side: summary numbers, then each run's facts with its adapter, grade checks and final text), Changes (a
+  run's diff), Files (a run's files) and Preview (the share report). A plug-in that is on can add a panel above the
+  tabs with export buttons for this task or the whole experiment. The inspector on the right holds that one skill's
+  error bars on its own axis: the Welch interval per task, the paired interval over its tasks, the current task's pass
+  rate (Newcombe), by difficulty, start rate and flags.
+- **History**: every experiment and pilot round, newest first, with model, adapter, auth, isolation and spent of cap.
+  Open one for its runs, one table per skill; open a run for its detail. A stopped experiment shows the engine's
+  resume command.
 - **Settings**: the auth switch, the model and the cost cap, kept in this browser. Below them, when any plug-in is
   present, the Plug-ins section: each plug-in's switch and, when it is on, its settings.
 - **Ask about this result**: a side panel on Results. It asks the local `claude` command one question about the task,

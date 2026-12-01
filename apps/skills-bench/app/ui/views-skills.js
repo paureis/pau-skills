@@ -16,13 +16,16 @@
     return r.started + ' of ' + r.runs + ' (' + U.num(r.rate) + ')' + (r.flag ? ': ' + r.flag : '');
   };
 
+  /** The adapter of a last result, as text. */
+  var adapterText = function (a) { return a || 'not recorded'; };
+
   /** The skills table: one row per skill, in name order, text only. */
   V.skillsTable = function (skills, selected) {
     var byName = {};
     skills.forEach(function (k) { byName[k.name] = k; });
     var h = ['<table class="skills-table"><caption class="vh">Skills, one row per skill</caption>',
       '<thead><tr><th scope="col">Skill</th><th scope="col">Source</th><th scope="col" class="num">Tasks</th><th scope="col">With minus without (paired, 95%)</th>',
-      '<th scope="col">From</th><th scope="col">Start rate</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody>'];
+      '<th scope="col">From</th><th scope="col">Adapter</th><th scope="col">Start rate</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody>'];
     U.byName(Object.keys(byName)).forEach(function (name) {
       var k = byName[name];
       var cur = name === selected;
@@ -30,6 +33,7 @@
         '<td class="mono muted wrap">' + e(k.source) + '</td><td class="num">' + k.tasks.length + '</td>' +
         '<td class="mono">' + e(V.skillLast(k)) + '</td>' +
         '<td class="mono">' + (k.last ? '<a href="' + e(U.link('history', k.last.experiment)) + '">' + e(k.last.experiment) + '</a>' : '<span class="muted">none</span>') + '</td>' +
+        '<td class="mono">' + e(k.last ? adapterText(k.last.adapter) : 'n/a') + '</td>' +
         '<td class="mono">' + e(k.last ? V.startRateText(k.last.startRate) : 'n/a') + '</td>' +
         '<td><a class="btn primary" href="' + e(U.link('run', name)) + '">Run</a></td></tr>');
     });
@@ -37,19 +41,20 @@
     return h.join('');
   };
 
-  /** The tasks of one skill with their last results, as text. */
+  /** The tasks of one skill with their last results, as text. Their adapter is the skill's last one: one experiment. */
   V.skillTasks = function (k) {
     if (!k) return '';
     var h = ['<h2 class="sub">Tasks of <code>' + e(k.name) + '</code>, last results</h2>',
       '<table class="tasks-table"><thead><tr><th scope="col">Task</th><th scope="col">Difficulty</th><th scope="col" class="num">Price a run</th>',
-      '<th scope="col">Experiment</th><th scope="col" class="num">With, mean score</th><th scope="col" class="num">Without, mean score</th>',
+      '<th scope="col">Experiment</th><th scope="col">Adapter</th><th scope="col" class="num">With, mean score</th><th scope="col" class="num">Without, mean score</th>',
       '<th scope="col">Score (Welch)</th><th scope="col">Pass rate (Newcombe)</th></tr></thead><tbody>'];
     k.tasks.forEach(function (t) {
       var l = t.last;
       h.push('<tr><td><code>' + e(t.id) + '</code><p class="muted">' + e(t.summary) + '</p></td><td>' + e(t.difficulty) + '</td><td class="num">' + e(U.usd(t.priceMicros)) + '</td>' +
-        (l ? '<td class="mono"><a href="' + e(U.link('results', l.experiment, k.name, t.id)) + '">' + e(l.experiment) + '</a></td><td class="num">' + e(U.num(l.withMeanScore)) +
+        (l ? '<td class="mono"><a href="' + e(U.link('results', l.experiment, k.name, t.id)) + '">' + e(l.experiment) + '</a></td><td class="mono">' + e(adapterText(k.last && k.last.adapter)) +
+          '</td><td class="num">' + e(U.num(l.withMeanScore)) +
           '</td><td class="num">' + e(U.num(l.withoutMeanScore)) + '</td><td class="mono">' + e(U.intervalText(l.score.diff, l.score)) + '</td><td class="mono">' + e(U.intervalText(l.pass.diff, l.pass)) + '</td>'
-          : '<td colspan="5" class="muted">no result yet</td>') + '</tr>');
+          : '<td colspan="6" class="muted">no result yet</td>') + '</tr>');
     });
     h.push('</tbody></table>');
     return h.join('');

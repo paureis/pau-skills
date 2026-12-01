@@ -64,11 +64,11 @@
     return h.join('');
   };
 
-  /** The line under the Results heading. o: { experiment, kind, skill, task, info }. */
+  /** The line under the Results heading. o: { experiment, kind, skill, task, info, adapter }. */
   V.resultsSub = function (o) {
     var i = o.info;
     return '<span class="mono">' + e(o.experiment) + ' / ' + e(o.skill) + ' / ' + e(o.task) + '</span>' + (o.kind === 'pilot' ? ', a pilot round' : '') +
-      (i ? '. ' + e(i.difficulty) + '. ' + e(i.summary) : '');
+      (o.adapter ? '. Adapter ' + e(o.adapter) : '') + (i ? '. ' + e(i.difficulty) + '. ' + e(i.summary) : '');
   };
 
   function checks(r) {
@@ -85,7 +85,7 @@
       ['finished', yesNo(r.finished) + (r.aborted ? ', aborted' : '') + (r.timedOut ? ', timed out' : '')], ['seconds', r.seconds],
       ['cost', U.dollars(r.costMicros)], ['charged', U.dollars(r.chargedMicros)], ['hard stop', U.dollars(r.hardStopMicros)],
       ['turns, tool calls', r.turns + ', ' + r.toolCalls], ['denials', r.denials], ['skill started', yesNo(r.skillStarted)],
-      ['model', r.model], ['model reported', r.modelReported]];
+      ['adapter', r.adapter || 'not recorded'], ['model', r.model], ['model reported', r.modelReported]];
     return '<dl class="kv">' + rows.map(function (x) { return '<dt>' + e(x[0]) + '</dt><dd>' + e(x[1]) + '</dd>'; }).join('') + '</dl>';
   };
   /** One run: its facts, its grade checks and its final text in a pre. */

@@ -136,6 +136,43 @@ export function fixtureCopy(s, patch = {}) {
 /** The tools a run in the log was allowed, without its Skill(...) entry. */
 export const toolsOf = (l) => l.argv.slice(l.argv.indexOf('--allowedTools') + 1).filter((a) => !a.startsWith('Skill('));
 
+// ---------------------------------------------------------------------------------------------------------------
+// codex: the fake codex, check records and settings for the codex engine tests (tests/skills-bench-engine-codex and
+// -adapter-check). Each test file also sets SKILL_BENCH_CODEX in its own process.env before anything runs.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const FAKE_CODEX = repo('tests', 'fixtures', 'skills-bench', 'engine', 'fake-codex.mjs');
+/** What the engine child gets for codex: the fake and a placeholder key. */
+export const CODEX_ENV = { SKILL_BENCH_CODEX: FAKE_CODEX, CODEX_API_KEY: KEY };
+/** 1.25, 0.125 and 10 US dollars per million tokens: the fake's 1200 input (200 cached) and 300 output cost $0.004275. */
+export const TOKEN_PRICE = { input: '1.25', cachedInput: '0.125', output: '10' };
+export const FAKE_RUN_MICROS = 4275;
+
+/** A passing check record of codex with fake-model and the fake's version, with `patch` over it. */
+export const codexRecord = (patch = {}) => ({
+  adapter: 'codex', agentVersion: 'codex-cli 9.9.9', model: 'fake-model', date: '2026-11-01T10:00:00.000Z', pass: true, chargedMicros: 8550,
+  with: { finished: true, skillStarted: true, followed: true }, without: { finished: true, skillStarted: false, followed: false }, ...patch,
+});
+
+/** A check records file in the sandbox holding `checks`. */
+export function checksFile(s, checks = []) {
+  const file = join(s.dir, `checks-${readdirSync(s.dir).length}.json`);
+  writeFileSync(file, JSON.stringify({ format: 'skills-bench-adapter-checks/1', checks }, null, 2));
+  return file;
+}
+
+/** Settings for codex: the fixture's with a sandbox records file and, unless price is null, the fake-model's price. */
+export function codexSettings(s, { checks = [codexRecord()], price = TOKEN_PRICE, ...patch } = {}) {
+  return writeSettings(s, { adapterChecks: checksFile(s, checks), ...(price ? { usdPerMillionTokens: { 'fake-model': price } } : {}), ...patch });
+}
+
+/** The arguments of a codex run of one task, n 1, with the fake's log and mode passed on. */
+export const codexArgs = (s, settings, ...extra) => ['run', '--settings', settings, '--model', 'fake-model', '--adapter', 'codex', '--auth', 'api-key',
+  '--runs', s.runs, '--max-usd', '5', '--task', 'order-names', '--n', '1', '--seed', '7', ...extra, '--pass-env', 'FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE'];
+
+/** The engine to the end with the fake codex: { code, stdout, stderr }. */
+export const codexEngine = (s, args, env = {}) => engine(s, args, { ...CODEX_ENV, ...env });
+
 /** git in a test repository, with the sandbox HOME and no system config, no signing and no upkeep. */
 export function git(s, cwd, ...args) {
   const r = spawnSync('git', ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', '-c', 'commit.gpgsign=false', '-c', 'user.name=Sam Rivera',

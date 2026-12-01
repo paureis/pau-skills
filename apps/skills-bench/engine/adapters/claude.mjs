@@ -1,24 +1,17 @@
 // Skills Bench engine: the adapter for the local `claude` command. It plans how a run is logged in (auth), checks
 // that a login is there, runs one headless run in a run folder and reads its transcript. The interface every adapter
 // implements, and what isolation each auth mode gives: ../ADAPTERS.md.
-import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { candidateArgv, childEnv, claudeCommand, extractActions } from '../../../../skills/verification/skill-eval/skill-eval-core.mjs';
 import { microsArg } from '../../../../skills/verification/skill-eval/skill-eval-files.mjs';
-import { usdMicros, firstLine, lastLines } from '../../lib/run/common.mjs';
+import { usdMicros, firstLine } from '../../lib/run/common.mjs';
 import { lastResult } from '../../lib/run/collect.mjs';
+import { inScratch, refuseLimits, runProcess } from './process.mjs';
 
 const KEY = 'ANTHROPIC_API_KEY';
 const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
-/** How long a run has, after SIGTERM at its timeout, before its process group gets SIGKILL. */
-const KILL_GRACE_MS = 2000;
-/** How long, after SIGKILL, a process that left the group may hold standard output before the run stops waiting. */
-const LAST_WAIT_MS = 2000;
-/** The longest timeoutMin a run may have, the task rule's maximum. */
-const MAX_TIMEOUT_MIN = 120;
-const STDERR_KEEP = 4000;
 const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /**
@@ -43,17 +36,6 @@ function authPlan({ auth, env = process.env } = {}) {
 function passProblem(plan, passEnv) {
   const bad = passEnv.find((n) => (n === 'HOME' || /^(ANTHROPIC|CLAUDE)_/.test(n)) && !plan.passEnv.includes(n));
   return bad ? `passEnv names ${bad}, which would change the login or the HOME of a run; auth "${plan.auth}" passes on ${plan.passEnv.join(', ') || 'no auth variable'}` : null;
-}
-
-/** fn(dir, home) in a new temp folder with an empty home folder in it, removed afterwards. */
-function inScratch(fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'a-'));
-  try {
-    mkdirSync(join(dir, 'home'));
-    return fn(dir, join(dir, 'home'));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }
 
 /**
@@ -111,68 +93,29 @@ async function run({
   if (plan.problem) throw new Error(`refused: ${plan.problem}`);
   const bad = passProblem(plan, passEnv);
   if (bad) throw new Error(`refused: ${bad}`);
-  if (!(typeof timeoutMin === 'number' && timeoutMin > 0 && timeoutMin <= MAX_TIMEOUT_MIN)) {
-    throw new Error(`refused: timeoutMin must be a number above 0 and at most ${MAX_TIMEOUT_MIN}`);
-  }
-  if (!Number.isSafeInteger(maxBudgetMicros) || maxBudgetMicros < 0) throw new Error('refused: maxBudgetMicros must be a whole number of micro-dollars, 0 or more');
+  refuseLimits({ timeoutMin, maxBudgetMicros });
   const argv = candidateArgv({ prompt, model, skill, allowTools, maxBudgetUsd: maxBudgetMicros >= 1 ? microsArg(maxBudgetMicros) : null });
   const childEnvironment = childEnv(env, plan.realHome ? env.HOME : home, [...plan.passEnv, ...passEnv]);
-  mkdirSync(dirname(transcriptFile), { recursive: true });
-  const out = createWriteStream(transcriptFile);
   const { file, args } = claudeCommand(argv);
-  const started = Date.now();
-  return new Promise((done) => {
-    let stderr = '';
-    let timedOut = false;
-    let aborted = false;
-    let stopping = false;
-    let killer = null;
-    let last = null;
-    let exited = { code: null, signal: null };
-    let settled = false;
-    // Detached, so the run leads its own process group and a timeout reaches every process it started.
-    const child = spawn(file, args, { cwd: project, env: childEnvironment, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-    const group = (sig) => { try { process.kill(-child.pid, sig); } catch { /* the group is gone */ } };
-    const stop = () => {
-      if (stopping || settled) return;
-      stopping = true;
-      group('SIGTERM');
-      killer = setTimeout(() => {
-        group('SIGKILL');
-        // A process that left the group can still hold standard output open: stop waiting for it.
-        last = setTimeout(() => {
-          child.stdout.destroy();
-          child.stderr.destroy();
-          finish(exited.code, exited.signal);
-        }, LAST_WAIT_MS);
-      }, KILL_GRACE_MS);
-    };
-    const timer = setTimeout(() => { if (!stopping) timedOut = true; stop(); }, timeoutMin * 60_000);
-    const onAbort = () => { if (!stopping && !settled) aborted = true; stop(); };
-    const finish = (exit, sig, error = '') => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      clearTimeout(killer);
-      clearTimeout(last);
-      signal?.removeEventListener('abort', onAbort);
-      const seconds = Math.round((Date.now() - started) / 1000);
-      out.end(() => done({ exit, signal: sig, seconds, timedOut, aborted, stderrTail: lastLines(`${stderr}\n${error}`, 5) }));
-    };
-    child.stdout.pipe(out, { end: false });
-    child.stderr.setEncoding('utf8').on('data', (d) => { stderr = (stderr + d).slice(-STDERR_KEEP); });
-    child.on('exit', (code, sig) => { exited = { code, signal: sig }; });
-    child.on('error', (e) => finish(null, null, e.message));
-    child.on('close', (code, sig) => finish(code, sig));
-    if (signal?.aborted) onAbort();
-    else signal?.addEventListener('abort', onAbort, { once: true });
-  });
+  return runProcess({ file, args, cwd: project, env: childEnvironment, transcriptFile, timeoutMin, signal });
+}
+
+/** The last result line's duration_ms when it is a number, else null. */
+function durationMs(text) {
+  const ms = lastResult(text)?.duration_ms;
+  return typeof ms === 'number' ? ms : null;
+}
+
+/** The last result line's result (the agent's final answer) when it is a string, else null. */
+function finalText(text) {
+  const r = lastResult(text)?.result;
+  return typeof r === 'string' ? r : null;
 }
 
 /**
  * The facts of one transcript a result needs. skillStarted counts a Skill step of the main agent only, named <skill>
  * or <plugin>:<skill>; a subagent's call does not count. costMicros is the reported cost in whole micro-dollars,
- * rounded half up once, here; null when there is none.
+ * rounded half up once, here; null when there is none. claude reports dollars, so a token price is not used.
  */
 function read(text, { skill = null } = {}) {
   const x = extractActions(text);
@@ -185,4 +128,7 @@ function read(text, { skill = null } = {}) {
   };
 }
 
-export const claude = { id: 'claude', authPlan, checkAuth, version, skillPath, installSkill, run, read };
+export const claude = {
+  id: 'claude', auths: ['login', 'api-key'], projectDirs: ['.claude'], needsCheck: false, stopsOnCost: true,
+  authPlan, checkAuth, version, skillPath, installSkill, run, read, durationMs, finalText,
+};

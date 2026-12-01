@@ -68,9 +68,10 @@ by start time, never by a result.
   limits: { nMin: 1, nMax: 20, chatHardStopMicros: 200000, chatTimeoutSec: 120, questionMax: 2000 } }
 ```
 
-`recordedModel` is the model of the newest experiment by start time (pilot rounds included), or null. `apiKeySet`
-says whether a key was set with `POST /api/key`. `env.apiKey` and `env.oauthToken` say whether `ANTHROPIC_API_KEY`
-or `CLAUDE_CODE_OAUTH_TOKEN` is set in the app's environment. No key value is ever returned.
+`recordedModel` is the model of the newest claude experiment by start time (pilot rounds included; one with no
+`adapter` recorded counts as claude), or null: the app's jobs run claude. `apiKeySet` says whether a key was set with
+`POST /api/key`. `env.apiKey` and `env.oauthToken` say whether `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` is set
+in the app's environment. No key value is ever returned.
 
 ### GET /api/skills
 
@@ -82,8 +83,9 @@ or `CLAUDE_CODE_OAUTH_TOKEN` is set in the app's environment. No key value is ev
 
 - `source`: the registry line as the engine's `list` prints it: `repo <path>`, `folder <path>` or
   `git <url> at <commit> path <path>`. `tasksDir` is relative to the repository when inside it.
-- Skill `last`: null, or `{ experiment, startedAt, paired, startRate }` from the newest experiment by `startedAt`
-  (pilot rounds included) that holds the skill: `paired` is `summary.skills[name].paired.score`, `startRate` is
+- Skill `last`: null, or `{ experiment, startedAt, adapter, paired, startRate }` from the newest experiment by
+  `startedAt` (pilot rounds included) that holds the skill, whatever its adapter: `adapter` is the experiment's
+  (null when not recorded), `paired` is `summary.skills[name].paired.score`, `startRate` is
   `summary.skills[name].startRate` (`{ runs, started, rate, flag }`).
 - Task `last`: null, or `{ experiment, score, pass, withMeanScore, withoutMeanScore }` from that same experiment
   (`score` the Welch interval, `pass` the Newcombe interval of that task); null when that experiment lacks the task.
@@ -109,9 +111,10 @@ is null or the engine's sentence, such as `the estimate $3 passes the cap $2.5`.
 Body `{ skill, tasks, n, capUsd, model, auth }`. Returns 201 `{ id }`. It spawns
 
 ```
-node apps/skills-bench/engine.mjs run --settings <file> --model <m> --runs <runs> --max-usd <cap> --auth <auth> --skill <s> --task <t>... --n <n> [--pass-env <names>]
+node apps/skills-bench/engine.mjs run --settings <file> --model <m> --runs <runs> --max-usd <cap> --auth <auth> --adapter claude --skill <s> --task <t>... --n <n> [--pass-env <names>]
 ```
 
+- `--adapter claude`: the app's jobs run claude, whatever adapter the settings name.
 - A plan the cap refuses is a 400 (`capUsd: the estimate ...`), before anything is spawned.
 - Environment: the app's, without `ANTHROPIC_API_KEY` in login mode. In api-key mode `ANTHROPIC_API_KEY` is the key
   set with `POST /api/key`, or else the app's own; with neither, 400.
@@ -141,14 +144,15 @@ not running; 404 for an unknown id.
 `{ experiments: [...] }`, newest first by `startedAt`. Each:
 
 ```
-{ id, kind: "engine"|"pilot", startedAt, endedAt, model, auth, isolation, spentMicros, capMicros, runs, skills, problems, running, stopped, readError }
+{ id, kind: "engine"|"pilot", startedAt, endedAt, model, adapter, auth, isolation, spentMicros, capMicros, runs, skills, problems, running, stopped, readError }
 ```
 
-Engine ids are the runs folder's `<yyyy-mm-dd>[-<n>]` folders; a pilot round is `pilot-<round id>`. `skills` are
-names in code-unit order, `runs` a count, `problems` the reader's list. `running` is true while a job of this app
-writes the experiment. `stopped` is true when any run record of the experiment has `aborted: true` (the engine was
-stopped and the experiment can be resumed), false for a folder that cannot be read. A folder that cannot be read (or
-leads out of its folder) is listed with `readError` and null values, never left out.
+Engine ids are the runs folder's `<yyyy-mm-dd>[-<n>]` folders; a pilot round is `pilot-<round id>`. `skills` are names
+in code-unit order, `runs` a count, `problems` the reader's list. `adapter` is the experiment's (`claude` for a pilot
+round), or null when not recorded. `running` is true while a job of this app writes the experiment. `stopped` is true
+when any run record of the experiment has `aborted: true` (the engine was stopped and the experiment can be resumed),
+false for a folder that cannot be read. A folder that cannot be read (or leads out of its folder) is listed with
+`readError` and null values, never left out.
 
 ### GET /api/experiments/&lt;id&gt;
 
@@ -160,9 +164,11 @@ judge, and no output, diffs or files were kept. 400 for a folder that cannot be 
 ### GET /api/experiments/&lt;id&gt;/tasks/&lt;skill&gt;/&lt;task&gt;/runs
 
 `{ runs: [record + { finalText, truncated, hasDiff, hasFiles }] }`, arm `with` then `without`, each in n order. The
-record is the run's `result.json` (for a pilot round, the engine record the pilot reader makes). `finalText` is the
-`result` text of the transcript's last result line, cut at 20,000 characters (`truncated` true), or null (always for
-a pilot round).
+record is the run's `result.json` (for a pilot round, the engine record the pilot reader makes, with the round's
+`adapter`, `claude`). `finalText` is the transcript's final text as the run's own adapter's `finalText` reads it
+(claude's: the last result line's `result`; claude's too for an older record whose `adapter` is missing or null), cut
+at 20,000 characters (`truncated` true), or null (always for a pilot round, and for an adapter id the registry does
+not hold).
 
 ### GET .../runs/&lt;arm&gt;/&lt;n&gt;/diff
 

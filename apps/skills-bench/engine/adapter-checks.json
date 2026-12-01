@@ -1,0 +1,41 @@
+{
+  "format": "skills-bench-adapter-checks/1",
+  "checks": [
+    {
+      "adapter": "codex",
+      "agentVersion": "codex-cli 0.172.0",
+      "model": "gpt-6.2-sol",
+      "date": "2026-12-01T09:34:57.390Z",
+      "pass": false,
+      "chargedMicros": 600000,
+      "with": {
+        "finished": true,
+        "skillStarted": true,
+        "followed": false
+      },
+      "without": {
+        "finished": true,
+        "skillStarted": false,
+        "followed": false
+      }
+    },
+    {
+      "adapter": "codex",
+      "agentVersion": "codex-cli 0.172.0",
+      "model": "gpt-6-sol",
+      "date": "2026-12-01T09:36:01.413Z",
+      "pass": true,
+      "chargedMicros": 600000,
+      "with": {
+        "finished": true,
+        "skillStarted": true,
+        "followed": true
+      },
+      "without": {
+        "finished": true,
+        "skillStarted": false,
+        "followed": false
+      }
+    }
+  ]
+}
