@@ -11,7 +11,8 @@ import { ADAPTERS, adapterOf, defaultAuth } from '../apps/skills-bench/engine/ad
 import { claude } from '../apps/skills-bench/engine/adapters/claude.mjs';
 import { loadSettings } from '../apps/skills-bench/engine/args.mjs';
 import { loadTasks } from '../apps/skills-bench/engine/tasks.mjs';
-import { overCap } from '../apps/skills-bench/engine/experiment.mjs';
+import { overCap, makeContext } from '../apps/skills-bench/engine/experiment.mjs';
+import { readFacts } from '../apps/skills-bench/engine/records.mjs';
 
 const TMP = tempDir('q-');
 process.env.TMPDIR = TMP;
@@ -120,7 +121,7 @@ test('settings: a bad price, a bad model id, a missing price and an unknown pric
   assert.deepEqual(got, [
     'usdPerMillionTokens.a.input must be US dollars above 0 with at most 6 decimals, as a string such as "1.25": "0"',
     'usdPerMillionTokens: "bad id" is not a model id',
-    'usdPerMillionTokens.b.cachedInput must be US dollars above 0 with at most 6 decimals, as a string such as "1.25": undefined',
+    'usdPerMillionTokens.b.cachedInput is missing: give US dollars above 0 with at most 6 decimals, as a string such as "1.25"',
     'usdPerMillionTokens.c.extra is not a price (input, cachedInput, output)',
     'usdPerMillionTokens.d must be an object of input, cachedInput and output',
     'usdPerMillionTokens.e.output must be US dollars above 0 with at most 6 decimals, as a string such as "1.25": 2',
@@ -164,4 +165,15 @@ test('the over-the-cap line names the adapter, and says when only the timeout st
   assert.equal(overCap(claude), '(over the cap: claude checks the hard stop after a call)');
   assert.equal(overCap({ id: 'stub', stopsOnCost: true }), '(over the cap: stub checks the hard stop after a call)');
   assert.equal(overCap({ id: 'stub', stopsOnCost: false }), '(over the cap: stub runs are not stopped on cost; only the timeout stops them)');
+});
+
+test('the token price of the experiment reaches the adapter\'s read, through the context', () => {
+  const P = { input: 1250000, cachedInput: 125000, output: 10000000 };
+  const echo = { read: (text, opts) => opts };
+  assert.equal(readFacts(echo, 'x', 's', P).price, P);
+  assert.equal(readFacts(echo, 'x', 's', P).skill, 's');
+  assert.equal(readFacts(echo, 'x', 's', null).price, null);
+  const ctx = (x) => makeContext({ dir: TMP, x: { tasks: [], ...x }, adapter: claude, tasks: [], pairs: [], settings: {}, out: () => {}, err: () => {} });
+  assert.equal(ctx({ tokenPriceMicros: P }).price, P);
+  assert.equal(ctx({}).price, null);
 });

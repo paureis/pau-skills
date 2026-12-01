@@ -183,3 +183,31 @@ test('a run recorded from its folder has seconds from the result line: rounded, 
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.equal(readJson(join(a.dir, 'result.json')).seconds, null);
 });
+
+test('resume refuses an experiment whose recorded adapter is not registered, and runs nothing', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  rmSync(runDirs(dir)[0].dir, { recursive: true });
+  writeFileSync(join(dir, 'experiment.json'), JSON.stringify({ ...readJson(join(dir, 'experiment.json')), adapter: 'nope' }));
+  const before = runLogs(s).length;
+  const r = resume(s, dir);
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /adapter must be "claude"/);
+  assert.equal(runLogs(s).length, before, 'nothing ran');
+});
+
+test('a run recorded from its folder has its duration_ms rounded to seconds, not cut', T, () => {
+  const s = sandbox();
+  assert.equal(first(s, SETTINGS).code, 0);
+  const dir = experimentDir(s);
+  const [a] = runDirs(dir);
+  const file = join(a.dir, 'transcript.jsonl');
+  const lines = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  for (const l of lines) if (l.type === 'result') l.duration_ms = 1700;
+  writeFileSync(file, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+  rmSync(join(a.dir, 'result.json'));
+  const r = resume(s, dir);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(readJson(join(a.dir, 'result.json')).seconds, 2);
+});

@@ -7,7 +7,7 @@ import { ADAPTERS, adapterOf } from './adapters/index.mjs';
 export const SETTINGS_FORMAT = 'skills-bench-engine/1';
 export const DEFAULT_SETTINGS = join(REPO, 'apps', 'skills-bench', 'engine.json');
 export const AUTHS = ['login', 'api-key'];
-export const DEFAULT_CHECKS = join(REPO, 'apps', 'skills-bench', 'engine', 'adapter-checks.json');
+const DEFAULT_CHECKS = join(REPO, 'apps', 'skills-bench', 'engine', 'adapter-checks.json');
 /** A model id, as a check record and a token price name it. */
 export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]-]{0,199}$/;
 /** The token prices of one model, each US dollars per million tokens. */
@@ -115,7 +115,9 @@ function tokenPricesOf(table, problems) {
     const micros = {};
     for (const k of TOKEN_PRICES) {
       micros[k] = typeof p[k] === 'string' ? parseUsdMicros(p[k]) : null;
-      if (!micros[k]) problems.push(`usdPerMillionTokens.${model}.${k} must be US dollars above 0 with at most 6 decimals, as a string such as "1.25": ${JSON.stringify(p[k])}`);
+      const rule = 'US dollars above 0 with at most 6 decimals, as a string such as "1.25"';
+      if (p[k] === undefined) problems.push(`usdPerMillionTokens.${model}.${k} is missing: give ${rule}`);
+      else if (!micros[k]) problems.push(`usdPerMillionTokens.${model}.${k} must be ${rule}: ${JSON.stringify(p[k])}`);
     }
     for (const k of Object.keys(p)) if (!TOKEN_PRICES.includes(k)) problems.push(`usdPerMillionTokens.${model}.${k} is not a price (${TOKEN_PRICES.join(', ')})`);
     prices.set(model, micros);
