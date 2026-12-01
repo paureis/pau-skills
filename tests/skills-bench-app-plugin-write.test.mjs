@@ -136,7 +136,7 @@ test('the caps, lowered through limits: entries, text per entry, text in all, sk
   const { run } = setup();
   const lim = (patch) => ({ ...LIMITS, ...patch });
   assert.match(refusal(() => run([text('a.md'), text('b.md'), text('c.md')], { limits: lim({ entries: 2 }) })).message, /^files: at most 2 entries/);
-  assert.match(refusal(() => run([{ path: ['a.md'], text: 'é'.repeat(6) }], { limits: lim({ text: 11 }) })).message, /^files\[0\]\.text: is over 11 bytes/);
+  assert.match(refusal(() => run([{ path: ['a.md'], text: '\u00e9'.repeat(6) }], { limits: lim({ text: 11 }) })).message, /^files\[0\]\.text: is over 11 bytes/);
   assert.match(refusal(() => run([{ path: ['a.md'], text: 'xxxx' }, { path: ['b.md'], text: 'xxxx' }], { limits: lim({ total: 7 }) })).message, /in all/);
   assert.match(refusal(() => run([], { skipped: ['a', 'b'], limits: lim({ skipped: 1 }) })).message, /^skipped: must be a list of at most 1 lines/);
   assert.match(refusal(() => run([], { skipped: ['x'.repeat(501)] })).message, /^skipped\[0\]/);
