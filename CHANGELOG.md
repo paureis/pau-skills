@@ -3,6 +3,20 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-01: Q49, Skills Bench plug-ins and the Obsidian export
+
+- New in `apps/skills-bench/`, repository tooling that is not installed: a plug-in system for the Skills Bench app.
+  A plug-in is a folder in `apps/skills-bench/plugins/` with a manifest and a server module; it may add a panel, a
+  command and an exporter, never a server route. Plug-ins are off until turned on in Settings, a plug-in that is off is
+  never imported, and the app works as before with none present. The core owns fixed routes (`GET /api/plugins`,
+  `POST /api/plugins/<name>/enabled`, `/settings`, `/export`) behind its Host, Origin, token and field checks, and
+  writes every exported file itself, under one folder it owns, refusing links. `app/PLUGINS.md` is the contract. Q49.
+- The first add-on, `plugins/obsidian/`, writes results into an Obsidian vault: `wiki/<skill>/` (a note per skill and
+  per task), `outputs/<skill>/` (a note per run: without is before, with is after) and `raw/<skill>/` (result,
+  transcript and diff copies). One skill per note, name order, no index note and nothing that holds two skills
+  (decision 39). It needs only Node and never reads the vault. Q49.
+- No plugin changed, so no version bump and no release.
+
 ## 2026-12-01: Q48, the Skills Bench app
 
 - New in `apps/skills-bench/`, repository tooling that is not installed: the Skills Bench app, in the workbench
