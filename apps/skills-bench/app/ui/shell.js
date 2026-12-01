@@ -25,21 +25,35 @@
     if (S.runs[key] && d && !d.running) return Promise.resolve(S.runs[key]);
     return A.get(A.path('experiments', id, 'tasks', skill, task, 'runs')).then(function (r) { S.runs[key] = r.runs; return r.runs; });
   }
-  function taskInfo(skill, task) { return A.get(A.path('tasks', skill, task)).then(null, function () { return null; }); }
+  /** GET /api/skills, kept for the page; the Skills and Run screens load it afresh. */
+  function registry(fresh) {
+    if (S.skills && !fresh) return Promise.resolve(S.skills);
+    return A.get('/api/skills').then(function (d) { S.skills = d; return d; });
+  }
+  /** A task's registry facts, asked only when the registry has the task (an experiment may hold tasks it does not). */
+  function taskInfo(skill, task) {
+    return registry(false).then(function (d) {
+      var k = find(d.skills, function (x) { return x.name === skill; });
+      if (!k || !find(k.tasks, function (t) { return t.id === task; })) return null;
+      return A.get(A.path('tasks', skill, task));
+    }).then(null, function () { return null; });
+  }
   var runBase = function (r) { return ['experiments', r.exp, 'tasks', r.skill, r.task, 'runs']; };
 
   U.paintStatus = function () {
     $('status').innerHTML = V.statusBar({ session: S.session, settings: U.settings(), running: J.list.filter(function (j) { return j.status === 'running'; }).length });
   };
-  function paintRail() {
+  /** The rail's experiments; the current one is the open experiment of History, else that of Results. */
+  function paintRail(current) {
     var r = S.res || {};
-    $('rail-experiments').innerHTML = V.railExperiments({ list: S.list, current: r.exp, detail: r.exp ? S.details[r.exp] : null, skill: r.skill, task: r.task });
+    var cur = current || r.exp;
+    $('rail-experiments').innerHTML = V.railExperiments({ list: S.list, current: cur, detail: cur ? S.details[cur] : null, skill: r.skill, task: r.task });
   }
 
   // ---- Skills ----
   function skills(args, seq) {
     $('skills-body').innerHTML = '<p class="muted">Loading the skills.</p>';
-    return A.get('/api/skills').then(function (data) {
+    return registry(true).then(function (data) {
       if (seq !== S.seq) return;
       if (args[0]) S.skill = args[0];
       $('skills-body').innerHTML = V.skillsScreen(data, S.skill);
@@ -117,6 +131,12 @@
     var draw = function () { if (S.res === r && r.tab === what) p.innerHTML = what === 'changes' ? V.changes(o) : V.files(o); };
     draw();
     if (r.kind === 'pilot' || !o.pick) return null;
+    var run = find(r.runs, function (x) { return x.arm + '/' + x.n === o.pick; });
+    if (run && !run[flag]) {
+      if (what === 'changes') o.error = 'This run kept no diff.'; else o.files = [];
+      draw();
+      return null;
+    }
     var base = runBase(r).concat(o.pick.split('/'));
     if (what === 'changes') {
       return A.text(A.path.apply(null, base.concat(['diff']))).then(function (d) { o.diff = d; draw(); }, function (err) { o.error = err.status === 404 ? 'This run kept no diff.' : err.message; draw(); });
@@ -147,6 +167,7 @@
       var id = args[0];
       var entry = find(l, function (x) { return x.id === id; });
       return detail(id).then(function (d) {
+        if (seq === S.seq) paintRail(id);
         if (args[1] === 'run' && args.length === 6) {
           return runs(id, args[2], args[3]).then(function (rs) {
             var run = find(rs, function (x) { return x.arm === args[4] && String(x.n) === args[5]; });
@@ -237,7 +258,7 @@
     var d = $('share');
     if (r.screen !== 'share' && d.open) { S.closing = true; d.close(); S.closing = false; }
     var work = u.screen === 'skills' ? skills(u.args, seq)
-      : u.screen === 'run' ? A.get('/api/skills').then(function (data) { if (seq === S.seq) J.renderRun(u.args, data.skills); })
+      : u.screen === 'run' ? registry(true).then(function (data) { if (seq === S.seq) J.renderRun(u.args, data.skills); })
         : u.screen === 'results' ? results(u.args, seq)
           : u.screen === 'history' ? history(u.args, seq)
             : A.session().then(function (ses) { S.session = ses; $('recorded-model').textContent = ses.recordedModel || 'none yet'; J.showSettings(); });
@@ -246,11 +267,15 @@
       if (seq !== S.seq) return;
       if (r.screen === 'chat') paintChat();
       if (r.screen === 'share') share(r.args);
-      if (r.screen !== 'results' && r.screen !== 'chat') paintRail();
+      if (u.screen !== 'results' && u.screen !== 'history') paintRail();
     });
     if (r.screen === 'share') share(r.args);
-    if (!S.first && r.screen !== 'share') U.focusHeading(r.screen === 'chat' ? $('chat') : el);
-    if (!S.first && r.screen !== 'chat' && r.screen !== 'share') $('main').scrollTop = 0;
+    // A tab of the same Results keeps the focus on its tab; any other route change moves it to the screen heading.
+    var place = [r.screen].concat(r.screen === 'results' ? r.args.slice(0, 3) : r.args).join('/');
+    var tabOnly = place === S.place && r.screen === 'results';
+    S.place = place;
+    if (!S.first && !tabOnly && r.screen !== 'share') U.focusHeading(r.screen === 'chat' ? $('chat') : el);
+    if (!S.first && !tabOnly && r.screen !== 'chat' && r.screen !== 'share') $('main').scrollTop = 0;
     S.first = false;
   }
   function route() {

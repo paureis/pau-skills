@@ -86,6 +86,16 @@ test('the layout persists and applies on load without calling the Fullscreen API
   assert.equal(again.calls.full, 0);
   again.U.exitFull();
   assert.equal(again.root.attrs['data-layout'], 'normal');
+  // A page reloaded in full screen that was compact before: Exit goes back to compact.
+  const reloaded = load();
+  reloaded.U.toggleCompact();
+  reloaded.U.enterFull();
+  const next = load();
+  for (const [k, v] of reloaded.store) next.store.set(k, v);
+  next.U.applyLayout();
+  assert.equal(next.root.attrs['data-layout'], 'full');
+  next.U.exitFull();
+  assert.equal(next.root.attrs['data-layout'], 'compact', 'the layout before full screen holds after a reload');
   again.store.set('skills-bench-layout', 'sideways');
   assert.equal(again.U.layout(), 'normal', 'an unknown kept value is normal');
 });

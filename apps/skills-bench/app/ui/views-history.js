@@ -45,7 +45,7 @@
   V.experimentRuns = function (o) {
     var d = o.detail;
     var x = o.entry || { id: d.id, kind: d.kind, stopped: d.stopped };
-    var h = ['<div class="box">' + facts(x, o.runsDir)];
+    var h = ['<div class="box"><h2 class="mono">' + e(d.id) + '</h2>' + facts(x, o.runsDir)];
     if (d.notes && d.notes.length) h.push('<ul class="notes">' + d.notes.map(function (n) { return '<li>' + e(n) + '</li>'; }).join('') + '</ul>');
     h.push('<p><a class="btn small" href="' + e(U.link('share', d.id)) + '">Share this experiment</a></p></div>');
     U.byName(Object.keys(d.summary.skills)).forEach(function (s) {

@@ -65,7 +65,7 @@ body { display: grid; grid-template-rows: 40px minmax(0, 1fr) 24px; overflow: hi
 [data-layout="full"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center" "term"; }
 [data-layout="full"] .shell.with-inspector { grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "center inspector" "term term"; }
 [data-layout="full"] .exit-full { display: inline-flex; position: fixed; top: 8px; right: 12px; z-index: 40; }
-[data-layout="full"] .center { padding-top: 48px; }
+[data-layout="full"] .center, [data-layout="full"] .inspector { padding-top: 48px; }
 
 /* Overlays: the side chat and the Share dialog */
 .chat { position: fixed; right: 0; top: 40px; bottom: 24px; width: 400px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2); padding: 14px; overflow: auto; z-index: 20; }
@@ -97,6 +97,7 @@ body { display: grid; grid-template-rows: 40px minmax(0, 1fr) 24px; overflow: hi
   .status { flex-wrap: wrap; white-space: normal; padding: 6px 10px; }
   .preview-frame { height: 420px; }
   .skills-table, .tasks-table, .runs-table { display: block; overflow-x: auto; }
+  .skills-table td.wrap { min-width: 240px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

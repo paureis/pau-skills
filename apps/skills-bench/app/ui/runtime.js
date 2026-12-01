@@ -57,7 +57,7 @@
   // Layout: normal, compact (the rail as icons) or full (no rail, top bar or status bar). Applying it on load never
   // calls the Fullscreen API: only a click does.
   U.LAYOUTS = ['normal', 'compact', 'full'];
-  var before = 'normal';
+  var BEFORE = 'skills-bench-layout-before';
   U.layout = function () { var m = U.store.get(LAYOUT); return U.LAYOUTS.indexOf(m) >= 0 ? m : 'normal'; };
   U.applyLayout = function () {
     var m = U.layout();
@@ -78,12 +78,14 @@
   };
   U.toggleCompact = function () { U.setLayout(U.layout() === 'compact' ? 'normal' : 'compact'); };
   U.enterFull = function () {
-    if (U.layout() !== 'full') before = U.layout();
+    if (U.layout() !== 'full') U.store.set(BEFORE, U.layout());
     U.setLayout('full');
     U.browserFullscreen(true);
   };
+  /** Leaves full screen for the layout before it, kept so that it holds after a reload too. */
   U.exitFull = function () {
-    U.setLayout(before === 'full' ? 'normal' : before);
+    var b = U.store.get(BEFORE);
+    U.setLayout(b === 'compact' ? 'compact' : 'normal');
     U.browserFullscreen(false);
   };
   U.toggleFull = function () { if (U.layout() === 'full') U.exitFull(); else U.enterFull(); };
