@@ -27,6 +27,18 @@ twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-01: the thirty-fifth batch, Q50 Skills Bench runner adapters for other agents, merged as
+  [pull request 121](https://github.com/paureis/pau-skills/pull/121), with no release (no plugin changed). On the
+  owner's scope: Codex first, an API key only, and a live canary check per adapter and model before the engine runs it.
+  Three slices: A (an adapter registry and the check record gate), then B (the codex adapter and `adapter-check`) and C
+  (the app shows the adapter) in parallel on A's merge. Each had a read-only plan check that built a spike in a clone,
+  one builder, a fresh reviewer with its own mutations, and one fix round. Live checks: `gpt-6-sol` passed,
+  `gpt-6.2-sol` read the skill and did not follow it. 2,929 tests (2,827 before). With the roster:
+  - Worked: all three plan checks ran before the first builder, and their fixes went into every brief; reviewers found
+    no must-fix code defect; a claude experiment gave identical records before and after the change; logging shims
+    proved no test reaches a real agent.
+  - Did not: slice A's tests pinned a claude-only registry, so slice B stopped once; two container restarts lost the
+    first plan check reports; the docs first claimed codex's error text is never stored, though transcripts keep it.
 - 2026-12-01: the thirty-fourth batch, Q49 Skills Bench plug-ins and the Obsidian export, merged as
   [pull request 119](https://github.com/paureis/pau-skills/pull/119), with no release (no plugin changed). On the
   owner's scope: a plug-in system in the app (a panel, a command and an exporter; fixed core routes, no plug-in route;

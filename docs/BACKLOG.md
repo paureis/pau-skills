@@ -105,6 +105,7 @@ under "Work items" below.
 - [Things that bit the thirty-second batch](backlog/things-that-bit/batch-32.md)
 - [Things that bit the thirty-third batch](backlog/things-that-bit/batch-33.md)
 - [Things that bit the thirty-fourth batch](backlog/things-that-bit/batch-34.md)
+- [Things that bit the thirty-fifth batch](backlog/things-that-bit/batch-35.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
   [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
   [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), the thirteenth batch to Q20 in
@@ -242,9 +243,11 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
 38. Done: the thirty-second batch, Q47 Skills Bench design directions (pull request 115, no release).
 39. Done: the thirty-third batch, Q48 the Skills Bench app (pull request 117, no release).
 40. Done: the thirty-fourth batch, Q49 Skills Bench plug-ins and the Obsidian export (pull request 119, no release).
-41. **Next:** Q50 Skills Bench runner adapters for other agents, then Q51 its own repository, Q52 the engine
-    follow-ups, Q53 scheduled runs and Q54 Whisper voice, in that order (the owner's Q49 answers put scheduled runs
-    in a later batch with their own design and voice last). The kickoff in [backlog/kickoff.md](backlog/kickoff.md)
-    runs Q50. Parked: Q25 and Q26.
+41. Done: the thirty-fifth batch, Q50 Skills Bench runner adapters for other agents, Codex first (pull request 121,
+    no release).
+42. **Next:** Q51 Skills Bench in its own repository, then Q52 the engine follow-ups (with what Q50 left), Q53
+    scheduled runs and Q54 Whisper voice, in that order (the owner's Q49 answers put scheduled runs in a later batch
+    with their own design and voice last). The kickoff in [backlog/kickoff.md](backlog/kickoff.md) runs Q51. Parked:
+    Q25 and Q26.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

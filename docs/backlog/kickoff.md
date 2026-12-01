@@ -2,30 +2,30 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-fourth batch (Q49 Skills Bench plug-ins and the Obsidian export, pull request 119, no release) is done.
-Next: **Q50** Skills Bench runner adapters for other agents (decision 39), then Q51 to Q54. Fill the item below with
-"Q50 Skills Bench runner adapters for other agents (docs/backlog/q50.md), on the engine in apps/skills-bench/engine/".
-Before any brief, the owner settles the scope: which agent comes first (Codex, or an agent that loads skills and runs
-OpenRouter models), how it logs in (its own key through the environment's network secrets, never in a file), and what
-counts as proof that the agent really loads and follows `SKILL.md` (a check the adapter must pass before it is added;
-sending a prompt to a model tests the model, not the skill). If the kickoff does not say, ask first. No test may reach
-a real agent or model: every adapter test uses a fake in process.env, as the claude adapter's do. Q50 builds in
-`apps/` and changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit the
-thirty-fourth batch" (`docs/backlog/things-that-bit/batch-34.md`) and the thirty-third's first, and run every
+The thirty-fifth batch (Q50 Skills Bench runner adapters for other agents, Codex first, pull request 121, no
+release) is done. Next: **Q51** Skills Bench in its own repository, then Q52 to Q54. Fill the item below with "Q51
+Skills Bench in its own repository (docs/backlog/q51.md), moving apps/skills-bench/". Before any brief, the owner
+settles the scope: the new repository's name, owner and visibility (only a private one can be created from a cloud
+session); whether it keeps the history of `apps/skills-bench/` (a subtree split) or starts fresh; what stays in this
+repository (the pilot in `evals/`, the tests that read the engine, the backlog items); and how the new repository gets
+this repository's skills and tasks as its example set (a pinned git source in its `registry.json`, or a copy). If the
+kickoff does not say, ask first. Nothing may be pushed to a new repository, and nothing removed from this one, until
+the owner has answered. Q51 changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit
+the thirty-fifth batch" (`docs/backlog/things-that-bit/batch-35.md`) and the thirty-fourth's first, and run every
 slice's plan check before the first builder starts.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-fifth batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-sixth batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-33.md and
-   batch-34.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-34.md and
+   batch-35.md.
 3. The files the item names.
 
 First, before any brief:
