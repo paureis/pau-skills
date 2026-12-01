@@ -45,9 +45,8 @@ crosses modules. Every file is under 20,000 bytes.
 `prompt.txt` is what a user would type: no META_WORDS except forms of "test", never a slash command.
 
 `start/` is the project as a run gets it: Node only, no dependencies, a `package.json` with `"test": "node --test"`,
-existing tests green. It has no `.git`, no links, no `CLAUDE.md`, `AGENTS.md` or `AGENTS.override.md`, none of every
-registered adapter's project folders (`.claude` for claude), and no file or folder name with a META_WORDS word other
-than "test".
+existing tests green. It has no `.git`, no links, no `.claude`, `CLAUDE.md` or `AGENTS.md`, and no file or folder name
+with a META_WORDS word other than "test".
 
 Never copied into a run: `hidden/`, `reference/` and the overlays (tdd: `bad/<name>/` and `weak/`; bug-fix:
 `symptom-patch/`, `edited-test/`, `long-fix/` and `helper-fix/`, an optional second correct fix written another way that
