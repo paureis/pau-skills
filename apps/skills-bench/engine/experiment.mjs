@@ -77,7 +77,8 @@ async function runOne(ctx, r, signal) {
 }
 
 /** What the end line adds when the spend passed the cap: whether the adapter's agent stops itself on cost. */
-export const overCap = (adapter) => `(over the cap: ${adapter.id} ${adapter.stopsOnCost ? 'checks the hard stop after a call' : 'runs are not stopped on cost; only the timeout stops them'})`;
+export const overCap = (adapter) => `(over the cap: ${adapter.id} ${adapter.stopsOnCost
+  ? 'checks the hard stop after a call' : 'runs are not stopped on cost; only the timeout stops them'})`;
 
 /** The shared state of one experiment while it runs. */
 export function makeContext({ dir, x, adapter, tasks, pairs, plan, passEnv, settings, snapshots, spent, models, out, err }) {
