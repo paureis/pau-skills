@@ -7,9 +7,11 @@
   var e = U.esc;
   var kindText = V.kindText = function (kind) { return kind === 'pilot' ? 'pilot round' : 'engine experiment'; };
 
-  /** The engine's own resume command for a stopped engine experiment, as text. */
+  /** A word for a POSIX shell: in single quotes, each single quote inside written as '\''. */
+  var shellWord = function (s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; };
+  /** The engine's own resume command for a stopped engine experiment, as text, its folder quoted for the shell. */
   V.resumeCommand = function (runsDir, id) {
-    return 'node apps/skills-bench/engine.mjs run --resume ' + runsDir + '/' + id + ' --max-usd <x>';
+    return 'node apps/skills-bench/engine.mjs run --resume ' + shellWord(runsDir + '/' + id) + ' --max-usd <x>';
   };
 
   /** One experiment of GET /api/experiments as a definition list. */

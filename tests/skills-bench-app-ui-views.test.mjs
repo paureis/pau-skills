@@ -184,7 +184,9 @@ test('History: newest first, kinds, money with six decimals, the resume command 
   assert.doesNotMatch(text(h), /--resume/, 'nothing stopped yet');
   const stopped = d.list.map((x) => (x.id === '2026-11-29' ? { ...x, stopped: true } : x));
   const hs = text(V.historyList(stopped, d.session.runsDir));
-  assert.ok(hs.includes(`node apps/skills-bench/engine.mjs run --resume ${d.session.runsDir}/2026-11-29 --max-usd <x>`), hs);
+  assert.ok(hs.includes(`node apps/skills-bench/engine.mjs run --resume '${d.session.runsDir}/2026-11-29' --max-usd <x>`), hs);
+  // The folder is quoted for a POSIX shell, so a path with a space or a single quote still copies and runs.
+  assert.equal(V.resumeCommand("/home/a b/it's runs", '2026-11-29'), "node apps/skills-bench/engine.mjs run --resume '/home/a b/it'\\''s runs/2026-11-29' --max-usd <x>");
   const pilot = text(V.historyList(d.pilotList.map((x) => ({ ...x, stopped: true })), d.session.runsDir));
   assert.match(pilot, /pilot round/);
   assert.doesNotMatch(pilot, /--resume/, 'a pilot round is never resumed');
@@ -229,6 +231,8 @@ test('every free-text field from the API is escaped in every view', T, async () 
     V.jobsPopover([{ id: '0123456789abcdef', skill: 'tdd', tasks: ['parse-dates'], n: 1, status: XSS, exit: null, experimentId: '2026-11-29', lines: 3 }]),
     V.railJobs([{ id: '0123456789abcdef', skill: 'tdd', status: XSS }]),
     V.statusBar({ session: { runsDir: XSS }, settings: { model: XSS, auth: 'login' }, running: 0 }),
+    V.railExperiments({ list: [{ id: XSS, kind: 'engine', running: true }], current: XSS, skill: 'tdd', task: XSS,
+      detail: { id: XSS, summary: { skills: { tdd: { tasks: [{ task: XSS }] } } } } }),
   ];
   for (const [i, h] of outs.entries()) {
     assert.ok(text(h).includes(XSS), `view ${i} shows the text`);

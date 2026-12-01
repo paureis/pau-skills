@@ -143,7 +143,7 @@
     return h.join('');
   };
 
-  /** Files. o: { kind, skill, runs, pick, files: [path] | null, file: { path, text, truncated } | null, error, fileError }. */
+  /** Files. o: { kind, skill, runs, pick, files: [path] | null, file: { path, text, truncated } | null, error }. */
   V.files = function (o) {
     if (o.kind === 'pilot') return '<p class="note">The pilot kept no files of its runs, so there is no file to show.</p>';
     if (!o.runs.length) return '<p class="muted">This task has no run.</p>';
@@ -156,8 +156,7 @@
         var cur = o.file && o.file.path === f;
         return '<li><button type="button" class="linkish mono" data-file="' + e(f) + '" aria-pressed="' + cur + '">' + e(f) + '</button></li>';
       }).join('') + '</ul><div>');
-      if (o.fileError) h.push('<p class="muted">' + e(o.fileError) + '</p>');
-      else if (o.file) h.push('<h3><code>' + e(o.file.path) + '</code></h3><pre class="file">' + e(o.file.text) + '</pre>' + (o.file.truncated ? '<p class="muted">Cut at 1 MB.</p>' : ''));
+      if (o.file) h.push('<h3><code>' + e(o.file.path) + '</code></h3><pre class="file">' + e(o.file.text) + '</pre>' + (o.file.truncated ? '<p class="muted">Cut at 1 MB.</p>' : ''));
       else h.push('<p class="muted">Pick a file to read it.</p>');
       h.push('</div></div>');
     }

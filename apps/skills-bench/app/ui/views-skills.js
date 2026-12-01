@@ -20,7 +20,7 @@
   V.skillsTable = function (skills, selected) {
     var byName = {};
     skills.forEach(function (k) { byName[k.name] = k; });
-    var h = ['<table class="skills-table"><caption>Skills in name order. Each row is that skill alone: with minus without over its own tasks.</caption>',
+    var h = ['<table class="skills-table"><caption class="vh">Skills, one row per skill</caption>',
       '<thead><tr><th scope="col">Skill</th><th scope="col">Source</th><th scope="col" class="num">Tasks</th><th scope="col">With minus without (paired, 95%)</th>',
       '<th scope="col">From</th><th scope="col">Start rate</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody>'];
     U.byName(Object.keys(byName)).forEach(function (name) {
