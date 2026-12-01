@@ -12,7 +12,8 @@ const TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
   ['.svg', 'image/svg+xml'], ['.ico', 'image/x-icon'],
 ]);
-// A body over MAX_BODY is read to its end (so the 413 reaches the client) only up to this; past it the socket closes.
+// A body over MAX_BODY is read to its end (so the 413 reaches the client) only up to this; past it the socket closes
+// and the request ends with a 413 that no client sees.
 const DRAIN_MAX = 8 * 1024 * 1024;
 
 function send(res, status, { json, body, headers = {} } = {}) {
@@ -37,7 +38,11 @@ function readBody(req) {
       size += c.length;
       if (size > MAX_BODY) over = true;
       else chunks.push(c);
-      if (size > DRAIN_MAX) req.destroy();
+      if (size > DRAIN_MAX) {
+        // The socket closes, so no answer reaches the client; the request still ends here, never left pending.
+        req.destroy();
+        reject(new HttpError(413, `body: at most ${MAX_BODY} bytes`));
+      }
     });
     req.on('end', () => (over ? reject(new HttpError(413, `body: at most ${MAX_BODY} bytes`)) : resolve(Buffer.concat(chunks).toString('utf8'))));
     req.on('error', reject);
