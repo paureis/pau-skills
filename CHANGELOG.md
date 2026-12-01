@@ -3,6 +3,19 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-01: Q48, the Skills Bench app
+
+- New in `apps/skills-bench/`, repository tooling that is not installed: the Skills Bench app, in the workbench
+  direction the owner picked from Q47. `node apps/skills-bench/app.mjs` serves it on 127.0.0.1 only, with a per-start
+  token, Host and Origin checks and a strict content security policy. Skills lists each skill's own with minus without
+  as text, in name order, with no bars; Run plans and starts engine experiments within a cap and streams their output
+  to a terminal pane, in the background if wanted; Results shows the output with and without the skill side by side,
+  each run's diff and files, and one skill's error bars; History reads every experiment and the pilot round; Settings
+  holds the login or API key switch (the key stays in memory, never on disk), the model and the cap. A side chat asks
+  the local claude about a result with no tools, and Share exports one static HTML report. `APP.md` and `app/API.md`
+  describe it. Q48.
+- No plugin changed, so no version bump and no release.
+
 ## 2026-11-30: Q47, Skills Bench design directions
 
 - New in `apps/skills-bench/design/`, repository tooling that is not installed: three clickable static prototypes of
