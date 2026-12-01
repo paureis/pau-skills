@@ -25,17 +25,19 @@
  *       uses your HOME instead, when the empty one cannot log in. Prints the cost of each run and the total.
  *
  *   node skill-eval.mjs actions <transcript.jsonl> [--all]
- *       Prints what one run did as a letter file shows it: every tool call but the Skill calls, numbered from 1, with
- *       the file, command or pattern it used, failures, permission denials (Skill ones left out), and its final message
- *       (which is not evidence). --all adds the Skill calls and the skills the run was offered: use it only after
- *       my-read.md is written.
+ *       Prints what one run did as a letter file shows it: every tool call but the Skill calls and the reads of
+ *       .claude/skills/, numbered from 1, with the file, command or pattern it used, failures, permission denials
+ *       (Skill ones left out), and its final message (which is not evidence), with skill names replaced by [removed]
+ *       (for a transcript in a lab's runs folder, every name a run of the lab started). --all shows the transcript
+ *       whole, with the skills the run was offered: use it only after my-read.md is written.
  *
  *   node skill-eval.mjs blind <lab-dir> [--out <dir>] [--seed <integer>] [--force]
  *       Checks <lab-dir>/rubric.md (3 to 6 numbered criteria, no placeholder), then writes one file per run under
  *       shuffled letters: its actions, the diff of everything it changed (the installed skill left out), the ignored
- *       files it changed, its commits, and its final message, with machine paths replaced. Also writes bundle.md: the
- *       reviewer brief, the rubric and every output. The key goes to <lab-dir>/key.json and is not printed. --force
- *       makes new letters, and is refused while my-read.md or verdict.md for the old letters exists.
+ *       files it changed, its commits, and its final message, with machine paths replaced and, as in actions, skill
+ *       names; a run that stopped with no step left is a dropout. Also writes bundle.md: the reviewer brief, the rubric
+ *       and every output. The key goes to <lab-dir>/key.json and is not printed. --force makes new letters, and is
+ *       refused while my-read.md or verdict.md for the old letters exists.
  *
  *   node skill-eval.mjs judge <lab-dir> --model <model> [--effort <level>] [--pass-env <NAME>...] [--real-home] [--force]
  *       Needs your own scores in <lab-dir>/my-read.md first, newer than the key. Sends bundle.md on standard input to
@@ -65,6 +67,9 @@
  * line per output; the block ends at the first other line. SKILL_EVAL_CLAUDE names the command to run instead of
  * `claude` (a .mjs or .js file runs with this Node); the tests use it. Windows is refused for the real command.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
+ *
+ * paureis/skills-bench keeps a copy of the 8 skill-eval*.mjs files and JUDGE-BRIEF.md in vendor/skill-eval/, listed in
+ * its SOURCE.md. After changing or adding one of them here, copy it there too.
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
