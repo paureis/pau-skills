@@ -111,7 +111,11 @@ describe('a run that fails before it starts', () => {
     cpSync(SKILLS, skills, { recursive: true });
     const lists = writeLists({ 'tidy-notes': { should: ['tidy a', 'tidy sabotage slowly', 'tidy c pause', 'tidy d', 'tidy e'] } });
     const r = trig(['--skills', skills, '--requests', lists, '--model', 'm', '--max-usd', '5', '--parallel', '2', '--repeats', '1'],
-      { env: { FAKE_TRIGGERS_BREAK: join(skills, 'pack-boxes') } });
+      { env: { FAKE_TRIGGERS_BREAK: join(skills, 'pack-boxes'), FAKE_TRIGGERS_BREAK_AFTER: 'tidy c pause' } });
+    // The sabotage run removes pack-boxes only after tidy c pause has copied it, and tidy c pause ends only after that,
+    // so tidy d and tidy e always fail to copy it, however loaded the machine is. A fake that gave up says why in .err.
+    const errs = readdirSync(join(r.lab, 'runs')).filter((f) => f.endsWith('.err')).map((f) => readFileSync(join(r.lab, 'runs', f), 'utf8')).join('');
+    assert.deepEqual(r.calls.filter((c) => c.waited).map((c) => c.prompt).sort(), ['tidy c pause', 'tidy sabotage slowly'], `the two runs waited for each other\n${errs}`);
     assert.equal(r.code, 1);
     assert.ok(r.summary, 'summary.json is written');
     assert.equal(r.calls.length, 3, 'tidy d and tidy e could not copy pack-boxes, so never started claude');
