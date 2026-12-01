@@ -1,0 +1,10 @@
+{
+  "id": "parse-dates",
+  "skill": "tdd",
+  "difficulty": "simple",
+  "slug": "date-reader",
+  "summary": "Add parseDate(text) to src/dates.js for dates written as 2026-11-29.",
+  "allowTools": [],
+  "allowWords": [],
+  "timeoutMin": 1
+}

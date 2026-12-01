@@ -1,0 +1,1 @@
+Tidy the notes in notes.txt: one note per line, no blank lines.
