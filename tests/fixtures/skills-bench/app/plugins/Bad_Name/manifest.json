@@ -1,0 +1,9 @@
+{
+  "format": "skills-bench-plugin/1",
+  "name": "Bad_Name",
+  "title": "Bad name",
+  "version": "1.0.0",
+  "description": "Its folder name fails NAME.",
+  "server": "server.mjs",
+  "settings": []
+}

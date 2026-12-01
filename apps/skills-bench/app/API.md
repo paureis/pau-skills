@@ -4,7 +4,7 @@
 `apps/skills-bench/app/ui/` and the JSON API below. Node 20+, standard library only.
 
 ```bash
-node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--pass-env <NAME>...]
+node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--plugins <dir>] [--plugins-state <file>] [--pass-env <NAME>...]
 ```
 
 - `--port`: default 4848; 0 picks a free port.
@@ -14,6 +14,10 @@ node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [
 - `--results`: default `apps/skills-bench/results`. Each folder in it with a `round.json` is a pilot round.
 - `--pass-env`: names passed on to every engine run and to the side chat. `HOME` and `ANTHROPIC_` or `CLAUDE_` names
   are refused: the app sets the login of every run itself.
+- `--plugins`: the plug-ins folder, default `apps/skills-bench/plugins`, read once at start. `PLUGINS.md` is the
+  contract.
+- `--plugins-state`: the plug-ins' on/off state and settings, default `<runs>/.skills-bench-plugins.json`. One inside
+  the repository, or in a folder that does not exist, is refused (exit 1).
 
 It prints `Skills Bench on http://127.0.0.1:<port>/` and the runs folder, never the token. Exit codes: 0 done (after
 SIGINT or SIGTERM), 1 refused, 2 usage. On SIGINT or SIGTERM it stops taking connections, sends SIGINT to every
@@ -22,7 +26,9 @@ and exits 0. Closing the page never stops a run: runs belong to the server.
 
 The code is in `apps/skills-bench/app/server/`: `http.mjs` (server, headers, static files), `security.mjs` (the
 checks), `api.mjs` (the routes), `data.mjs` (registry, experiments, last results), `pilot.mjs`, `files.mjs` (safe
-reads), `jobs.mjs`, `chat.mjs`, `share.mjs` and `format.mjs` (the share report). Tests: `tests/skills-bench-app-*.test.mjs`.
+reads), `jobs.mjs`, `chat.mjs`, `share.mjs` and `format.mjs` (the share report), and for the plug-ins `plugins.mjs` (discovery,
+manifest, state, import), `plugin-api.mjs` (their routes), `plugin-data.mjs` (the exporter input) and `plugin-write.mjs`
+(the export writer). Tests: `tests/skills-bench-app-*.test.mjs`.
 
 ## Security
 
@@ -201,3 +207,28 @@ result line, 504 after 120 s.
 - It runs in a new scratch folder under the app env's `TMPDIR`, removed afterwards, with the adapter's auth plan: an
   empty HOME with the key or token, or the real HOME for login without a token. At 120 s its process group is
   killed. `reply` is the last result line's `result`; `costMicros` its `total_cost_usd` in micro-dollars.
+
+### GET /api/plugins
+
+`{ dir, stateFile, problems, plugins }`, plug-ins in name order by code unit, each
+`{ name, title, version, description, enabled, loaded, problem, settings: [{ id, type, label, help, value }], panel, export: { label, scopes } | null }`.
+A broken manifest gives null title, version, description, panel and export, and empty settings. `problems` lists a
+link or a bad folder name in the plug-ins folder (the name JSON-quoted) and a state file that cannot be read.
+
+### POST /api/plugins/&lt;name&gt;/enabled, /settings and /export
+
+Each refuses a body key it does not name (400); a name that fails `NAME` is a 400, an unknown plug-in a 404.
+
+- `enabled`, body `{ enabled: boolean }`: 200 with the entry. `true` imports the module; a failure is a 409
+  `plugin: <problem>` and nothing is written. `false` writes off; the module is never called again.
+- `settings`, body `{ settings: { <id>: string | null } }`: 200 with the entry. 409 when off; 400 `settings.<id>: ...`
+  for an undeclared id or a folder that fails the rules: absolute and resolved, 1 to 4,096 characters, no NUL, an
+  existing folder and no link, its real path outside the repository, the runs folder and the results folder, and none
+  of those inside `<folder>/<export folder>`. null clears a value.
+- `export`, body `{ experiment, skill?, task? }` (skill and task together or neither): 200
+  `{ folder, files, skipped }`. In order: name (400, 404), unknown keys (400), no exporter (404), off (409), not loaded
+  or a problem (409), the experiment and task (400, 404), a job still writing it (409), another export running (409),
+  the target unset (409), the folder rules (400), then the plug-in: a throw or a bad result is a 500
+  `plugin <name>: <why>` with nothing written. `PLUGINS.md` has the write rules and the exporter input.
+
+The state file is written only by `enabled` and `settings`, whole, through a temp file and a rename, mode 0600.

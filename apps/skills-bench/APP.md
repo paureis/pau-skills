@@ -8,7 +8,7 @@ report. It runs on your machine only: the server listens on `127.0.0.1`.
 ## Start it
 
 ```bash
-node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--pass-env <NAME>...]
+node apps/skills-bench/app.mjs [--port <n>] [--runs <dir>] [--settings <file>] [--results <dir>] [--plugins <dir>] [--plugins-state <file>] [--pass-env <NAME>...]
 ```
 
 Then open the address it prints, `http://127.0.0.1:4848/` by default. Node 20+, nothing to install.
@@ -20,6 +20,9 @@ Then open the address it prints, `http://127.0.0.1:4848/` by default. Node 20+, 
 - `--results`: the pilot rounds, default `apps/skills-bench/results`.
 - `--pass-env`: variables passed on to every engine run and to the side chat. `HOME`, `ANTHROPIC_` and `CLAUDE_`
   names are refused: the app sets the login of every run itself.
+- `--plugins`: the plug-ins folder, default `apps/skills-bench/plugins`.
+- `--plugins-state`: where the plug-ins' on/off state and settings are kept, default
+  `<runs>/.skills-bench-plugins.json`. A file inside the repository is refused.
 
 Stop it with Ctrl+C: it stops every running engine with SIGINT, so each records its aborted runs, and exits. Closing
 the page never stops a run.
@@ -40,11 +43,13 @@ The page is `app/ui/`: `index.html`, two style sheets and classic scripts with n
   finished ones too; Open shows one in the terminal again, Results opens its experiment.
 - **Results**: one task of one skill in one experiment. Output (with and without side by side: summary numbers, then
   each run's facts, grade checks and final text), Changes (a run's diff), Files (a run's files) and Preview (the share
-  report). The inspector on the right holds that one skill's error bars on its own axis: the Welch interval per task,
+  report). A plug-in that is on can add a panel above the tabs with export buttons for this task or the whole
+  experiment. The inspector on the right holds that one skill's error bars on its own axis: the Welch interval per task,
   the paired interval over its tasks, the current task's pass rate (Newcombe), by difficulty, start rate and flags.
 - **History**: every experiment and pilot round, newest first, with model, auth, isolation and spent of cap. Open one
   for its runs, one table per skill; open a run for its detail. A stopped experiment shows the engine's resume command.
-- **Settings**: the auth switch, the model and the cost cap, kept in this browser.
+- **Settings**: the auth switch, the model and the cost cap, kept in this browser. Below them, when any plug-in is
+  present, the Plug-ins section: each plug-in's switch and, when it is on, its settings.
 - **Ask about this result**: a side panel on Results. It asks the local `claude` command one question about the task,
   with its prompt, numbers, checks, final texts and diffs as data and no tools, at most $0.20 and 120 s an answer.
 - **Share**: a dialog that previews the static report of an experiment, a task or a run, and downloads it as one HTML
@@ -53,6 +58,20 @@ The page is `app/ui/`: `index.html`, two style sheets and classic scripts with n
 Top bar: a light or dark theme (the system's until you pick one), Compact (the rail as icons) and Full screen (no
 rail, top bar or status bar, with an Exit full screen button; it also asks the browser for full screen). The theme
 and layout are kept in this browser; the page works when the browser refuses storage.
+
+## Plug-ins
+
+Extras that are not about testing skills are plug-ins, not core (decision 39). A plug-in is a folder in
+`apps/skills-bench/plugins/` (or `--plugins`) with a manifest and a server module. It may add folder settings, a
+panel on Results and an exporter that writes one experiment, or one task of one skill, as files under one folder the
+app owns inside a folder you pick. It adds no route and no script to the page: the app draws what its manifest
+declares.
+
+Every plug-in is off until you turn it on in Settings; one that is off is never loaded. The on/off state and settings
+are kept in the plug-ins state file (`--plugins-state`, by default in the runs folder), never in the browser.
+
+Trust: a plug-in's code runs inside the app with your rights. Turn on only what you trust. Each add-on's README is in
+its own folder. [app/PLUGINS.md](app/PLUGINS.md) is the contract.
 
 ## Auth and isolation
 
