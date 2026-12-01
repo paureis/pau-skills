@@ -2,9 +2,11 @@
 // record for it and the model passed. The records live in a tracked file (settings `adapterChecks`, by default
 // adapter-checks.json next to this module). A record holds the facts of one conformance check and nothing else, so no
 // account data can ride in. ENGINE.md, The check record gate, has the rules.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { NAME } from './registry.mjs';
 import { MODEL_ID } from './args.mjs';
+import { writeJsonAtomic } from './records.mjs';
 
 export const CHECKS_FORMAT = 'skills-bench-adapter-checks/1';
 const RECORD_KEYS = ['adapter', 'agentVersion', 'model', 'date', 'pass', 'chargedMicros', 'with', 'without'];
@@ -57,6 +59,18 @@ export function loadChecks(file) {
     throw new Error(`${file} has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${problems.map((p) => `- ${p}`).join('\n')}`);
   }
   return d.checks;
+}
+
+/**
+ * Adds a record at the end of a check records file, made when missing: checked with checkProblem first, then written
+ * through a temp file and a rename. Throws, writing nothing, on a bad record or a file loadChecks refuses.
+ */
+export function appendCheck(file, record) {
+  const why = checkProblem(record);
+  if (why) throw new Error(`the engine will not add a check record to ${file}: ${why}`);
+  const checks = loadChecks(file);
+  mkdirSync(dirname(file), { recursive: true });
+  writeJsonAtomic(file, { format: CHECKS_FORMAT, checks: [...checks, record] });
 }
 
 /** A warning when the installed agent is not the version the record was made with, else null. */

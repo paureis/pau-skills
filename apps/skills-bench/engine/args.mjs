@@ -22,6 +22,8 @@ export const USAGE = `usage:
       [--pass-env <NAME>...] [--settings <file>]
   node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
   node apps/skills-bench/engine.mjs report <experiment folder> [--write] [--settings <file>]
+  node apps/skills-bench/engine.mjs adapter-check --adapter <id> --model <id> --max-usd <x> --runs <dir> [--timeout-min <m>]
+      [--pass-env <NAME>...] [--settings <file>]
 Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 
 /** A mistake on the command line: exit 2 with the usage. */
@@ -36,7 +38,10 @@ const FLAGS = {
   plan: { '--model': 'one', '--skill': 'many', '--task': 'many', '--n': 'one', '--max-usd': 'one', '--price': 'many' },
   run: RUN,
   report: { '--write': 'bool' },
+  'adapter-check': { '--adapter': 'one', '--model': 'one', '--max-usd': 'one', '--runs': 'one', '--timeout-min': 'one', '--pass-env': 'list' },
 };
+/** The time limit of each canary run, in minutes, when adapter-check has no --timeout-min. */
+const CHECK_TIMEOUT_MIN = 5;
 // What a resume may not be given: the runs folder is the experiment's parent, and the settings and prices are the
 // experiment's own.
 const NOT_ON_RESUME = ['--runs', '--price', '--settings'];
@@ -91,6 +96,10 @@ export function parseArgs(argv) {
     o.dir = free[0];
   } else if (free.length) fail(`unexpected argument ${free[0]}`);
   if (cmd === 'plan' && o.model === undefined) fail('plan needs --model');
+  if (cmd === 'adapter-check') {
+    for (const f of ['--adapter', '--model', '--max-usd', '--runs']) if (raw[f] === undefined) fail(`adapter-check needs ${f}`);
+    o.timeoutMin = int('--timeout-min', 1, 30) ?? CHECK_TIMEOUT_MIN;
+  }
   if (cmd === 'run' && o.resume !== undefined) {
     for (const f of NOT_ON_RESUME) if (raw[f] !== undefined) fail(`run --resume takes no ${f}: the experiment has its own`);
   } else if (cmd === 'run') {

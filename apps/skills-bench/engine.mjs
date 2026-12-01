@@ -12,10 +12,13 @@
  *       [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
  *   node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
  *   node apps/skills-bench/engine.mjs report <experiment folder> [--write]
+ *   node apps/skills-bench/engine.mjs adapter-check --adapter <id> --model <id> --max-usd <x> --runs <dir> [--timeout-min <m>]
+ *       [--pass-env <NAME>...]
  *
  * Every command but run --resume takes [--settings <file>] (default apps/skills-bench/engine.json); a resume uses the
- * settings the experiment recorded. The runbook is
- * apps/skills-bench/engine/ENGINE.md. SKILL_EVAL_CLAUDE names the command to run instead of claude; the tests use it.
+ * settings the experiment recorded. The runbook is apps/skills-bench/engine/ENGINE.md; adapter-check is in
+ * engine/CODEX.md. SKILL_EVAL_CLAUDE and SKILL_BENCH_CODEX name the commands to run instead of claude and codex; the
+ * tests use them.
  * Exit codes: 0 done; 1 refused or failed; 2 usage. Node 20+, standard library only.
  */
 import { writeFileSync } from 'node:fs';
@@ -25,6 +28,7 @@ import { parseArgs, UsageError, USAGE } from './engine/args.mjs';
 import { Refused, listCommand, planCommand } from './engine/plan.mjs';
 import { runCommand } from './engine/experiment.mjs';
 import { resumeCommand } from './engine/resume.mjs';
+import { adapterCheckCommand } from './engine/canary.mjs';
 import { readExperiment } from './engine/results.mjs';
 import { summarizeExperiment } from './engine/summary.mjs';
 import { renderExperimentReport } from './engine/report.mjs';
@@ -70,6 +74,7 @@ export async function main(argv, out = (s) => process.stdout.write(s), err = (s)
     if (o.cmd === 'list') return listCommand(o, line, eline);
     if (o.cmd === 'plan') return planCommand(o, line, eline);
     if (o.cmd === 'run') return await (o.resume === undefined ? runCommand : resumeCommand)(o, line, eline);
+    if (o.cmd === 'adapter-check') return await adapterCheckCommand(o, line, eline);
     return reportCommand(o, out, eline);
   } catch (e) {
     if (e instanceof Refused) {
