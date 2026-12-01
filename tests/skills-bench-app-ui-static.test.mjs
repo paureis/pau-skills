@@ -144,6 +144,17 @@ test('every text and background pair the CSS uses reaches 4.5:1 in both themes',
   assert.doesNotMatch(css, /var\(--faint\)[^}]*var\(--accent-soft\)|var\(--accent-soft\)[^}]*var\(--faint\)/, 'faint text is never on accent-soft');
 });
 
+test('on a narrow screen the jobs popover is anchored to both sides of the top bar, so it stays in the viewport', () => {
+  const css = read('layout.css');
+  const i = css.indexOf('@media (max-width: 900px)');
+  assert.ok(i >= 0, 'a narrow block');
+  const block = css.slice(i, css.indexOf('\n}\n', i));
+  assert.match(block, /\.bg-wrap \{[^}]*position: static/, 'the popover is placed against the top bar, not the indicator');
+  assert.match(block, /\.popover \{[^}]*top: 100%[^}]*left: \d+px[^}]*right: \d+px[^}]*width: auto/, 'left and right inside the top bar, below it');
+  assert.match(block, /\.top \{[^}]*position: sticky/, 'control: the top bar is positioned, so it holds the popover');
+  assert.match(css, /\.popover \{ position: absolute; right: 0;/, 'control: the wide rule anchors right only');
+});
+
 test('under prefers-reduced-motion: reduce, animation and transition are off', () => {
   const css = byExt('.css').map(read).join('\n');
   const i = css.indexOf('@media (prefers-reduced-motion: reduce)');

@@ -84,6 +84,8 @@ body { display: grid; grid-template-rows: 40px minmax(0, 1fr) 24px; overflow: hi
   .top { position: sticky; top: 0; z-index: 25; min-height: 44px; flex-wrap: wrap; padding: 6px 10px; }
   .crumbs { order: 3; flex-basis: 100%; }
   .top-actions { flex-wrap: wrap; }
+  .bg-wrap { position: static; }
+  .popover { top: 100%; left: 8px; right: 8px; width: auto; max-width: none; }
   .shell, .shell.with-inspector, [data-layout] .shell, [data-layout] .shell.with-inspector { display: block; }
   .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 4px 0; overflow: visible; }
   .nav { display: flex; overflow-x: auto; margin: 0; }
