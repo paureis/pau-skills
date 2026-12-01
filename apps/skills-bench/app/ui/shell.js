@@ -117,7 +117,10 @@
         paintRail();
         return panel();
       });
-    }).then(null, function (err) { if (seq === S.seq) p.innerHTML = errorHtml(err); });
+    }).then(null, function (err) { if (seq === S.seq) p.innerHTML = errorHtml(err); }).then(function () {
+      // The plug-in panels follow the result painted (r.kind is set once it is), else none: no result, or an error.
+      if (seq === S.seq && U.plugins) U.plugins.paintPanel(S.res && S.res.kind ? S.res : null);
+    });
   }
   /** The current tab of the current Results, loading what it needs. */
   function panel() {
@@ -266,7 +269,7 @@
       : u.screen === 'run' ? registry(true).then(function (data) { if (seq === S.seq) J.renderRun(u.args, data.skills); })
         : u.screen === 'results' ? results(u.args, seq)
           : u.screen === 'history' ? history(u.args, seq)
-            : A.session().then(function (ses) { S.session = ses; $('recorded-model').textContent = ses.recordedModel || 'none yet'; J.showSettings(); });
+            : A.session().then(function (ses) { S.session = ses; $('recorded-model').textContent = ses.recordedModel || 'none yet'; J.showSettings(); if (U.plugins) U.plugins.showSettings(); });
     $('crumbs').textContent = [r.screen].concat(r.args).join(' / ');
     Promise.resolve(work).then(null, function (err) { var b = el.querySelector('[id$="-body"]'); if (b) b.innerHTML = errorHtml(err); }).then(function () {
       if (seq !== S.seq) return;
@@ -334,6 +337,7 @@
         ' and is stopped after ' + ses.limits.chatTimeoutSec + ' s. Claude gets this task\'s prompt, numbers, checks, final texts and diffs, and no tools.';
       $('recorded-model').textContent = ses.recordedModel || 'none yet';
       J.bindSettings();
+      if (U.plugins) U.plugins.start();
       U.paintStatus();
       J.refresh();
       list().then(function () { paintRail(); }, function () { /* the rail stays empty */ });
