@@ -49,15 +49,19 @@ function authPlan({ auth, env = process.env } = {}) {
 
 /**
  * Why passEnv may not go with this plan, or null. Only the plan's own variable may be an OPENAI_ or CODEX_ one: another
- * would add a second key, change the endpoint or undo the empty CODEX_HOME. HOME is set by the plan.
+ * would add a second key, change the endpoint or undo the empty CODEX_HOME. An ANTHROPIC_ or CLAUDE_ one would hand a
+ * codex run another vendor's login. HOME is set by the plan.
  */
 function passProblem(plan, passEnv) {
-  const bad = passEnv.find((n) => (n === 'HOME' || /^(OPENAI|CODEX)_/.test(n)) && !plan.passEnv.includes(n));
-  return bad ? `passEnv names ${bad}, which would change the key, the endpoint or the home of a codex run; auth "api-key" passes on ${KEY} only` : null;
+  const bad = passEnv.find((n) => (n === 'HOME' || /^(OPENAI|CODEX|ANTHROPIC|CLAUDE)_/.test(n)) && !plan.passEnv.includes(n));
+  return bad ? `passEnv names ${bad}, which would change the key, the login, the endpoint or the home of a codex run; auth "api-key" passes on ${KEY} only` : null;
 }
 
-/** The environment of a codex child: childEnv's list, passEnv, CODEX_API_KEY from keySource, and CODEX_HOME, made. */
-function codexEnv(plan, env, home, passEnv) {
+/**
+ * The environment of a codex child: childEnv's list, passEnv, CODEX_API_KEY from keySource, and CODEX_HOME, made.
+ * Exported for the tests, which check which variable's value the run gets; the engine reaches it only through run.
+ */
+export function codexEnv(plan, env, home, passEnv) {
   const out = childEnv(env, home, [...plan.passEnv, ...passEnv]);
   out[KEY] = env[plan.keySource];
   out.CODEX_HOME = join(home, '.codex');

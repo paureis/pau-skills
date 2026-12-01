@@ -15,7 +15,7 @@
 // FAKE_ENGINE_MODE, which reaches it only through passEnv, changes a run:
 //   fail      prints turn.failed and exits 1;
 //   hang      ignores SIGTERM, starts a grandchild that ignores SIGTERM too and keeps standard output open, and sleeps
-//             about 6 s; on SIGTERM it writes term-<pid> in the log folder;
+//             about 6 s; it writes grandchild-<pid> in the log folder, and on SIGTERM term-<pid>;
 //   wait      prints the first line, then waits (up to 10 s) for a file named go in its working folder;
 //   linger    as a normal run, turn.completed included, then waits (up to 10 s) for go;
 //   nousage   turn.completed with no usage;
@@ -81,7 +81,8 @@ if (mode === 'hang') {
   process.on('SIGTERM', () => {
     if (env.FAKE_ENGINE_LOG) writeFileSync(join(env.FAKE_ENGINE_LOG, `term-${process.pid}`), '');
   });
-  spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setTimeout(() => {}, 6000);"], { stdio: ['ignore', 'inherit', 'ignore'] });
+  const g = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setTimeout(() => {}, 6000);"], { stdio: ['ignore', 'inherit', 'ignore'] });
+  if (env.FAKE_ENGINE_LOG) writeFileSync(join(env.FAKE_ENGINE_LOG, `grandchild-${g.pid}`), '');
   setTimeout(() => process.exit(0), 6000);
 } else if (mode === 'wait' || mode === 'linger') {
   if (mode === 'linger') finish();

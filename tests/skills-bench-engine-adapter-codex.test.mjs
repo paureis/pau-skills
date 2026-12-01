@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, exist
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { codex, codexCommand } from '../apps/skills-bench/engine/adapters/codex.mjs';
+import { codex, codexCommand, codexEnv } from '../apps/skills-bench/engine/adapters/codex.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, 'fixtures', 'skills-bench', 'engine');
@@ -107,13 +107,24 @@ test('a run gets CODEX_API_KEY by name, an empty HOME and a CODEX_HOME made in i
   }
 });
 
-test('a passEnv naming HOME, CODEX_HOME or another OPENAI_ or CODEX_ variable is refused by run and checkAuth', async () => {
+test('the run\'s CODEX_API_KEY is CODEX_API_KEY\'s value when set and not empty, else OPENAI_API_KEY\'s', () => {
+  const f = folders('without');
+  try {
+    const keyOf = (env) => codexEnv(codex.authPlan({ auth: 'api-key', env }), env, f.home, [])[KEY];
+    assert.equal(keyOf({ [KEY]: 'value-a', [OPENAI]: 'value-b' }), 'value-a');
+    assert.equal(keyOf({ [OPENAI]: 'value-b' }), 'value-b');
+    assert.equal(keyOf({ [KEY]: '', [OPENAI]: 'value-b' }), 'value-b');
+    assert.ok(!Object.hasOwn(codexEnv(codex.authPlan({ auth: 'api-key', env: { [OPENAI]: 'value-b' } }), { [OPENAI]: 'value-b' }, f.home, []), OPENAI));
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('a passEnv naming HOME, CODEX_HOME, another OPENAI_ or CODEX_ variable, or another vendor\'s login is refused', async () => {
   const f = folders();
   try {
-    const env = envFor(f, { [KEY]: 'value-a', [OPENAI]: 'value-b' });
+    const env = envFor(f, { [KEY]: 'value-a', [OPENAI]: 'value-b', CLAUDE_CODE_OAUTH_TOKEN: 'value-d' });
     const p = codex.authPlan({ auth: 'api-key', env });
     const base = { project: f.project, home: f.home, prompt: 'Tidy the notes.', model: 'm', timeoutMin: 1, plan: p, env, transcriptFile: join(f.root, 't.jsonl') };
-    for (const name of ['HOME', 'CODEX_HOME', OPENAI, 'OPENAI_BASE_URL', 'CODEX_X']) {
+    for (const name of ['HOME', 'CODEX_HOME', OPENAI, 'OPENAI_BASE_URL', 'CODEX_X', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR']) {
       await assert.rejects(codex.run({ ...base, passEnv: [...LOG_PASS, name] }), (e) => e.message.startsWith('refused:') && e.message.includes(name), name);
       assert.ok(codex.checkAuth(p, { env, passEnv: [...LOG_PASS, name] }).includes(name), name);
     }
@@ -182,6 +193,44 @@ test('a run that ignores SIGTERM is stopped at its timeout, with the grandchild 
     assert.equal(res.signal, 'SIGKILL');
     assert.ok(took < 5000, `the run took ${took} ms`);
     assert.ok(readdirSync(f.log).some((n) => n.startsWith('term-')), 'SIGTERM came first');
+    await grandchildGone(f);
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+/**
+ * True while a process with this pid runs. A zombie (state Z in /proc, where there is one) has exited: it waits only
+ * to be reaped, which a container's first process may never do.
+ */
+function alive(pid) {
+  try { if (/^Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ').pop())) return false; } catch { /* no /proc, or gone */ }
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+/** The hang fake's grandchild, which ignores SIGTERM and holds standard output, is gone: the group kill reached it. */
+async function grandchildGone(f) {
+  const name = readdirSync(f.log).find((n) => n.startsWith('grandchild-'));
+  assert.ok(name, 'the fake logged its grandchild');
+  const pid = Number(name.slice('grandchild-'.length));
+  const end = Date.now() + 1000;
+  while (alive(pid) && Date.now() < end) await new Promise((r) => setTimeout(r, 25));
+  assert.equal(alive(pid), false, `the grandchild ${pid} is still running`);
+}
+
+test('an abort kills the whole process group, the grandchild that ignores SIGTERM included', { timeout: 15000 }, async () => {
+  const f = folders();
+  try {
+    const env = envFor(f, { [KEY]: 'value-a', FAKE_ENGINE_MODE: 'hang' });
+    const ac = new AbortController();
+    const p = codex.run({
+      project: f.project, home: f.home, prompt: 'Tidy the notes.', model: 'm', skill: 'tidy-notes', timeoutMin: 1,
+      plan: codex.authPlan({ auth: 'api-key', env }), env, passEnv: LOG_PASS, transcriptFile: join(f.root, 'out', 'run.jsonl'), signal: ac.signal,
+    });
+    const end = Date.now() + 5000;
+    while (!(existsSync(f.log) && readdirSync(f.log).some((n) => n.startsWith('grandchild-'))) && Date.now() < end) await new Promise((r) => setTimeout(r, 25));
+    ac.abort();
+    const res = await p;
+    assert.equal(res.aborted, true);
+    assert.equal(runs(f).length, 1);
+    await grandchildGone(f);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
 

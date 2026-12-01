@@ -117,8 +117,9 @@ members: `auths: ["api-key"]`, `projectDirs: [".agents", ".codex"]`, `needsCheck
 - The run's `CODEX_API_KEY` is the value of `CODEX_API_KEY` when set and not empty, else of `OPENAI_API_KEY`
   (`keySource` in the plan names which). `OPENAI_API_KEY` itself never reaches a run. Any other auth is refused:
   never `codex login`, never an `auth.json`, never a key in a file.
-- A `passEnv` that names `HOME` or any `OPENAI_` or `CODEX_` variable other than `CODEX_API_KEY` (`CODEX_HOME`,
-  `OPENAI_BASE_URL` included) is refused by `run` and `checkAuth`.
+- A `passEnv` that names `HOME`, any `OPENAI_` or `CODEX_` variable other than `CODEX_API_KEY` (`CODEX_HOME`,
+  `OPENAI_BASE_URL` included), or any `ANTHROPIC_` or `CLAUDE_` variable (another vendor's login) is refused by `run`
+  and `checkAuth`.
 - The run's environment is skill-eval's `childEnv` allowlist, the names passed on, HOME, `CODEX_API_KEY`, and
   `CODEX_HOME` = `<home>/.codex`, made before the run starts (codex refuses a missing one).
 

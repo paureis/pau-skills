@@ -82,7 +82,7 @@ picked and recorded. `--adapter` picks the adapter (default: the settings' `adap
 is refused (exit 1) with nothing written. `--auth` takes `login` or `api-key`; without it the auth is the settings'
 `auth` when the adapter takes it, else the adapter's first mode. A mode the adapter does not take is refused by its
 login plan. `--pass-env` passes more variables on to every run by name (it may not name `HOME` or an `ANTHROPIC_` or
-`CLAUDE_` variable other than the auth mode's own; for codex, an `OPENAI_` or `CODEX_` one).
+`CLAUDE_` variable other than the auth mode's own; for codex, also an `OPENAI_` or `CODEX_` one).
 
 ```bash
 node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
