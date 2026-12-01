@@ -2,28 +2,25 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-sixth batch (Q51 Skills Bench in its own repository, pull request 123, no release) is done: the bench is
-now paureis/skills-bench, and Q53, Q54 and the engine half of Q52 are issues there (decision 40). Next: **Q52**, what
-stays of it here. Fill the item below with "Q52 what Q46 left in skill-eval: the rest of the arm leak and a flaky test
-(docs/backlog/q52.md)". It changes `skills/verification/skill-eval/`, so it bumps `verification` and the bundle, adds
-release notes and ships the skill-eval zip (step 10). The bench vendors skill-eval's core: after the merge, tell the
-owner which vendored files changed, so they can be copied to paureis/skills-bench with its `SOURCE.md` updated (a
-separate pull request there). Read "Things that bit the thirty-sixth batch"
-(`docs/backlog/things-that-bit/batch-36.md`) and the thirty-fifth's first, and run every slice's plan check before
-the first builder starts.
+The thirty-seventh batch (Q52 the rest of the arm leak in skill-eval and its flaky test, pull request 124, release
+v0.27.4) is done. No planned item is left in "Order". The owner picks the next one: a new idea (it gets its own
+`docs/backlog/q<n>.md` first) or a parked item (Q25 Claude Code mods, Q26 our hooks under Code Mode). Fill the item
+below with it. Start the batch in a new session opened in the repository folder, so `.claude/settings.json` sets the
+spawn depth to 3. Read "Things that bit the thirty-seventh batch" (`docs/backlog/things-that-bit/batch-37.md`) and the
+thirty-sixth's first, and run every slice's plan check before the first builder starts.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-seventh batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-eighth batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-35.md and
-   batch-36.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-36.md and
+   batch-37.md.
 3. The files the item names.
 
 First, before any brief:

@@ -9,7 +9,7 @@
     {
       "name": "pau-skills",
       "description": "Everything in this marketplace as one plugin: every skill and every hook from session-discipline, verification, agent-orchestration, guards and planning. Install this or the individual plugins, not both.",
-      "version": "0.27.3",
+      "version": "0.27.4",
       "author": {
         "name": "Alvaro Reis",
         "url": "https://github.com/paureis"
@@ -616,7 +616,7 @@
     {
       "name": "verification",
       "description": "Prove work is correct: a mutation harness that also checks a pure refactor keeps a test green, a hostile evaluator, test-driven development, flaky-test diagnosis, database migration review, a CI cost method, review triage that decides which findings are worth fixing, bug fixing from runtime evidence, a generated skill that proves changes in the running app, metric hill climbing on a harness proven sensitive, blind checks of whether a skill change changes behaviour and of which skill starts for which request, and hooks that stop tests being weakened and \"done\" being claimed without a check.",
-      "version": "0.16.1",
+      "version": "0.16.2",
       "author": {
         "name": "Alvaro Reis",
         "url": "https://github.com/paureis"

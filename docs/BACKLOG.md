@@ -107,6 +107,7 @@ under "Work items" below.
 - [Things that bit the thirty-fourth batch](backlog/things-that-bit/batch-34.md)
 - [Things that bit the thirty-fifth batch](backlog/things-that-bit/batch-35.md)
 - [Things that bit the thirty-sixth batch](backlog/things-that-bit/batch-36.md)
+- [Things that bit the thirty-seventh batch](backlog/things-that-bit/batch-37.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
   [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
   [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), the thirteenth batch to Q20 in
@@ -182,7 +183,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q49 Skills Bench plug-ins and the first add-ons](backlog/q49.md) (done)
 - [Q50 Skills Bench runner adapters for other agents](backlog/q50.md) (done)
 - [Q51 Skills Bench in its own repository](backlog/q51.md) (done)
-- [Q52 what Q46 left: the rest of the arm leak, and a flaky test](backlog/q52.md)
+- [Q52 what Q46 left: the rest of the arm leak, and a flaky test](backlog/q52.md) (done)
 - [Q53 Skills Bench scheduled runs](backlog/q53.md) (moved to paureis/skills-bench)
 - [Q54 Skills Bench voice with Whisper](backlog/q54.md) (moved to paureis/skills-bench)
 
@@ -248,7 +249,9 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
     no release).
 42. Done: the thirty-sixth batch, Q51 Skills Bench in its own repository, paureis/skills-bench (no release: no plugin
     changed). Q53 and Q54, and the engine half of Q52, moved there as issues (decision 40).
-43. **Next:** Q52, what stays of it here: the rest of the arm leak in skill-eval and its flaky test. The kickoff in
-    [backlog/kickoff.md](backlog/kickoff.md) runs it. Parked: Q25 and Q26.
+43. Done: the thirty-seventh batch, Q52 the rest of the arm leak in skill-eval and its flaky test (pull request 124,
+    release v0.27.4).
+44. **Next:** no planned item is left. The owner picks the next one, a new idea or a parked item (Q25, Q26); the
+    kickoff in [backlog/kickoff.md](backlog/kickoff.md) says how.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).
