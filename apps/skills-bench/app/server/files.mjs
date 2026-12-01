@@ -102,3 +102,17 @@ export function finalTextOf(runDir) {
   const truncated = last.result.length > MAX_FINAL_TEXT;
   return { finalText: truncated ? last.result.slice(0, MAX_FINAL_TEXT) : last.result, truncated };
 }
+
+/** True when the run folder holds `name` as a plain file, not a link. */
+export const hasPlainFile = (runDir, name) => plainFile(runDir, name) !== null;
+
+/**
+ * One file under files/ (a relative path with /) for a plug-in's input: { text, binary, truncated }, cut at MAX_READ
+ * bytes. A NUL in its first 8 KB gives text null and binary true. Checked part by part as readRunFile is.
+ */
+export function readRunFileText(runDir, rel) {
+  const file = under(join(runDir, 'files'), rel.split('/'), 'path');
+  const { buf, truncated } = head(file, MAX_READ);
+  if (buf.subarray(0, BINARY_PROBE).includes(0)) return { text: null, binary: true, truncated };
+  return { text: buf.toString('utf8'), binary: false, truncated };
+}

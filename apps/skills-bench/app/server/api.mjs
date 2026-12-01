@@ -13,6 +13,7 @@ import {
 import { listFiles, readDiff, readRunFile } from './files.mjs';
 import { CHAT_HARD_STOP_MICROS, CHAT_TIMEOUT_SEC, chatPrompt } from './chat.mjs';
 import { renderReport, reportName } from './share.mjs';
+import { pluginRoute } from './plugin-api.mjs';
 
 const ok = (json, status = 200) => ({ status, json });
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -171,5 +172,6 @@ export async function api(app, method, seg, q, body, res) {
     });
   }
   if (a === 'chat' && seg.length === 1) return route('POST', () => chat(app, body));
+  if (a === 'plugins') return pluginRoute(app, method, seg, body);
   throw new HttpError(404, 'not found');
 }
