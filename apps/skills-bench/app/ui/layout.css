@@ -1,0 +1,107 @@
+/* Skills Bench app, workbench direction: the shell (top bar, rail, center, inspector, terminal, status bar), the window
+   layouts set on <html data-layout> (normal, compact with the rail as icons, full with no rail, top bar or status
+   bar), the overlays (jobs popover, side chat, Share dialog), narrow screens and reduced motion. Colours are in app.css. */
+html, body { height: 100%; }
+body { display: grid; grid-template-rows: 40px minmax(0, 1fr) 24px; overflow: hidden; }
+
+/* Top bar */
+.top { display: flex; align-items: center; gap: 14px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+.brand { font-weight: 650; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.mark { width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 2px; box-shadow: inset 0 0 0 2px var(--panel), inset 0 0 0 6px var(--accent); }
+.crumbs { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.top-actions { display: flex; gap: 6px; align-items: center; }
+.bg-wrap { position: relative; }
+.bg-indicator { border-color: var(--accent); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.bg-indicator.live .pulse { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+.popover { position: absolute; right: 0; top: 34px; width: 340px; max-width: 92vw; max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; z-index: 30; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.popover ul { list-style: none; margin: 0; padding: 0; }
+.popover li + li { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.exit-full { display: none; }
+
+/* The shell: rail, center, inspector on Results only, terminal */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 210px; grid-template-areas: "rail center" "rail term"; min-height: 0; }
+.shell.with-inspector { grid-template-columns: 232px minmax(0, 1fr) 330px; grid-template-areas: "rail center inspector" "rail term term"; }
+.rail { grid-area: rail; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 8px 0; }
+.nav { list-style: none; margin: 0 0 8px; padding: 0 6px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 5px; color: var(--ink); text-decoration: none; }
+.nav a:hover { background: var(--raised); }
+.nav a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); box-shadow: inset 2px 0 0 var(--accent); }
+.nav svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.rail-sec { border-top: 1px solid var(--line); padding: 10px 12px; }
+.rail-title { font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.tree { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 12px; }
+.tree ul { list-style: none; margin: 2px 0 6px 10px; padding-left: 8px; border-left: 1px solid var(--line); }
+.tree a { color: var(--ink); text-decoration: none; display: block; padding: 2px 4px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree a:hover, .tree a[aria-current="true"] { background: var(--raised); color: var(--accent); }
+.jobs { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.jobs li { padding: 3px 0; }
+.center { grid-area: center; overflow: auto; padding: 14px 18px 24px; min-width: 0; }
+.center:focus { outline: none; }
+.screen-head { margin-bottom: 12px; }
+.screen-head.row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.head-actions { display: flex; gap: 6px; }
+.inspector { grid-area: inspector; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px; }
+.terminal { grid-area: term; background: var(--code); border-top: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.term-head { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.term-title { font-size: 12px; }
+.term-job { color: var(--soft); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.term-out { margin: 0; padding: 8px 12px; overflow: auto; flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--code); }
+.terminal.collapsed .term-out { display: none; }
+.shell.term-collapsed { grid-template-rows: minmax(0, 1fr) 35px; }
+.status { display: flex; gap: 16px; align-items: center; padding: 0 10px; background: var(--panel); border-top: 1px solid var(--line); color: var(--soft); font-size: 11px; white-space: nowrap; overflow: hidden; }
+
+/* Compact: the rail shows icons only */
+[data-layout="compact"] .shell { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 160px; }
+[data-layout="compact"] .shell.with-inspector { grid-template-columns: 52px minmax(0, 1fr) 290px; }
+[data-layout="compact"] .rail .label, [data-layout="compact"] .rail-sec { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-layout="compact"] .nav a { justify-content: center; padding: 9px 0; }
+[data-layout="compact"] .nav svg { width: 17px; height: 17px; }
+
+/* Full screen: no rail, top bar or status bar; a visible Exit full screen button */
+[data-layout="full"] body { grid-template-rows: minmax(0, 1fr); }
+[data-layout="full"] .top, [data-layout="full"] .rail, [data-layout="full"] .status { display: none; }
+[data-layout="full"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center" "term"; }
+[data-layout="full"] .shell.with-inspector { grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "center inspector" "term term"; }
+[data-layout="full"] .exit-full { display: inline-flex; position: fixed; top: 8px; right: 12px; z-index: 40; }
+[data-layout="full"] .center, [data-layout="full"] .inspector { padding-top: 48px; }
+
+/* Overlays: the side chat and the Share dialog */
+.chat { position: fixed; right: 0; top: 40px; bottom: 24px; width: 400px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2); padding: 14px; overflow: auto; z-index: 20; }
+[data-layout="full"] .chat { top: 0; bottom: 0; }
+.chat-head, .share-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+#chat-form { margin-top: 10px; }
+.share { width: min(980px, 94vw); height: min(86vh, 820px); padding: 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+.share[open] { display: flex; flex-direction: column; }
+.share::backdrop { background: rgba(0, 0, 0, 0.5); }
+.share-frame { flex: 1; margin: 8px 0; }
+.share-foot { display: flex; justify-content: flex-end; }
+
+/* Narrow screens: one column that scrolls */
+@media (max-width: 900px) {
+  body { overflow: auto; display: block; }
+  .top { position: sticky; top: 0; z-index: 25; min-height: 44px; flex-wrap: wrap; padding: 6px 10px; }
+  .crumbs { order: 3; flex-basis: 100%; }
+  .top-actions { flex-wrap: wrap; }
+  .bg-wrap { position: static; }
+  .popover { top: 100%; left: 8px; right: 8px; width: auto; max-width: none; }
+  .shell, .shell.with-inspector, [data-layout] .shell, [data-layout] .shell.with-inspector { display: block; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 4px 0; overflow: visible; }
+  .nav { display: flex; overflow-x: auto; margin: 0; }
+  .nav a { padding: 8px 10px; }
+  .rail-sec { display: none; }
+  .inspector { border-left: 0; border-top: 1px solid var(--line); }
+  .terminal { height: 260px; }
+  .terminal.collapsed { height: auto; }
+  .grid2, .form-grid, .grid-files { grid-template-columns: 1fr; }
+  .chat { top: 0; bottom: 0; width: 100%; }
+  .status { flex-wrap: wrap; white-space: normal; padding: 6px 10px; }
+  .preview-frame { height: 420px; }
+  #skills-body, #history-body { overflow-x: auto; }
+  .skills-table, .tasks-table { min-width: 960px; }
+  .runs-table { min-width: 640px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -33,6 +33,8 @@ This folder is repository tooling, not a skill or a plugin: nothing here is inst
   its settings, and the runbook: the settings, every command, the layout, the cap and start rule, the auth switch,
   resume, killing and cleanup.
 - `design/`: the Q47 design prototypes (workbench, paper, os) on the pilot's numbers; `design/DESIGN.md` explains them.
+- `app.mjs`, `app/` and `APP.md`: the Skills Bench app, a local web page for the engine (`app/server/` and its API in
+  `app/API.md`, the page in `app/ui/`); `APP.md` says how to start it and what each screen shows.
 
 ## What a round does
 
@@ -49,6 +51,9 @@ The engine (`engine.mjs`, Q46) runs an experiment with no UI: each task of the s
 without its skill, n times, in seeded pairs, through the claude adapter in throwaway run folders. A pair starts only
 when what is spent, the hard stops of the runs in flight and its own two hard stops stay within `--max-usd`. Every
 run is graded by its task's `grade.mjs` (no judge), and the experiment folder is read back and reported per skill.
+
+The app (`node apps/skills-bench/app.mjs`, Q48) runs the engine from a page on `127.0.0.1` and shows each skill's
+results on their own; `APP.md` explains it.
 
 The tests are `tests/skills-bench-runner*.test.mjs` and `tests/skills-bench-engine-*.test.mjs`, with a fake claude in
 `tests/fixtures/skills-bench/runner/` and `tests/fixtures/skills-bench/engine/`; they never call a model.

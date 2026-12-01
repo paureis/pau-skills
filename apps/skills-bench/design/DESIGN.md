@@ -50,6 +50,17 @@ chat reply.
 `tests/skills-bench-design.test.mjs` checks the data, the links, that nothing loads from the network, the screens and
 the formatting.
 
+## The owner's answers (Q48)
+
+Q48 built the app in `apps/skills-bench/app/` (see `../APP.md`) on these answers:
+1. Workbench. Paper and os stay here as reference only.
+2. No bars on the Skills list: each skill shows its own with minus without as text, in name order. Error-bar charts
+   appear only inside one skill's Results.
+3. Yes, the controls stay out of the app's data.
+4. Full screen is a layout mode that hides the rail and the window chrome, and also asks the browser for full screen,
+   guarded so it never throws.
+5. and 6. Not answered; the app takes the proposals below (1 to 20 runs, the model as free text).
+
 ## Open questions for the owner
 
 1. Which direction does Q48 build?

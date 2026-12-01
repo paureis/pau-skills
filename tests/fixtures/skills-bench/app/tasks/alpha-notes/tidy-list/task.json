@@ -1,0 +1,10 @@
+{
+  "id": "tidy-list",
+  "skill": "alpha-notes",
+  "difficulty": "complex",
+  "slug": "notes-folder",
+  "summary": "Tidy the notes in notes.txt.",
+  "allowTools": [],
+  "allowWords": [],
+  "timeoutMin": 1
+}
