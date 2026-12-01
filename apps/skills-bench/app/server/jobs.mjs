@@ -28,8 +28,8 @@ export function engineEnv(env, auth, heldKey = null) {
 }
 
 /** The engine's arguments, --pass-env last. */
-export function engineArgs({ settings, model, runs, capMicros, auth, skill, tasks, n, passEnv = [] }) {
-  return [ENGINE, 'run', '--settings', settings, '--model', model, '--runs', runs, '--max-usd', microsArg(capMicros), '--auth', auth,
+export function engineArgs({ engine = ENGINE, settings, model, runs, capMicros, auth, skill, tasks, n, passEnv = [] }) {
+  return [engine, 'run', '--settings', settings, '--model', model, '--runs', runs, '--max-usd', microsArg(capMicros), '--auth', auth,
     '--skill', skill, ...tasks.flatMap((t) => ['--task', t]), '--n', String(n), ...(passEnv.length ? ['--pass-env', ...passEnv] : [])];
 }
 
@@ -37,8 +37,9 @@ const sse = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.strin
 
 /** The jobs of one app. */
 export class Jobs {
-  constructor({ settings, runs, passEnv, env }) {
-    Object.assign(this, { settings, runs, passEnv, env });
+  /** engine is the script to run, engine.mjs; a test may name a stand-in. */
+  constructor({ settings, runs, passEnv, env, engine = ENGINE }) {
+    Object.assign(this, { settings, runs, passEnv, env, engine });
     this.jobs = new Map();
   }
 
@@ -48,7 +49,7 @@ export class Jobs {
   start(spec, heldKey) {
     if (this.running().length >= MAX_JOBS) throw new HttpError(409, `jobs: ${MAX_JOBS} are running; wait for one to end or stop one`);
     const env = engineEnv(this.env, spec.auth, heldKey);
-    const args = engineArgs({ ...spec, settings: this.settings, runs: this.runs, passEnv: this.passEnv });
+    const args = engineArgs({ ...spec, engine: this.engine, settings: this.settings, runs: this.runs, passEnv: this.passEnv });
     const id = randomBytes(8).toString('hex');
     const child = spawn(process.execPath, args, { cwd: this.runs, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const job = {

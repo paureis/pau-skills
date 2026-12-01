@@ -8,10 +8,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  appSandbox, start, get, send, json, events, lineTexts, startCommand, exited, request, SETTINGS,
+  appSandbox, start, get, send, json, events, lineTexts, startCommand, exited, request, SETTINGS, APPFIX,
 } from './fixtures/skills-bench/app/helpers.mjs';
 import { runLogs, results, experimentDir, filesUnder, until, leftRoots, readJson } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
-import { engineEnv, engineArgs, Jobs, MAX_JOBS } from '../apps/skills-bench/app/server/jobs.mjs';
+import { engineEnv, engineArgs, Jobs, MAX_JOBS, MAX_LINES } from '../apps/skills-bench/app/server/jobs.mjs';
 import { APP_CSP } from '../apps/skills-bench/app/server/security.mjs';
 
 const T = { timeout: 90000 };
@@ -201,4 +201,32 @@ test(`at most ${MAX_JOBS} jobs run at once: another gets 409`, () => {
   const jobs = new Jobs({ settings: 's.json', runs: '/r', passEnv: [], env: {} });
   for (let i = 0; i < MAX_JOBS; i++) jobs.jobs.set(String(i), { status: 'running' });
   assert.throws(() => jobs.start({ ...JOB, capMicros: 1 }, null), (e) => e.status === 409);
+});
+
+test(`a job keeps its last ${MAX_LINES} lines: the oldest go, and the experiment id stays`, T, async () => {
+  const s = appSandbox();
+  const jobs = new Jobs({ settings: SETTINGS, runs: s.dir, passEnv: [], env: s.env, engine: join(APPFIX, 'many-lines.mjs') });
+  const id = jobs.start({ ...JOB, capMicros: 1 }, null);
+  const job = jobs.get(id);
+  await job.closed;
+  assert.equal(job.status, 'done');
+  assert.equal(job.lines.length, MAX_LINES);
+  assert.equal(MAX_LINES, 5000);
+  assert.deepEqual(job.lines[0], { stream: 'out', text: 'line 1001' }, 'the Experiment line and lines 1 to 1000 are dropped');
+  assert.deepEqual(job.lines.at(-1), { stream: 'out', text: 'line 6000' });
+  assert.equal(job.experimentId, '2026-11-30');
+  assert.equal(jobs.list()[0].lines, MAX_LINES);
+});
+
+test('close() resolves at once while an event stream is open', T, async () => {
+  const s = appSandbox({ FAKE_ENGINE_MODE: 'wait' });
+  const app = await start(s);
+  const { id } = json(await send(app, '/api/jobs', JOB));
+  const open = await events(app, id, (evs) => lineTexts(evs).some((t) => t.startsWith('Experiment ')));
+  const late = new Promise((r) => { setTimeout(r, 3000, 'late').unref(); });
+  assert.notEqual(await Promise.race([app.close().then(() => 'closed'), late]), 'late', 'close() waited for the open stream');
+  open.close();
+  const job = app.jobs.get(id);
+  job.child.kill('SIGINT');
+  await job.closed;
 });
