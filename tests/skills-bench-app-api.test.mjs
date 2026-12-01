@@ -127,7 +127,7 @@ test('a task: its registry facts, and its runs with then without in n order, wit
     mkdirSync(join(run, 'files', 'src'), { recursive: true });
     writeFileSync(join(run, 'files', 'src', 'pages.js'), 'one\n');
     writeFileSync(join(run, 'files', 'b.txt'), 'two\n');
-    writeFileSync(join(run, 'files', 'B.txt'), 'three\n');
+    writeFileSync(join(run, 'files', 'Z.txt'), 'three\n');
     writeFileSync(join(run, 'files', 'bin.dat'), Buffer.from([1, 0, 2]));
     const runs = json(await get(app, '/api/experiments/2026-11-29/tasks/bug-fix/off-by-one/runs')).runs;
     assert.deepEqual(runs.map((r) => `${r.arm} ${r.n}`), ['with 1', 'with 2', 'with 3', 'without 1', 'without 2', 'without 3']);
@@ -147,7 +147,7 @@ test('a task: its registry facts, and its runs with then without in n order, wit
     assert.equal(diff.headers['x-bench-truncated'], '1');
     assert.equal(Buffer.byteLength(diff.body), 1024 * 1024);
     assert.equal((await get(app, '/api/experiments/2026-11-29/tasks/bug-fix/off-by-one/runs/with/1/diff')).status, 404);
-    assert.deepEqual(json(await get(app, `${base}/files`)).files, ['B.txt', 'b.txt', 'bin.dat', 'src/pages.js']);
+    assert.deepEqual(json(await get(app, `${base}/files`)).files, ['Z.txt', 'b.txt', 'bin.dat', 'src/pages.js']);
     const f = await get(app, `${base}/files/src/pages.js`);
     assert.equal(f.body, 'one\n');
     assert.equal(f.headers['x-bench-truncated'], undefined);
