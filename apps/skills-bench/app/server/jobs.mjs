@@ -27,9 +27,9 @@ export function engineEnv(env, auth, heldKey = null) {
   return out;
 }
 
-/** The engine's arguments, --pass-env last. */
+/** The engine's arguments, --pass-env last. The app's jobs run claude, whatever adapter the settings name. */
 export function engineArgs({ engine = ENGINE, settings, model, runs, capMicros, auth, skill, tasks, n, passEnv = [] }) {
-  return [engine, 'run', '--settings', settings, '--model', model, '--runs', runs, '--max-usd', microsArg(capMicros), '--auth', auth,
+  return [engine, 'run', '--settings', settings, '--model', model, '--runs', runs, '--max-usd', microsArg(capMicros), '--auth', auth, '--adapter', 'claude',
     '--skill', skill, ...tasks.flatMap((t) => ['--task', t]), '--n', String(n), ...(passEnv.length ? ['--pass-env', ...passEnv] : [])];
 }
 
