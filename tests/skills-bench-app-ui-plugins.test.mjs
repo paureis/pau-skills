@@ -154,6 +154,17 @@ test('a title, description, problem, label and panel text with markup are escape
   }
 });
 
+test('a setting value with markup is escaped inside its field', async () => {
+  const value = '"><img src=x onerror=1>';
+  const state = { plugins: [plugin({ enabled: true, loaded: true, settings: [{ id: 'vault', type: 'folder', label: 'Vault folder', help: '', value }] })] };
+  const p = await page(fakeApi(state));
+  await p.go('#/settings');
+  const h = p.$('plugins-list').innerHTML;
+  assert.match(h, /<input type="text" id="plugin-demo-export-vault" value="&quot;&gt;&lt;img src&#61;x onerror&#61;1&gt;"/, 'control: the field holds the value');
+  assert.doesNotMatch(h, /<img/i);
+  assert.doesNotMatch(h, /onerror=/i);
+});
+
 test('a broken manifest: the toggle is disabled and the problem shown; nothing about plug-ins goes to storage', async () => {
   const state = { plugins: [plugin(), plugin({ name: 'broken', title: null, version: null, description: null, problem: 'manifest.json: name: must equal the folder name', settings: [], panel: null, export: null })] };
   const p = await page(fakeApi(state));

@@ -1,7 +1,8 @@
 // POST /api/plugins/<name>/settings (apps/skills-bench/app/server/plugin-api.mjs and the folder rules of
 // plugin-write.mjs): an undeclared id is a 400; each folder rule refuses its case with a 400 that names the setting
 // (relative, not resolved, missing, a file, a link, inside the repository, inside the runs folder, the runs folder
-// inside the owned folder, a NUL, too long); a good folder is saved and returned, and null clears it.
+// inside the owned folder, a NUL, too long, and by real path: through a linked parent, or with --runs a link); a good
+// folder is saved and returned, and null clears it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -76,4 +77,25 @@ test('a target whose owned folder would hold the runs folder is refused', T, asy
   assert.match(json(r).error, /^settings\.vault: holds .*runs inside skills-bench/);
   const ok = await set(app, { vault: s.vault });
   assert.equal(ok.status, 200, 'control: a folder that holds no root');
+});
+
+test('real paths: a target reached through a linked parent into the runs folder, and --runs given as a link', T, async () => {
+  const s = pluginSandbox();
+  symlinkSync(s.runs, join(s.dir, 'via'));
+  const app = await startWith(s);
+  assert.equal((await enableDemo(app)).on.status, 200);
+  const r = await set(app, { vault: join(s.dir, 'via', '2026-11-29') });
+  assert.equal(r.status, 400, r.body);
+  assert.match(json(r).error, /^settings\.vault: is inside /);
+  const t = pluginSandbox();
+  const realRuns = t.runs;
+  t.runs = join(t.dir, 'runs-link');
+  symlinkSync(realRuns, t.runs);
+  mkdirSync(join(realRuns, 'sub'));
+  const linked = await startWith(t);
+  assert.equal((await enableDemo(linked)).on.status, 200);
+  const under = await send(linked, '/api/plugins/demo-export/settings', { settings: { vault: join(realRuns, 'sub') } });
+  assert.equal(under.status, 400, under.body);
+  assert.match(json(under).error, /^settings\.vault: is inside /);
+  assert.equal((await send(linked, '/api/plugins/demo-export/settings', { settings: { vault: t.vault } })).status, 200, 'control');
 });
