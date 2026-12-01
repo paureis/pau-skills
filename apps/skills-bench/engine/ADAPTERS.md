@@ -138,8 +138,10 @@ out of the agent's own commands, so an `env` there does not print it.
 - `maxBudgetMicros` is checked and not sent: codex has no budget flag and reports usage only at the end of its one
   turn, so a run is never stopped on cost, only by its timeout. A run killed in the middle has no usage and is charged
   its hard stop.
-- `stderrTail` is always empty: codex's error text (an OpenAI 401 message) can quote the end of the key, so nothing
-  from its standard error or a `turn.failed` message is returned, printed or stored.
+- `stderrTail` is always empty: codex's error text (an OpenAI 401 message) can quote the end of the key. Nothing the
+  engine or adapter-check prints, or writes into a check record, `experiment.json`, `result.json` or `check.json`,
+  holds a key or codex's error text. The transcripts keep codex's own output as it wrote it, `turn.failed` and `error`
+  messages included, which can hold such text: keep the runs folder private.
 - Known limits, to settle in the live check: `workspace-write` leaves `/tmp` and `$TMPDIR` writable, where every run
   folder, HOME and CODEX_HOME lives, so one run could write into another's folder (codex has
   `sandbox_workspace_write.exclude_slash_tmp` and `exclude_tmpdir_env_var`, not set until the live check shows tasks

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repo } from './helpers.mjs';
+import { repo, tempDir } from './helpers.mjs';
 import { readExperiment } from '../apps/skills-bench/engine/results.mjs';
 import {
   FAKE, FAKE_CODEX, CODEX_ENV, FAKE_RUN_MICROS, sandbox, startEngine, runLogs, experimentDir, results, readJson, filesUnder, until,
@@ -16,6 +16,7 @@ import {
 
 process.env.SKILL_BENCH_CODEX = FAKE_CODEX;
 process.env.SKILL_EVAL_CLAUDE = FAKE;
+process.env.TMPDIR = tempDir('q-');
 const T = { timeout: 60000 };
 const TRACKED = repo('apps', 'skills-bench', 'engine', 'adapter-checks.json');
 const TRACKED_BYTES = readFileSync(TRACKED);
@@ -67,6 +68,7 @@ test('a codex run with no token price for its model is charged its hard stop', T
   const s = sandbox();
   const r = codexEngine(s, codexArgs(s, codexSettings(s, { price: null })));
   assert.equal(r.code, 0, r.stderr);
+  assert.equal(runLogs(s).length, 2, 'the fake codex ran both arms');
   assert.equal(readJson(join(experimentDir(s), 'experiment.json')).tokenPriceMicros, null);
   const res = results(experimentDir(s));
   assert.equal(res.length, 2);

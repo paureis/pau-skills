@@ -34,7 +34,7 @@ function problems(patch) {
 const PRICE = { input: '1.25', cachedInput: '0.125', output: '10' };
 const RESULT = (extra) => JSON.stringify({ type: 'result', subtype: 'success', num_turns: 1, ...extra });
 
-test('the registry holds claude only, and adapterOf returns its object', () => {
+test('the registry holds claude and codex, and adapterOf returns claude\'s object', () => {
   assert.deepEqual([...ADAPTERS.keys()], ['claude', 'codex']);
   assert.ok(ADAPTERS instanceof Map);
   assert.equal(adapterOf('claude'), claude);

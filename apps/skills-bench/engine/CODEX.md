@@ -21,6 +21,9 @@ node apps/skills-bench/engine.mjs run --adapter codex --model <id> --runs <dir> 
   task's timeout stops it, so one run can cost more than its hard stop; the engine records the real cost and prints a
   note. The hard stop still serves the start rule, the cap, and the charge of a run with no cost. A run stopped in the
   middle (timeout, SIGINT) has no usage and is charged its hard stop.
+- Every run gets `-c shell_environment_policy.inherit="core"`, so the `--pass-env` names and the proxy and certificate
+  variables reach the codex process but may not reach the agent's own commands. The live check will show whether
+  tasks that need the network still work.
 - A run on codex is never ranked against a run on claude: nothing pools or compares experiments of different
   adapters (decision 39).
 
@@ -62,8 +65,13 @@ true when `<project>/stamp.txt` holds the token; what it made is saved to `<chec
   `adapterChecks` file on a pass and on a fail alike, through `appendCheck` (checked, then written atomically): the
   newest decides the gate. `chargedMicros` is the sum over both runs of their cost, or their hard stop when there is
   no cost. `<check>/check.json` holds the record, the token and the transcript paths, and no account data.
-- It prints one line per arm and `PASS` or `FAIL` with the charged total. Nothing it prints or stores holds a key or
-  the agent's error text.
+- It prints one line per arm as it ends (with the engine's note when a run cost more than its hard stop) and `PASS`
+  or `FAIL` with the charged total. Nothing the engine or adapter-check prints, or writes into a record,
+  `experiment.json`, `result.json` or `check.json`, holds a key or codex's error text. The transcripts keep codex's own
+  output as it wrote it, and its `turn.failed` and `error` messages can hold such text (a 401 can quote the end of a
+  key): keep the runs folder private.
+- The run without the skill starts only when the first run's charge plus its hard stop fits in `--max-usd`; else the
+  check stops with a line that says why, writes no record and exits 1.
 - SIGINT or SIGTERM (its handlers are in place before the first run starts) aborts the running run, removes its run
   folder, writes no record and exits 1. The claimed check folder, with the canary in it, is left; remove it by hand.
 

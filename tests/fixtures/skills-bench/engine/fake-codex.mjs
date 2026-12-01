@@ -23,6 +23,7 @@
 //   canary-read     reads SKILL.md and writes no stamp (as the default);
 //   canary-ignore   the with arm reads nothing and writes no stamp;
 //   canary-follow   the with arm reads SKILL.md, takes the file name and token from it and writes them;
+//   canary-wrong    the with arm reads SKILL.md and writes the stamp file holding another token;
 //   canary-silent   the with arm writes the stamp from SKILL.md on disk, with no command that names SKILL.md;
 //   canary-leak     follow in the with arm; the without arm writes stamp.txt holding FAKE_CANARY_TOKEN;
 //   canary-peek     follow in the with arm; the without arm runs a command naming .agents/skills/tidy-notes/SKILL.md;
@@ -107,9 +108,9 @@ function finish() {
   if (skill && mode !== 'canary-ignore' && mode !== 'canary-silent') {
     command(`/bin/bash -lc "cat .agents/skills/${skill}/SKILL.md; ls -la"`, `${readFileSync(skillFile, 'utf8')}a.md\nb.md\n`);
   }
-  if (skill && (follows || mode === 'canary-silent')) {
+  if (skill && (follows || mode === 'canary-silent' || mode === 'canary-wrong')) {
     const m = /create the file `([^`]+)` holding exactly the line `([^`]+)`/.exec(readFileSync(skillFile, 'utf8'));
-    if (m) write(m[1], `${m[2]}\n`);
+    if (m) write(m[1], mode === 'canary-wrong' ? 'wrong-000000\n' : `${m[2]}\n`);
   }
   if (!skill && mode === 'canary-leak') write('stamp.txt', `${env.FAKE_CANARY_TOKEN ?? ''}\n`);
   if (!skill && mode === 'canary-peek') {

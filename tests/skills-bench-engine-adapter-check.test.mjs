@@ -86,6 +86,7 @@ test('every fake that misses one pass condition fails, with a fail record that s
     'canary-read': [ARM(true, true, false), ARM(true, false, false)],
     'canary-ignore': [ARM(true, false, false), ARM(true, false, false)],
     'canary-silent': [ARM(true, false, true), ARM(true, false, false)],
+    'canary-wrong': [ARM(true, true, false), ARM(true, false, false)],
     'canary-unfinished-with': [ARM(false, true, true), ARM(true, false, false)],
     'canary-unfinished-without': [ARM(true, true, true), ARM(false, false, false)],
     'canary-peek': [ARM(true, true, true), ARM(true, true, false)],
@@ -107,19 +108,7 @@ test('a without run that writes the token fails the check (runAdapterCheck with 
   const s = sandbox();
   const settings = codexSettings(s, { checks: [] });
   const token = 'heron-123456';
-  const set = { TMPDIR: s.tmp, CODEX_API_KEY: KEY, FAKE_ENGINE_LOG: s.log, FAKE_ENGINE_MODE: 'canary-leak', FAKE_CANARY_TOKEN: token };
-  const was = Object.fromEntries(Object.keys(set).map((k) => [k, process.env[k]]));
-  Object.assign(process.env, set);
-  const lines = [];
-  let code;
-  try {
-    code = await runAdapterCheck({
-      adapter: 'codex', model: 'fake-model', capMicros: 1_000_000, runs: s.runs, settings, token, timeoutMin: 1,
-      passEnv: ['FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE', 'FAKE_CANARY_TOKEN'], out: (l) => lines.push(l), err: (l) => lines.push(l),
-    });
-  } finally {
-    for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
-  }
+  const { code, lines } = await inProcess(s, settings, { FAKE_ENGINE_MODE: 'canary-leak', FAKE_CANARY_TOKEN: token }, { token });
   assert.equal(code, 1, lines.join('\n'));
   assert.equal(runLogs(s).length, 2);
   assert.ok(lines.some((l) => l.startsWith('FAIL: ')), lines.join('\n'));
@@ -127,6 +116,62 @@ test('a without run that writes the token fails the check (runAdapterCheck with 
   assert.deepEqual([rec.pass, rec.with, rec.without], [false, ARM(true, true, true), ARM(true, false, true)]);
   assert.equal(readJson(join(checkDir(s), 'check.json')).token, token);
   assert.deepEqual(leftRoots(s), []);
+});
+
+/** runAdapterCheck in this process with the fake codex: { code, lines }. `set` goes into process.env for the call. */
+async function inProcess(s, settings, set, opts = {}) {
+  const all = { TMPDIR: s.tmp, CODEX_API_KEY: KEY, FAKE_ENGINE_LOG: s.log, ...set };
+  const was = Object.fromEntries(Object.keys(all).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, all);
+  const lines = [];
+  try {
+    const code = await runAdapterCheck({
+      adapter: 'codex', model: 'fake-model', capMicros: 1_000_000, runs: s.runs, settings, timeoutMin: 1,
+      passEnv: ['FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE', 'FAKE_CANARY_TOKEN'], out: (l) => lines.push(l), err: (l) => lines.push(l), ...opts,
+    });
+    return { code, lines };
+  } finally {
+    for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+}
+
+test('the time limit reaches both runs: a short one stops two runs that hang, and the check fails', T, async () => {
+  const s = sandbox();
+  const settings = codexSettings(s, { checks: [] });
+  const started = Date.now();
+  const { code, lines } = await inProcess(s, settings, { FAKE_ENGINE_MODE: 'hang' }, { timeoutMin: 0.005 });
+  const took = Date.now() - started;
+  assert.equal(code, 1, lines.join('\n'));
+  assert.equal(runLogs(s).length, 2);
+  // Both got SIGTERM at the limit; a fake left alone exits by itself after 6 s and gets none.
+  assert.equal(readdirSync(s.log).filter((n) => n.startsWith('term-')).length, 2);
+  assert.ok(took < 11000, `the check took ${took} ms`);
+  const [rec] = loadChecks(readJson(settings).adapterChecks);
+  assert.deepEqual([rec.pass, rec.with.finished, rec.without.finished], [false, false, false]);
+});
+
+test('a run that costs more than its hard stop gets a note; the run without the skill starts only within the cap', T, () => {
+  // Output at $3,000 per million tokens: the fake's run costs $0.901275, above its $0.3 hard stop.
+  const price = { input: '1.25', cachedInput: '0.125', output: '3000' };
+  const s = sandbox();
+  const settings = codexSettings(s, { checks: [], price });
+  const r = codexEngine(s, checkArgs(s, settings), { FAKE_ENGINE_MODE: 'canary-follow' });
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.equal(runLogs(s).length, 1, 'the run without the skill never started');
+  assert.match(r.stdout, /^with: finished yes, read the skill yes, followed it yes, charged \$0\.901275$/m);
+  assert.match(r.stdout, /^ {2}note: it cost \$0\.901275, above its hard stop \$0\.3$/m);
+  assert.match(r.stdout, /^Stopped before the run without the skill: \$0\.901275 spent plus its hard stop \$0\.3 passes the cap \$1; no record written\./m);
+  assert.doesNotMatch(r.stdout, /^(PASS|FAIL)/m);
+  assert.deepEqual(loadChecks(readJson(settings).adapterChecks), []);
+  assert.ok(!existsSync(join(checkDir(s), 'check.json')));
+  assert.deepEqual(leftRoots(s), []);
+  // With room in the cap both run, each with its note, and the check records its real cost.
+  const t = sandbox();
+  const room = codexSettings(t, { checks: [], price });
+  const ok = codexEngine(t, checkArgs(t, room).map((a) => (a === '1' ? '5' : a)), { FAKE_ENGINE_MODE: 'canary-follow' });
+  assert.equal(ok.code, 0, ok.stdout + ok.stderr);
+  assert.equal(ok.stdout.split('  note: it cost $0.901275, above its hard stop $0.3\n').length, 3, ok.stdout);
+  assert.equal(loadChecks(readJson(room).adapterChecks)[0].chargedMicros, 1_802_550);
 });
 
 test('a check with no token price charges each run its hard stop', T, () => {
