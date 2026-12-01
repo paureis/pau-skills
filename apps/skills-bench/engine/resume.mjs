@@ -3,7 +3,8 @@
 // rest under the start rule. ENGINE.md, Resume, says what it refuses and why.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { claude } from './adapters/claude.mjs';
+import { adapterOf } from './adapters/index.mjs';
+import { keptCheckProblem, versionWarning } from './adapter-checks.mjs';
 import { loadRegistry } from './registry.mjs';
 import { loadAllTasks } from './tasks.mjs';
 import { experimentProblem } from './results.mjs';
@@ -25,11 +26,12 @@ export async function resumeCommand(o, out, err) {
   const file = join(dir, 'experiment.json');
   if (!existsSync(file)) throw new Refused(`${file} does not exist; give the folder of an experiment this engine started`);
   const x = readExperimentJson(file);
-  const ours = Number.isSafeInteger(x.seed) && Array.isArray(x.runFolders) && x.adapter === claude.id && typeof x.registry === 'string'
+  const ours = Number.isSafeInteger(x.seed) && Array.isArray(x.runFolders) && typeof x.adapter === 'string' && typeof x.registry === 'string'
     && Array.isArray(x.allowTools) && Array.isArray(x.passEnv) && x.tasks.every((t) => typeof t.contentSha256 === 'string');
   const bad = experimentProblem(x) ?? (ours ? null : 'it was not written by this engine');
   if (bad) throw new Refused(`${file}: ${bad}`);
-  for (const k of ['model', 'auth', 'n', 'seed']) {
+  const adapter = refusing(() => adapterOf(x.adapter));
+  for (const k of ['adapter', 'model', 'auth', 'n', 'seed']) {
     if (o[k] !== undefined && o[k] !== x[k]) throw new Refused(`this experiment has ${k} ${x[k]}; resume it with the same --${k}, or none`);
   }
   // The experiment's own settings: its registry and tool rules (its prices and hard stop factor are in x as well).
@@ -56,8 +58,13 @@ export async function resumeCommand(o, out, err) {
     throw new Refused(`this experiment passes on ${x.passEnv.join(', ') || 'no variable'}; resume it with the same --pass-env, or none`);
   }
   const passEnv = x.passEnv;
-  const plan = authOf(x.auth, passEnv);
+  const plan = authOf(adapter, x.auth, passEnv);
   if (plan.isolation !== x.isolation) throw new Refused(`this experiment ran with isolation ${x.isolation}; auth ${x.auth} gives ${plan.isolation} now`);
+  // The check record the experiment began with, never the records file again: it keeps the setup it started with.
+  const kept = keptCheckProblem(adapter, x.model, x.adapterCheck);
+  if (kept) throw new Refused(kept);
+  const warning = adapter.needsCheck ? versionWarning(x.adapterCheck, adapter.version({ env: process.env })) : null;
+  if (warning) err(`warning: ${warning}`);
   const snapshots = {};
   for (const name of new Set(x.tasks.map((t) => t.skill))) {
     if (!x.skills[name] || x.skills[name].source === null) continue;
@@ -65,7 +72,7 @@ export async function resumeCommand(o, out, err) {
     if (!existsSync(snapshots[name])) throw new Refused(`the skill snapshot ${snapshots[name]} is gone, so the with runs cannot get the same skill`);
   }
   const p = makePlan(tasks, { n: x.n, seed: x.seed, prices: x.priceMicros });
-  const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
+  const ctx = makeContext({ dir, x, adapter, tasks, pairs: p.pairs, plan, passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
   const made = [];
   const interrupted = [];
   let left = 0;

@@ -17,10 +17,10 @@ export const USAGE = `usage:
   node apps/skills-bench/engine.mjs list [--settings <file>]
   node apps/skills-bench/engine.mjs plan --model <id> [--skill <name>]... [--task <id>]... [--n <n>] [--max-usd <x>]
       [--price <difficulty>=<usd>]... [--settings <file>]
-  node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--auth login|api-key] [--skill <name>]...
-      [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]... [--pass-env <NAME>...]
-      [--settings <file>]
-  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--pass-env <NAME>...]
+  node apps/skills-bench/engine.mjs run --model <id> --runs <dir> --max-usd <x> [--adapter <id>] [--auth login|api-key]
+      [--skill <name>]... [--task <id>]... [--n <n>] [--parallel <k>] [--seed <s>] [--price <difficulty>=<usd>]...
+      [--pass-env <NAME>...] [--settings <file>]
+  node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
   node apps/skills-bench/engine.mjs report <experiment folder> [--write] [--settings <file>]
 Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 
@@ -28,8 +28,8 @@ Exit codes: 0 done; 1 refused or failed; 2 usage.`;
 export class UsageError extends Error {}
 
 const RUN = {
-  '--model': 'one', '--runs': 'one', '--max-usd': 'one', '--auth': 'one', '--skill': 'many', '--task': 'many', '--n': 'one',
-  '--parallel': 'one', '--seed': 'one', '--price': 'many', '--pass-env': 'list', '--resume': 'one',
+  '--model': 'one', '--runs': 'one', '--max-usd': 'one', '--adapter': 'one', '--auth': 'one', '--skill': 'many', '--task': 'many',
+  '--n': 'one', '--parallel': 'one', '--seed': 'one', '--price': 'many', '--pass-env': 'list', '--resume': 'one',
 };
 const FLAGS = {
   list: {},

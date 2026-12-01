@@ -1,5 +1,6 @@
-// Skills Bench engine: one experiment. The checks before anything is written, the experiment folder and its skill
-// snapshots, the runs in seeded pairs under the start rule, each run in a throwaway run folder through the adapter,
+// Skills Bench engine: one experiment. The checks before anything is written (the check record gate is in
+// adapter-checks.mjs), the experiment folder and its skill snapshots, the runs in seeded pairs under the start rule,
+// each run in a throwaway run folder through the adapter from the registry,
 // graded and saved in the E4 layout, and the kill of running runs on SIGINT and SIGTERM. Resume is in resume.mjs, the
 // records and their checks in records.mjs. ENGINE.md has the runbook; results.mjs reads what this writes.
 import { cpSync, mkdirSync, readFileSync } from 'node:fs';
@@ -7,7 +8,8 @@ import { basename, join, relative, resolve } from 'node:path';
 import { randomInt } from 'node:crypto';
 import { REPO, isInside, realOrPlanned } from '../lib/run/common.mjs';
 import { gradeRun } from '../lib/run/collect.mjs';
-import { claude } from './adapters/claude.mjs';
+import { adapterOf, defaultAuth } from './adapters/index.mjs';
+import { loadChecks, gateOf } from './adapter-checks.mjs';
 import { makeRunFolder, saveProduced, removeRunFolder } from './isolation.mjs';
 import { resolveSkill, walk } from './registry.mjs';
 import { Refused, refusing, settingsOf, parseCap, selectTasks, mergePrices, hardStopOf, toolsOf, makePlan, taskHash, usd } from './plan.mjs';
@@ -29,12 +31,12 @@ async function runOne(ctx, r, signal) {
     try {
       folder = makeRunFolder({
         startDir: task.startDir, slug: task.slug,
-        install: withArm ? (p) => claude.installSkill(p, ctx.snapshots[task.skill], task.skill) : null,
-        forceAdd: withArm ? [claude.skillPath(task.skill)] : [],
+        install: withArm ? (p) => ctx.adapter.installSkill(p, ctx.snapshots[task.skill], task.skill) : null,
+        forceAdd: withArm ? [ctx.adapter.skillPath(task.skill)] : [],
       });
       ctx.x.runFolders.push(folder.root);
       ctx.save();
-      res = await claude.run({
+      res = await ctx.adapter.run({
         project: folder.project, home: folder.home, prompt: task.prompt, model: ctx.x.model, skill: withArm ? task.skill : null,
         allowTools: ctx.tools(task), timeoutMin: task.timeoutMin, maxBudgetMicros: ctx.hardStop(task), plan: ctx.plan,
         env: process.env, passEnv: ctx.passEnv, transcriptFile: join(dir, 'transcript.jsonl'), signal,
@@ -45,13 +47,14 @@ async function runOne(ctx, r, signal) {
     }
     let rec;
     try {
-      const facts = readFacts(readFileSync(join(dir, 'transcript.jsonl'), 'utf8'), task.skill);
+      const facts = readFacts(ctx.adapter, readFileSync(join(dir, 'transcript.jsonl'), 'utf8'), task.skill, ctx.price);
       // A run that was stopped is recorded as not finished, even when its last line made it in.
       const finished = facts.finished && !res.aborted;
       const { grade, gradeError } = finished ? gradeRun(task.grader, task.dir, folder.project)
         : { grade: null, gradeError: facts.unreadable ? 'the transcript could not be read' : NOT_FINISHED };
-      // Without .claude in both arms: an empty .claude/skills/ in the with arm's files would show the arm.
-      saveProduced({ project: folder.project, base: folder.base, dest: dir, exclude: ['.claude'] });
+      // Without the adapter's project folders in both arms: an empty skills folder in them (claude's .claude/skills/)
+      // in the with arm's files would show the arm.
+      saveProduced({ project: folder.project, base: folder.base, dest: dir, exclude: ctx.adapter.projectDirs });
       rec = record(ctx, r, {
         facts, finished, startedAt, seconds: res.seconds, exit: res.exit, signal: res.signal, timedOut: res.timedOut,
         aborted: res.aborted, costMicros: facts.costMicros ?? (finished ? ctx.hardStop(task) : null), grade, gradeError,
@@ -77,10 +80,10 @@ async function runOne(ctx, r, signal) {
 export const overCap = (adapter) => `(over the cap: ${adapter.id} ${adapter.stopsOnCost ? 'checks the hard stop after a call' : 'runs are not stopped on cost; only the timeout stops them'})`;
 
 /** The shared state of one experiment while it runs. */
-export function makeContext({ dir, x, tasks, pairs, plan, passEnv, settings, snapshots, spent, models, out, err }) {
+export function makeContext({ dir, x, adapter, tasks, pairs, plan, passEnv, settings, snapshots, spent, models, out, err }) {
   const states = new Map(x.tasks.map((t) => [`${t.skill}/${t.task}`, t]));
   const ctx = {
-    dir, x, tasks, pairs, plan, passEnv, snapshots, spent, models, out, err,
+    dir, x, adapter, tasks, pairs, plan, passEnv, snapshots, spent, models, out, err, price: x.tokenPriceMicros ?? null,
     capMicros: x.capMicros, parallel: x.parallel,
     state: (task) => states.get(`${task.skill}/${task.id}`),
     hardStop: (task) => hardStopOf(task.difficulty, x.priceMicros, x.hardStopFactor),
@@ -106,7 +109,8 @@ export function makeContext({ dir, x, tasks, pairs, plan, passEnv, settings, sna
       ctx.save();
       const grade = rec.grade ? `grade ${rec.grade.pass ? 'pass' : 'fail'}, score ${rec.grade.score}` : `no grade (${rec.gradeError})`;
       out(`${r.task.skill}/${r.task.id} ${r.arm} ${r.n}: ${rec.finished ? 'finished' : 'did not finish'}, charged ${usd(rec.chargedMicros)}, ${grade}`);
-      // claude checks --max-budget-usd after a call, so one run can pass its hard stop: say so, never hide it.
+      // An agent that stops on cost checks its hard stop after a call, and one that does not is stopped only by the
+      // timeout, so one run can pass its hard stop: say so, never hide it.
       if (rec.costMicros !== null && rec.costMicros > rec.hardStopMicros) out(`  note: it cost ${usd(rec.costMicros)}, above its hard stop ${usd(rec.hardStopMicros)}`);
     },
   };
@@ -185,7 +189,7 @@ export async function execute(ctx) {
   }
   for (const t of x.tasks) t.status = finalStatus(ctx, t);
   ctx.save();
-  out(`Spent ${usd(ctx.spent)} of the ${usd(ctx.capMicros)} cap${ctx.spent > ctx.capMicros ? ' (over the cap: claude checks the hard stop after a call)' : ''}.`);
+  out(`Spent ${usd(ctx.spent)} of the ${usd(ctx.capMicros)} cap${ctx.spent > ctx.capMicros ? ` ${overCap(ctx.adapter)}` : ''}.`);
   for (const t of x.tasks) out(`${t.skill}/${t.task}: ${t.status}, ${t.runsMade} of ${t.runsPlanned} runs${t.reason ? ` (${t.reason})` : ''}`);
   if (stopped) out(`Stopped by ${stopped}. To go on: node apps/skills-bench/engine.mjs run --resume ${ctx.dir} --max-usd <x>`);
   out(`Next: node apps/skills-bench/engine.mjs report ${ctx.dir}`);
@@ -199,10 +203,10 @@ export function outsideRepo(runs) {
   }
 }
 
-/** The login plan, or a refusal: checkAuth runs `claude auth status` with what the runs will get. */
-export function authOf(auth, passEnv) {
-  const plan = claude.authPlan({ auth, env: process.env });
-  const why = claude.checkAuth(plan, { passEnv });
+/** The login plan, or a refusal: the adapter's checkAuth runs its agent's login check with what the runs will get. */
+export function authOf(adapter, auth, passEnv) {
+  const plan = adapter.authPlan({ auth, env: process.env });
+  const why = adapter.checkAuth(plan, { passEnv });
   if (why) throw new Refused(why);
   return plan;
 }
@@ -247,23 +251,30 @@ async function start(o, out, err) {
   outsideRepo(runs);
   const capMicros = parseCap(o.maxUsd);
   const settings = settingsOf(o.settings);
+  const adapter = refusing(() => adapterOf(o.adapter ?? settings.adapter));
   const { registry, entries, tasks, warnings } = selectTasks(settings, o);
   for (const w of warnings) err(`warning: ${w}`);
-  const auth = o.auth ?? settings.auth;
-  const plan = authOf(auth, o.passEnv);
+  const auth = o.auth ?? defaultAuth(adapter, settings);
+  const plan = authOf(adapter, auth, o.passEnv);
+  const adapterVersion = adapter.version({ env: process.env });
+  // Only an adapter that needs a check reads the records file.
+  const checks = adapter.needsCheck ? refusing(() => loadChecks(settings.adapterChecks)) : [];
+  const gate = gateOf({ adapter, model: o.model, checks, file: settings.adapterChecks, installedVersion: adapterVersion });
+  if (gate.problem) throw new Refused(gate.problem);
+  if (gate.warning) err(`warning: ${gate.warning}`);
   const n = o.n ?? settings.n;
   const prices = mergePrices(settings.priceMicros, o.prices);
   const seed = o.seed ?? randomInt(0, 2 ** 31);
   const p = makePlan(tasks, { n, seed, prices });
   if (p.estimate > capMicros) throw new Refused(`the estimate ${usd(p.estimate)} passes the cap ${usd(capMicros)}; the plan command shows it`);
   const local = resolveLocal(entries);
-  const adapterVersion = claude.version({ env: process.env });
   // Nothing is written before this line.
   mkdirSync(runs, { recursive: true });
   const { id, dir } = claimExperimentDir(runs);
   const now = new Date().toISOString();
   const x = {
-    format: EXPERIMENT_FORMAT, id, startedAt: now, endedAt: now, adapter: claude.id, adapterVersion, auth, isolation: plan.isolation,
+    format: EXPERIMENT_FORMAT, id, startedAt: now, endedAt: now, adapter: adapter.id, adapterVersion, adapterCheck: gate.record,
+    tokenPriceMicros: settings.tokenPrices.get(o.model) ?? null, auth, isolation: plan.isolation,
     model: o.model, modelsReported: [], n, seed, parallel: o.parallel ?? settings.parallel, capMicros, estimateMicros: p.estimate,
     spentMicros: 0, hardStopFactor: settings.hardStopFactor, priceMicros: prices, settings: shown(settings.file),
     registry: shown(registry.file), allowTools: settings.allowTools, passEnv: [...new Set(o.passEnv)].sort(), runFolders: [], skills: {},
@@ -284,7 +295,7 @@ async function start(o, out, err) {
     throw new Refused(`no run started: ${failed.map(([name]) => name).join(', ')} could not be resolved; fix the registry and start a new experiment`);
   }
   for (const pair of p.pairs) pair.left = [...pair.runs];
-  const ctx = makeContext({ dir, x, tasks, pairs: p.pairs, plan, passEnv: o.passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
+  const ctx = makeContext({ dir, x, adapter, tasks, pairs: p.pairs, plan, passEnv: o.passEnv, settings, snapshots, spent: 0, models: new Set(), out, err });
   ctx.save();
   out(`Experiment ${id} in ${dir}: ${p.runs} runs in ${p.pairs.length} pairs, estimate ${usd(p.estimate)}, cap ${usd(capMicros)}, seed ${seed}, ${x.parallel} at a time, auth ${auth} (${plan.isolation}), adapter ${adapterVersion}`);
   return execute(ctx);
