@@ -33,11 +33,11 @@ The page is `app/ui/`: `index.html`, two style sheets and classic scripts with n
   with minus without over its own tasks as text (the paired interval and its flag, and the experiment it comes from,
   or "no result yet") and start rate. No chart: two figures one above the other would invite a comparison. Below the
   table, the selected skill's tasks with their last results.
-- **Run**: pick a skill, its tasks, runs per task (1 to 20) and a cost cap (the Settings cap by default). The estimate
-  comes from the engine's own plan; a plan over the cap cannot start, and neither can a run with no model set. Start
-  spawns the engine; its own lines show in the terminal pane. Stop sends SIGINT; Send to background lets it run while
-  you look elsewhere. The jobs button at the top lists the jobs; Open shows one in the terminal again, Results opens
-  its experiment.
+- **Run**: pick a skill, its tasks, runs per task (1 to 20) and a cost cap (the Settings cap by default, $15 when
+  Settings holds none). The estimate comes from the engine's own plan; a plan over the cap cannot start, and neither
+  can a run with no model set. Start spawns the engine; its own lines show in the terminal pane. Stop sends SIGINT;
+  Send to background lets it run while you look elsewhere. The jobs button at the top lists every job of this app,
+  finished ones too; Open shows one in the terminal again, Results opens its experiment.
 - **Results**: one task of one skill in one experiment. Output (with and without side by side: summary numbers, then
   each run's facts, grade checks and final text), Changes (a run's diff), Files (a run's files) and Preview (the share
   report). The inspector on the right holds that one skill's error bars on its own axis: the Welch interval per task,
