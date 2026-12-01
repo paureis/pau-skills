@@ -117,6 +117,7 @@ node apps/skills-bench/engine.mjs run --settings <file> --model <m> --runs <runs
 `status` is `running`, `done` (exit 0), `failed` or `stopped` (after a stop or shutdown). `experimentId` comes from
 the engine's line `Experiment <id> in <dir>:`. `lines` is the number of lines kept (at most 5,000; the oldest go
 first). A job stopped before the engine printed that line ends `stopped` with `exit` null and no experiment.
+Known limit: finished jobs and their lines stay in memory until the app stops; nothing prunes them.
 
 ### GET /api/jobs/&lt;id&gt;/events
 

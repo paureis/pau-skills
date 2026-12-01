@@ -13,13 +13,13 @@ import { summarizeExperiment } from '../../engine/summary.mjs';
 import { readPilot, PILOT_NOTES } from './pilot.mjs';
 import { finalTextOf, hasFiles, readDiff, runFolder } from './files.mjs';
 import { ENGINE_ID, HttpError, bad, checkName } from './security.mjs';
+import { byCodeUnit } from './format.mjs';
 
-export const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const PILOT = 'pilot-';
 const ROUND = /^[A-Za-z0-9._-]+$/;
 const lstatOrNull = (p) => { try { return lstatSync(p); } catch { return null; } };
 /** A path for display: relative to the repository root when inside it. */
-export const shown = (p) => (isInside(resolve(p), REPO) ? relative(REPO, resolve(p)).split('\\').join('/') : resolve(p));
+const shown = (p) => (isInside(resolve(p), REPO) ? relative(REPO, resolve(p)).split('\\').join('/') : resolve(p));
 
 /** The one-line source of a registry entry, as the engine's list command prints it. */
 export function sourceLine(from) {

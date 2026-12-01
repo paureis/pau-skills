@@ -7,9 +7,9 @@ import { REPO, parseUsdMicros } from '../../lib/run/common.mjs';
 import { loadRegistry } from '../../engine/registry.mjs';
 import { loadAllTasks } from '../../engine/tasks.mjs';
 import { ARMS } from '../../engine/results.mjs';
+import { byCodeUnit } from './format.mjs';
 
 const CONTROLS = ['broken', 'empty'];
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const rel = (p) => relative(REPO, p).split('\\').join('/');
 const numeric = (dir) => readdirSync(dir).filter((n) => /^[1-9]\d*$/.test(n)).sort((a, b) => Number(a) - Number(b));

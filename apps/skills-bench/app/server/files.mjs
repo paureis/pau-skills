@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { isInside } from '../../lib/run/common.mjs';
 import { lastResult } from '../../lib/run/collect.mjs';
 import { HttpError, bad, checkParts } from './security.mjs';
+import { byCodeUnit } from './format.mjs';
 
 export const MAX_READ = 1024 * 1024;
 export const MAX_FINAL_TEXT = 20_000;
 const BINARY_PROBE = 8 * 1024;
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 const lstatOrNull = (p) => { try { return lstatSync(p); } catch { return null; } };
 

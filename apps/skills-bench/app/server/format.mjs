@@ -1,7 +1,11 @@
 // Skills Bench app: the formatting of the share report, ported from apps/skills-bench/design/shared/format.js (numbers,
 // intervals and money as engine/report.mjs prints them, the error-bar geometry), with an escape that also writes
 // = ( : @ as character references, so no text from the data can read as a URL, an attribute or a CSS load.
+// It also holds the app's one name order, by code unit, which every server module imports from here.
 const missing = (x) => x === null || x === undefined;
+
+/** Sort by code unit, never by locale: the one order of names in the app (decision 39). */
+export const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** x to `places` decimals, never "-0.000". */
 export function num(x, places = 3) {

@@ -3,11 +3,10 @@
 // link, image, frame, src, href, url( or @import, and every value escaped. It covers the experiment (one section per
 // skill, in name order by code unit), one task of one skill, or one run. Each figure is on its own skill's axis, and
 // no table row holds two skills (decision 39).
-import { axisFor, bar, dollars, esc as e, intervalText, num, signed } from './format.mjs';
+import { axisFor, bar, byCodeUnit, dollars, esc as e, intervalText, num, signed } from './format.mjs';
 
 const ARMS = ['with', 'without'];
 const DIFFICULTIES = ['simple', 'medium', 'complex'];
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const DIFF_MAX = 200_000;
 
 const CSS = [
