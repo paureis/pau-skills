@@ -1,0 +1,16 @@
+{
+  "format": "skills-bench-plugin/1",
+  "name": "obsidian",
+  "title": "Obsidian export",
+  "version": "1.0.0",
+  "description": "Writes an experiment, or one task of one skill, into an Obsidian vault: a note per skill, a note per task, a note per run's output, and copies of each run's result, transcript and diff.",
+  "server": "server.mjs",
+  "settings": [
+    { "id": "vault", "type": "folder", "label": "Vault folder", "help": "The Obsidian vault the export goes into. The bench writes only inside its skills-bench folder there." }
+  ],
+  "panel": {
+    "title": "Obsidian",
+    "text": "Writes notes into <vault>/skills-bench/: wiki/ holds a note per skill and per task, outputs/ a note per run with its final text, diff and files, raw/ copies of each run's result, transcript and diff. A re-export overwrites these files and deletes nothing."
+  },
+  "export": { "label": "Export to Obsidian", "scopes": ["experiment", "task"], "target": "vault", "folder": "skills-bench" }
+}
