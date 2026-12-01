@@ -16,7 +16,7 @@
 
   /** One experiment of GET /api/experiments as a definition list. */
   function facts(x, runsDir) {
-    var rows = [['kind', kindText(x.kind)], ['started', x.startedAt || 'n/a'], ['model', x.model || 'n/a'], ['auth', x.auth || 'n/a'],
+    var rows = [['kind', kindText(x.kind)], ['started', x.startedAt || 'n/a'], ['model', x.model || 'n/a'], ['adapter', x.adapter || 'not recorded'], ['auth', x.auth || 'n/a'],
       ['isolation', x.isolation || 'not recorded'], ['spent of cap', U.dollars(x.spentMicros) + ' of ' + U.dollars(x.capMicros)],
       ['runs', x.runs === null ? 'n/a' : x.runs], ['skills', (x.skills || []).join(', ') || 'none']];
     if (x.running) rows.push(['state', 'running now']);

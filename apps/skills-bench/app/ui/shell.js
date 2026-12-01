@@ -112,7 +112,7 @@
         r.runs = got[1];
         r.info = got[2];
         r.t = k ? find(k.tasks, function (t) { return t.task === r.task; }) : null;
-        $('results-sub').innerHTML = V.resultsSub({ experiment: r.exp, kind: d.kind, skill: r.skill, task: r.task, info: r.info });
+        $('results-sub').innerHTML = V.resultsSub({ experiment: r.exp, kind: d.kind, skill: r.skill, task: r.task, info: r.info, adapter: d.summary.experiment.adapter });
         if (k) $('inspector').innerHTML = V.inspector({ skill: r.skill, task: r.task, k: k });
         paintRail();
         return panel();

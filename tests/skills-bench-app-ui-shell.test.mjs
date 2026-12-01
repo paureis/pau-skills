@@ -161,3 +161,16 @@ test("the rail's experiments reload when a job ends with an experiment and when 
   await p.go('#/results/2026-12-02/tdd/parse-dates');
   assert.match(p.$('rail-experiments').innerHTML, /2026-12-02/, 'Results of an experiment the rail lacks reloads it');
 });
+
+test('the line under the Results heading names the adapter of the experiment the summary gives', async () => {
+  const api = fixtureApi({ list: [entry('2026-11-29')], jobs: [] });
+  // A non-claude value, so a hard-coded 'claude' cannot pass.
+  const codex = { ...SUMMARY, experiment: { ...SUMMARY.experiment, adapter: 'codex' } };
+  const p = await page((method, path, body) => {
+    const out = api(method, path, body);
+    return out && out.summary ? { ...out, summary: codex } : out;
+  });
+  await p.go('#/results/2026-11-29/tdd/parse-dates');
+  assert.match(p.$('results-sub').innerHTML, /2026-11-29 \/ tdd \/ parse-dates/, 'control: the line was drawn');
+  assert.match(p.$('results-sub').innerHTML, /\. Adapter codex/);
+});
