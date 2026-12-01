@@ -12,7 +12,8 @@ import { findExperiment } from '../apps/skills-bench/app/server/data.mjs';
 import { PILOT_NOTES } from '../apps/skills-bench/app/server/pilot.mjs';
 import { contract, exportFiles } from '../apps/skills-bench/plugins/obsidian/server.mjs';
 import {
-  EXP, EVIL, TASKS, RUNS, runsWithOutput, inputOf, pilotInput, notesOf, scan, frontMatter, tables, wikilinks, stemOf,
+  EXP, EVIL, TASKS, runsWithOutput, inputOf, pilotInput, notesOf, scan, frontMatter, tables, wikilinks, stemOf, expected,
+  evilInput, filesOf,
 } from './fixtures/skills-bench/plugins/obsidian/helpers.mjs';
 
 const D = runsWithOutput();
@@ -21,21 +22,6 @@ const ONE = inputOf(D, 'tdd', 'parse-dates');
 const MB = 1024 * 1024;
 const paths = (r) => r.files.map((f) => f.path.join('/'));
 const skillOfPath = (p) => p.split('/')[1];
-
-/** The paths a full export of `skill` writes for `tasks`, the copies of tdd/parse-dates/with/1 included. */
-function expected(skill, tasks) {
-  const out = [`wiki/${skill}/${skill}--${EXP}.md`];
-  for (const t of tasks) {
-    out.push(`wiki/${skill}/${skill}--${EXP}--${t}.md`);
-    for (const r of RUNS) {
-      out.push(`outputs/${skill}/${skill}--${EXP}--${t}--${r}.md`);
-      const raw = `raw/${skill}/${EXP}/${t}/${r.replace('-', '/')}`;
-      out.push(`${raw}/result.json`);
-      if (skill === 'tdd' && t === 'parse-dates' && r === 'with-1') out.push(`${raw}/transcript.jsonl`, `${raw}/changes.diff`);
-    }
-  }
-  return out;
-}
 
 test('the module names the contract, and an experiment export writes the expected paths', () => {
   assert.equal(contract, 'skills-bench-plugin/1');
@@ -64,25 +50,10 @@ test('every path passes the core part rule and the result passes the core checks
   }
 });
 
-/** The tdd/parse-dates input with one kind of text set to EVIL in its with-1 run. */
-function evilInput(kind) {
-  const x = structuredClone(ONE);
-  const t = x.skills[0].tasks[0];
-  const run = t.runs[0];
-  if (kind === 'prompt') t.prompt = EVIL;
-  if (kind === 'final') run.finalText = EVIL;
-  if (kind === 'diff') run.diff = { text: EVIL, truncated: false };
-  if (kind === 'file') run.files = [{ path: 'a.txt', text: EVIL, binary: false, truncated: false }];
-  if (kind === 'path') run.files = [{ path: '<iframe id=a>.txt', text: 'x', binary: false, truncated: false }];
-  if (kind === 'detail') run.record.grade.checks[0].detail = EVIL;
-  if (kind === 'error') run.record.gradeError = EVIL;
-  return x;
-}
-
 for (const kind of ['prompt', 'final', 'diff', 'file', 'path', 'detail', 'error']) {
   test(`run text (${kind}) stays inside a fence it cannot close`, () => {
     let inside = 0;
-    for (const [p, text] of notesOf(exportFiles(evilInput(kind)))) {
+    for (const [p, text] of notesOf(exportFiles(evilInput(ONE, kind)))) {
       const { outside, blocks } = scan(text);
       for (const l of outside) assert.doesNotMatch(l, /<iframe/, `${p}: ${l}`);
       inside += blocks.filter((b) => b.includes('<iframe id=a>')).length;
@@ -92,7 +63,7 @@ for (const kind of ['prompt', 'final', 'diff', 'file', 'path', 'detail', 'error'
 }
 
 test('the prompt, the final text and the diff are fenced whole; a null prompt says so', () => {
-  const notes = notesOf(exportFiles(evilInput('prompt')));
+  const notes = notesOf(exportFiles(evilInput(ONE, 'prompt')));
   assert.ok(scan(notes.get(`wiki/tdd/tdd--${EXP}--parse-dates.md`)).blocks.includes(EVIL.slice(0, -1)));
   assert.match(notesOf(exportFiles(ONE)).get(`wiki/tdd/tdd--${EXP}--parse-dates.md`), /^No prompt was recorded\.$/m);
   const out = notesOf(exportFiles(ONE)).get(`outputs/tdd/tdd--${EXP}--parse-dates--with-1.md`);
@@ -107,7 +78,7 @@ const KEYS = {
 };
 KEYS.task = [...KEYS.wiki, 'task'];
 KEYS.outputs = [...KEYS.task, 'arm', 'n'];
-const YAML_PRINTABLE = /^[\t\n\r -~\u0085\u00a0-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]*$/u;
+const YAML_PRINTABLE = /^[\t\n\r -~\u0085\u00a0-\ud7ff\ue000-\ufefe\uff00-\ufffd\u{10000}-\u{10ffff}]*$/u;
 
 test('front matter: JSON-quoted values with the listed keys; a hostile model stays on its own line', () => {
   const x = structuredClone(ONE);
@@ -131,15 +102,16 @@ test('front matter: JSON-quoted values with the listed keys; a hostile model sta
   }
 });
 
-test('every wikilink names a note of the same skill that the export writes, with no alias', () => {
-  const r = exportFiles(FULL);
-  const stems = new Set(paths(r).filter((p) => p.endsWith('.md')).map(stemOf));
-  for (const [p, text] of notesOf(r)) {
-    const links = wikilinks(scan(text).outside);
-    assert.ok(links.length > 0, p);
-    for (const l of links) {
-      assert.ok(l.startsWith(`${skillOfPath(p)}--`), `${p}: ${l}`);
-      assert.ok(stems.has(l), `${p}: ${l}`);
+test('every wikilink names a note of the same skill that the same export writes, with no alias, in both scopes', () => {
+  for (const r of [exportFiles(FULL), exportFiles(ONE)]) {
+    const stems = new Set(paths(r).filter((p) => p.endsWith('.md')).map(stemOf));
+    for (const [p, text] of notesOf(r)) {
+      const links = wikilinks(scan(text).outside);
+      assert.equal(links.length > 0, stemOf(p).split('--').length > 2, `${p}: only the skill note links nowhere`);
+      for (const l of links) {
+        assert.ok(l.startsWith(`${skillOfPath(p)}--`), `${p}: ${l}`);
+        assert.ok(stems.has(l), `${p}: ${l}`);
+      }
     }
   }
 });
@@ -175,7 +147,7 @@ test('a pilot export writes wiki notes only, with the pilot notes in each, and s
   for (const [p, text] of notesOf(r)) {
     for (const n of PILOT_NOTES) assert.ok(text.includes(`\n> ${n}\n`), `${p}: ${n}`);
     assert.equal(JSON.parse(Object.fromEntries(frontMatter(text)).experiment), id);
-    assert.ok(!text.includes('raw/') && !text.includes('--with-1]]'), p);
+    assert.ok(!text.includes('raw/') && !text.includes('--with-1]]') && !/Outputs:|Raw files/.test(text), p);
   }
 });
 
@@ -186,7 +158,9 @@ test('copies of transcript.jsonl and changes.diff only for a run that kept them'
   assert.deepEqual(kept.map((f) => f.copy), ['transcript.jsonl', 'changes.diff'].map((name) => ({ skill: 'tdd', task: 'parse-dates', arm: 'with', n: 1, name })));
   for (const f of copies) assert.equal(f.path.at(-1), f.copy.name);
   const task = notesOf(exportFiles(ONE)).get(`wiki/tdd/tdd--${EXP}--parse-dates.md`);
-  assert.ok(task.includes('`raw/tdd/2026-11-29/parse-dates/with/1/transcript.jsonl`'));
+  const copied = "Raw files (copied here when the bench could; the export's skipped list names any it could not): ";
+  const raw = 'raw/tdd/2026-11-29/parse-dates/with/1';
+  assert.ok(task.includes(`${copied}\`${raw}/result.json\`, \`${raw}/transcript.jsonl\`, \`${raw}/changes.diff\`.\n`), task);
   assert.ok(!task.includes('raw/tdd/2026-11-29/parse-dates/with/2/transcript.jsonl'));
 });
 
@@ -207,7 +181,7 @@ test('the skill note: the paired score interval and flag, not the outcome; table
   const skill = notes.get(`wiki/tdd/tdd--${EXP}.md`);
   assert.match(skill, /\+0\.300 \[0\.052, 0\.548\] over 3 tasks\. Flag: none\./);
   assert.ok(!skill.includes('[0.026, 0.274]'), 'the paired outcome is left out');
-  assert.match(skill, /^\| \[\[tdd--2026-11-29--parse-dates\]\] \| simple \| 0\.800 \| 0\.400 \| \+0\.400 \[-0\.053, 0\.853\] \| \+0\.667 \[-0\.059, 0\.939\] \|$/m);
+  assert.match(skill, /^\| parse-dates \| simple \| 0\.800 \| 0\.400 \| \+0\.400 \[-0\.053, 0\.853\] \| \+0\.667 \[-0\.059, 0\.939\] \|$/m);
   for (const [p, text] of notes) {
     for (const rows of tables(scan(text).outside)) for (const row of rows) assert.equal(row.length, rows[0].length, `${p}: ${row.join('|')}`);
   }
@@ -260,4 +234,86 @@ test('the size budget: a note stays under 4 MB and the export under 128 MB, with
   for (const s of all.skills) for (const t of s.tasks) for (const run of t.runs) run.files = Array.from({ length: 5 }, (_, i) => ({ path: `f${i}.txt`, text: part, binary: false, truncated: false }));
   const total = exportFiles(all).files.reduce((n, f) => n + (f.text === undefined ? 0 : Buffer.byteLength(f.text)), 0);
   assert.ok(total <= 128 * MB && total > 120 * MB, String(total));
+});
+
+const bytesOf = (r) => r.files.reduce((n, f) => n + (f.text === undefined ? 0 : Buffer.byteLength(f.text)), 0);
+const LOW = { note: 64 * 1024, export: 512 * 1024, slack: 8 * 1024 };
+const CAP = { note: 256 * 1024, export: 2 * MB, slack: 8 * 1024 };
+
+test('a lowered budget: the export cap holds with fixed text counted, and sizes are bytes, not characters', () => {
+  const all = structuredClone(FULL);
+  for (const s of all.skills) for (const t of s.tasks) for (const run of t.runs) run.files = [...filesOf(3, 'z'.repeat(30000), 'a'), ...filesOf(200, '', 'e')];
+  const r = exportFiles(all, CAP);
+  assert.ok(bytesOf(r) <= CAP.export && bytesOf(r) > CAP.export / 2, String(bytesOf(r)));
+  assert.ok(r.skipped.some((s) => /--without-3\.md: files left out: the export reached its size budget$/.test(s)), r.skipped.join('\n'));
+  assert.match(notesOf(r).get(`outputs/tdd/tdd--${EXP}--slugify--without-3.md`), /^Files left out: the export reached its size budget\.$/m);
+  const euro = structuredClone(ONE);
+  euro.skills[0].tasks[0].runs[0].files = filesOf(3, String.fromCharCode(0x20ac).repeat(25000));
+  for (const [p, text] of notesOf(exportFiles(euro, LOW))) assert.ok(Buffer.byteLength(text) <= LOW.note, `${p}: ${Buffer.byteLength(text)}`);
+});
+
+test('an unknown flag or difficulty from the data never reaches prose', () => {
+  const x = structuredClone(FULL);
+  const s = x.skills[1].summary;
+  const H = '<iframe id=f>';
+  Object.assign(s.paired.score, { flag: H });
+  Object.assign(s.byDifficulty.simple.score, { flag: H });
+  Object.assign(s.startRate, { flag: H });
+  Object.assign(s.tasks[0], { difficulty: '<iframe id=d>' });
+  Object.assign(s.tasks[0].score, { flag: H });
+  Object.assign(s.tasks[0].arms.with, { flag: H });
+  for (const [p, text] of notesOf(exportFiles(x))) assert.ok(!text.includes('<iframe'), p);
+});
+
+test('a skill or task named a--b, given straight to the exporter, is left out by the registry rule', () => {
+  const skill = structuredClone(ONE);
+  skill.skills[0].name = 'a--b';
+  assert.deepEqual(exportFiles(skill), { files: [], skipped: ['skill "a--b": left out: not a registry name (lowercase letters and digits, words joined by single -)'] });
+  const task = structuredClone(ONE);
+  task.skills[0].tasks[0].task = 'a--b';
+  const r = exportFiles(task);
+  assert.deepEqual(paths(r), [`wiki/tdd/tdd--${EXP}.md`]);
+  assert.match(r.skipped[0], /^task "tdd\/a--b": left out: its note name is not a registry name/);
+});
+
+test('two skills with a task of the same name: each task note holds only its own skill\'s numbers', () => {
+  const x = structuredClone(FULL);
+  const [bug, tdd] = x.skills;
+  const i = bug.summary.tasks.findIndex((t) => t.task === 'off-by-one');
+  bug.summary.tasks[i].task = 'parse-dates';
+  bug.tasks.find((t) => t.task === 'off-by-one').task = 'parse-dates';
+  bug.summary.tasks[i].arms.with.meanScore = 0.123;
+  tdd.summary.tasks.find((t) => t.task === 'parse-dates').arms.with.meanScore = 0.987;
+  const notes = notesOf(exportFiles(x));
+  const b = notes.get(`wiki/bug-fix/bug-fix--${EXP}--parse-dates.md`);
+  const t = notes.get(`wiki/tdd/tdd--${EXP}--parse-dates.md`);
+  assert.ok(b.includes('| 0.123 |') && !b.includes('0.987'));
+  assert.ok(t.includes('| 0.987 |') && !t.includes('0.123'));
+});
+
+test('a skill, a task or a run the input names twice is written once, with a skipped line', () => {
+  const x = structuredClone(FULL);
+  x.skills.push(structuredClone(x.skills[1]));
+  const r = exportFiles(x);
+  assert.deepEqual(paths(r), paths(exportFiles(FULL)));
+  assert.deepEqual(r.skipped, ['skill "tdd": left out: the input names it twice']);
+  const y = structuredClone(ONE);
+  const t = y.skills[0].tasks[0];
+  t.runs.push(structuredClone(t.runs[0]));
+  y.skills[0].tasks.push(structuredClone(t));
+  const q = exportFiles(y);
+  assert.deepEqual(paths(q), paths(exportFiles(ONE)));
+  assert.deepEqual(q.skipped, ['run "tdd/parse-dates/with/1": left out: the input names it twice', 'task "tdd/parse-dates": left out: the input names it twice']);
+});
+
+test('NaN shows as none; an interval shows its flag once', () => {
+  const x = structuredClone(ONE);
+  const run = x.skills[0].tasks[0].runs[0];
+  x.skills[0].summary.tasks[0].arms.with.meanScore = NaN;
+  Object.assign(run.record, { seconds: NaN, grade: { ...run.record.grade, score: NaN } });
+  const notes = notesOf(exportFiles(x));
+  for (const [p, text] of notes) assert.ok(!text.includes('NaN'), p);
+  assert.match(notes.get(`wiki/tdd/tdd--${EXP}--parse-dates.md`), /^- with 1: score none, .* seconds none,/m);
+  const lru = notesOf(exportFiles(FULL)).get(`wiki/tdd/tdd--${EXP}--lru-cache.md`);
+  assert.match(lru, /^- Score \(Welch\): none\. Flag: fewer than 2 graded runs\.$/m);
 });

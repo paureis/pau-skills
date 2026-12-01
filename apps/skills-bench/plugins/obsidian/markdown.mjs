@@ -73,18 +73,27 @@ export const callout = (title, lines) => `> [!note] ${title}\n${lines.flatMap((l
 
 /**
  * A note being written: add() takes fixed text, block() takes run text into a fence when the note and the export have
- * room for it, else the `cut` line and a skipped line. budget is { used, skip } shared by the export; done() counts
- * the note into it.
+ * room for it, else the `cut` line and a skipped line. Every size is in UTF-8 bytes. budget is shared by the export:
+ * { limits, used, reserve, spent, skip }. reserve is kept back for the fixed text of every note, so the export cap
+ * holds; once a block does not fit the export, spent is true and no more run text is taken. done() counts the note.
  */
 export class Note {
   constructor(name, budget) { this.name = name; this.budget = budget; this.parts = []; this.size = 0; }
   add(s) { this.parts.push(s); this.size += Buffer.byteLength(s, 'utf8'); return this; }
+  get spent() { return this.budget.spent; }
   block(text, info, what, cut) {
     const f = fence(text, info);
     const b = Buffer.byteLength(f, 'utf8');
-    if (this.size + b <= BUDGET.note - BUDGET.slack && this.budget.used + this.size + b <= BUDGET.export - BUDGET.slack) return this.add(f);
-    this.budget.skip(`${this.name}: ${what} left out: past the size budget (4 MB a note, 128 MB an export)`);
+    const { limits } = this.budget;
+    if (!this.budget.spent && this.budget.used + this.size + b > limits.export - this.budget.reserve) this.budget.spent = true;
+    if (!this.budget.spent && this.size + b <= limits.note - limits.slack) return this.add(f);
+    this.budget.skip(`${this.name}: ${what} left out: past the size budget`);
     return this.add(`${cut}\n`);
+  }
+  /** The rest of a run's files as one line, once the export's budget is spent. */
+  filesLeftOut() {
+    this.budget.skip(`${this.name}: files left out: the export reached its size budget`);
+    return this.add('Files left out: the export reached its size budget.\n\n');
   }
   done() { const text = this.parts.join(''); this.budget.used += this.size; return text; }
 }

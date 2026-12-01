@@ -39,6 +39,39 @@ export const inputOf = (d, skill = null, task = null, experiment = EXP, results 
 /** The pilot round's input, read from apps/skills-bench/results. */
 export const pilotInput = (d) => inputOf(d, null, null, 'pilot-2026-11-28-5fd5', repo('apps', 'skills-bench', 'results'));
 
+/** The paths a full export of `skill` writes for `tasks`, the copies of tdd/parse-dates/with/1 included. */
+export function expected(skill, tasks) {
+  const out = [`wiki/${skill}/${skill}--${EXP}.md`];
+  for (const t of tasks) {
+    out.push(`wiki/${skill}/${skill}--${EXP}--${t}.md`);
+    for (const r of RUNS) {
+      out.push(`outputs/${skill}/${skill}--${EXP}--${t}--${r}.md`);
+      const raw = `raw/${skill}/${EXP}/${t}/${r.replace('-', '/')}`;
+      out.push(`${raw}/result.json`);
+      if (skill === 'tdd' && t === 'parse-dates' && r === 'with-1') out.push(`${raw}/transcript.jsonl`, `${raw}/changes.diff`);
+    }
+  }
+  return out;
+}
+
+/** A copy of a one-task input with one kind of text set to EVIL in its first run. */
+export function evilInput(base, kind) {
+  const x = structuredClone(base);
+  const t = x.skills[0].tasks[0];
+  const run = t.runs[0];
+  if (kind === 'prompt') t.prompt = EVIL;
+  if (kind === 'final') run.finalText = EVIL;
+  if (kind === 'diff') run.diff = { text: EVIL, truncated: false };
+  if (kind === 'file') run.files = [{ path: 'a.txt', text: EVIL, binary: false, truncated: false }];
+  if (kind === 'path') run.files = [{ path: '<iframe id=a>.txt', text: 'x', binary: false, truncated: false }];
+  if (kind === 'detail') run.record.grade.checks[0].detail = EVIL;
+  if (kind === 'error') run.record.gradeError = EVIL;
+  return x;
+}
+
+/** `n` files of a run, each holding `text`. */
+export const filesOf = (n, text, name = 'f') => Array.from({ length: n }, (_, i) => ({ path: `${name}${i}.txt`, text, binary: false, truncated: false }));
+
 /** The text entries of a result as a Map of path to text. */
 export const notesOf = (result) => new Map(result.files.filter((f) => Object.hasOwn(f, 'text')).map((f) => [f.path.join('/'), f.text]));
 

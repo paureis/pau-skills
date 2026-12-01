@@ -15,9 +15,10 @@ const bounds = (w) => (Number.isFinite(w?.lo) && Number.isFinite(w?.hi) ? `[${nu
 
 /**
  * The note of one skill in one experiment: its paired score interval, by difficulty, its start rate and a row per task
- * of its summary. taskStem(task) is the task note's name, or null for a task the export leaves out.
+ * of its summary, each named in plain text (a task export writes one task note, so the table links to none).
+ * named(task) is true for a task name that may be shown.
  */
-export function skillNote(b, summary, taskStem, budget, name) {
+export function skillNote(b, summary, named, budget, name) {
   const n = new Note(name, budget);
   n.add(head(b)).add(`# ${b.skill} in ${b.experiment}\n\n`);
   n.add("One skill in one experiment: each number is a task's outcome with this skill against without it, from this skill's runs only.\n\n");
@@ -39,13 +40,12 @@ export function skillNote(b, summary, taskStem, budget, name) {
   let left = 0;
   const rows = [];
   for (const t of Array.isArray(summary?.tasks) ? summary.tasks : []) {
-    const stem = taskStem(t?.task);
-    if (!stem) { left += 1; continue; }
-    rows.push([`[[${stem}]]`, difficulty(t.difficulty), num(t.arms?.with?.meanScore), num(t.arms?.without?.meanScore),
+    if (!named(t?.task)) { left += 1; continue; }
+    rows.push([t.task, difficulty(t.difficulty), num(t.arms?.with?.meanScore), num(t.arms?.without?.meanScore),
       interval(t.score?.diff, t.score, true), interval(t.pass?.diff, t.pass, true)]);
   }
   n.add(table(['Task', 'Difficulty', 'With mean score', 'Without mean score', 'Score difference (Welch)', 'Pass rate difference'], rows));
-  if (left) n.add(`\nLeft out of this table: ${left} tasks whose note names are not registry names or are too long.\n`);
+  if (left) n.add(`\nLeft out of this table: ${left} tasks whose names are not registry names.\n`);
   return n.done();
 }
 
@@ -73,11 +73,12 @@ export function taskNote(b, t, st, runs, skillStem, budget, name) {
   n.add(`- Pass rate (Newcombe): ${interval(st?.pass?.diff, st?.pass)}. Flag: ${flag(st?.pass?.flag)}.\n`);
   n.add('\n## Runs\n\n');
   if (!b.pilot) n.add('Raw files are named by their path in the export folder.\n\n');
+  const copied = "Raw files (copied here when the bench could; the export's skipped list names any it could not)";
   for (const { run, outputs, raws } of runs) {
     const r = run.record ?? {};
     let line = `- ${run.arm} ${run.n}: score ${num(r.grade?.score)}, pass ${yesNo(r.grade?.pass)}, finished ${yesNo(r.finished)}, `
       + `cost ${dollars(r.costMicros)}, seconds ${seconds(r.seconds)}, skill started ${yesNo(r.skillStarted)}.`;
-    if (!b.pilot) line += ` Outputs: ${outputs ? `[[${outputs}]]` : NONE}. Raw files: ${raws.length ? raws.map((p) => `\`${p}\``).join(', ') : NONE}.`;
+    if (!b.pilot) line += ` Outputs: ${outputs ? `[[${outputs}]]` : NONE}. ${copied}: ${raws.length ? raws.map((p) => `\`${p}\``).join(', ') : NONE}.`;
     n.add(`${line}\n`);
   }
   return n.done();
@@ -104,7 +105,8 @@ export function outputsNote(b, task, run, taskStem, budget, name) {
     n.block(run.diff.text, 'diff', 'the diff', CUT('diff'));
   } else n.add('No diff was kept.\n');
   n.add('\n## Files\n\n');
-  files.forEach((f, i) => {
+  for (const [i, f] of files.entries()) {
+    if (n.spent) { n.filesLeftOut(); break; }
     n.add(`### File ${i + 1}\n\n`);
     n.block(String(f.path), '', `file ${i + 1}: path`, CUT('path of this file')).add('\n');
     if (f.binary || typeof f.text !== 'string') n.add('Binary, not shown.\n\n');
@@ -112,7 +114,7 @@ export function outputsNote(b, task, run, taskStem, budget, name) {
       if (f.truncated) n.add('The bench cut this file.\n\n');
       n.block(f.text, '', `file ${i + 1}: text`, CUT('text of this file')).add('\n');
     }
-  });
+  }
   if (!files.length) n.add('No files were kept.\n\n');
   if (run.filesOmitted) n.add(`${count(run.filesOmitted)} more files were left out by the bench.\n\n`);
   const r = run.record ?? {};
@@ -123,4 +125,15 @@ export function outputsNote(b, task, run, taskStem, budget, name) {
   }
   if (typeof r.gradeError === 'string') n.add('\nThe grade error:\n\n').block(r.gradeError, '', 'the grade error', CUT('grade error'));
   return n.done();
+}
+
+/**
+ * The bytes kept back from run text for the fixed text of every note, so the export cap holds once run text is cut:
+ * per note its front matter (names at their longest) and 4 KB, per run line of a task note 3 KB, per table row 512.
+ */
+export function reserveOf(b, { notes, runs, rows }) {
+  const long = 'x'.repeat(128);
+  const fixed = Buffer.byteLength(head({ ...b, skill: long }, [['task', long], ['arm', 'without'], ['n', Number.MAX_SAFE_INTEGER]]), 'utf8')
+    + (b.pilot ? Buffer.byteLength(callout('Pilot round', b.notes), 'utf8') : 0);
+  return notes * (fixed + 4096) + runs * 3072 + rows * 512;
 }
