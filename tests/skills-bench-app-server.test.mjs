@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo } from './helpers.mjs';
-import { appSandbox, start, startCommand, request, get, json, SETTINGS } from './fixtures/skills-bench/app/helpers.mjs';
+import { appSandbox, start, startCommand, exited, request, get, json, SETTINGS } from './fixtures/skills-bench/app/helpers.mjs';
 import { until, KEY } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
 import { parseArgs } from '../apps/skills-bench/app.mjs';
 
@@ -17,12 +17,12 @@ test('usage mistakes exit 2, and a runs folder inside the repository exits 1 wit
   const s = appSandbox();
   for (const args of [['--bogus'], ['--port'], ['--port', 'x'], ['--port', '70000'], ['--runs', s.runs, '--runs', s.runs], ['--pass-env'],
     ['--pass-env', 'ANTHROPIC_API_KEY'], ['--pass-env', 'HOME'], ['--pass-env', 'CLAUDE_CONFIG_DIR'], ['--pass-env', 'A-B'], ['extra']]) {
-    const end = await startCommand(s, args).done;
+    const end = await exited(startCommand(s, args));
     assert.equal(end.code, 2, `${args.join(' ')}: ${end.stderr}`);
     assert.match(end.stderr, /usage: node apps\/skills-bench\/app\.mjs/);
   }
   const inside = repo('apps', 'skills-bench', 'no-such-runs-folder');
-  const end = await startCommand(s, ['--port', '0', '--runs', inside]).done;
+  const end = await exited(startCommand(s, ['--port', '0', '--runs', inside]));
   assert.equal(end.code, 1, end.stderr);
   assert.match(end.stderr, /refused: the runs folder .* is inside the repository/);
   assert.equal(existsSync(inside), false);

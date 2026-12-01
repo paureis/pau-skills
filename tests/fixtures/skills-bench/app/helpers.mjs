@@ -3,6 +3,7 @@
 // custom Host), and experiments copied or written into the sandbox runs folder. Nothing here can start the real claude:
 // on import, this process's own SKILL_EVAL_CLAUDE is the chat fake and its TMPDIR a temp folder of its own, and every
 // app gets an env with a fake and the sandbox HOME and TMPDIR.
+import { after } from 'node:test';
 import { request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,18 @@ process.env.TMPDIR = tempDir('bench-app-');
 
 const { startApp } = await import('../../../../apps/skills-bench/app.mjs');
 
+// Every app a test starts is stopped when the file's tests end, passed or failed, so a failure never leaves a server,
+// an engine or an app command running and the test process waiting for it.
+const apps = new Set();
+const commands = new Set();
+after(async () => {
+  for (const c of commands) c.kill('SIGKILL');
+  for (const app of apps) {
+    for (const j of app.jobs.running()) j.child.kill('SIGKILL');
+    await app.close();
+  }
+});
+
 /** A sandbox (engine helpers) with an empty results folder and the app's env: { ...s, results, env }. */
 export function appSandbox(extraEnv = {}) {
   const s = sandbox();
@@ -38,6 +51,7 @@ export async function start(s, options = {}) {
     port: 0, runs: s.runs, results: s.results, settings: SETTINGS, passEnv: PASS, env: s.env, log: (l) => logged.push(l), ...options,
   });
   app.logged = logged;
+  apps.add(app);
   return app;
 }
 
@@ -134,6 +148,15 @@ export function startCommand(s, args, extraEnv = {}) {
   const buf = { stdout: '', stderr: '' };
   child.stdout.setEncoding('utf8').on('data', (d) => { buf.stdout += d; });
   child.stderr.setEncoding('utf8').on('data', (d) => { buf.stderr += d; });
-  const done = new Promise((r) => child.on('close', (code, signal) => r({ code, signal, ...buf })));
+  commands.add(child);
+  const done = new Promise((r) => child.on('close', (code, signal) => { commands.delete(child); r({ code, signal, ...buf }); }));
   return { child, done, buf };
+}
+
+/** The end of an app command that should exit by itself; after ms it is killed, so a test that waits never hangs. */
+export async function exited(cmd, ms = 15000) {
+  const timer = setTimeout(() => cmd.child.kill('SIGKILL'), ms);
+  const end = await cmd.done;
+  clearTimeout(timer);
+  return end;
 }

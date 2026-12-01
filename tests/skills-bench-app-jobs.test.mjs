@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  appSandbox, start, get, send, json, events, lineTexts, startCommand, request, SETTINGS,
+  appSandbox, start, get, send, json, events, lineTexts, startCommand, exited, request, SETTINGS,
 } from './fixtures/skills-bench/app/helpers.mjs';
 import { runLogs, results, experimentDir, filesUnder, until, leftRoots, readJson } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
 import { engineEnv, engineArgs, Jobs, MAX_JOBS } from '../apps/skills-bench/app/server/jobs.mjs';
@@ -124,7 +124,7 @@ test('a closed stream never stops a job: it runs to the end, and a new client ge
 test('SIGTERM to the app stops a running engine with SIGINT: aborted records, no run folder left, exit 0', T, async () => {
   const s = appSandbox({ FAKE_ENGINE_MODE: 'wait' });
   const cmd = startCommand(s, ['--port', '0', '--runs', s.runs, '--results', s.results, '--settings', join(s.dir, '..', 'none.json')]);
-  const bad = await cmd.done;
+  const bad = await exited(cmd);
   assert.equal(bad.code, 1, 'control: missing settings are refused');
   const app = startCommand(s, ['--port', '0', '--runs', s.runs, '--results', s.results, '--settings', SETTINGS, '--pass-env', 'FAKE_ENGINE_LOG', 'FAKE_ENGINE_MODE']);
   await until(() => /Skills Bench on http:\/\/127\.0\.0\.1:\d+\//.test(app.buf.stdout), 20000, 'the first line');
