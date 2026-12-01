@@ -2,26 +2,27 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-second batch (Q47 Skills Bench design directions, pull request 115, no release) is done. Next: **Q48**
-the Skills Bench app (decision 39), then Q49 to Q52. Fill the item below with "Q48 the Skills Bench app
-(docs/backlog/q48.md), in the <direction> direction from apps/skills-bench/design/". Before any brief, the owner names
-the direction from Q47 and answers the open questions in `apps/skills-bench/design/DESIGN.md` (whether the Skills list
-shows a bar per skill, controls in the data, full screen as a layout mode); if the kickoff does not say, ask first.
-Q48 builds in `apps/` and changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit
-the thirty-second batch" (`docs/backlog/things-that-bit/batch-32.md`) and the thirty-first's first.
+The thirty-third batch (Q48 the Skills Bench app, pull request 117, no release) is done. Next: **Q49** Skills
+Bench plug-ins and the first add-ons (decision 39), then Q50 to Q52. Fill the item below with "Q49 Skills Bench
+plug-ins and the first add-ons (docs/backlog/q49.md), on the app in apps/skills-bench/app/". Before any brief, the
+owner settles the scope: which add-ons Q49 builds first (Obsidian export, Whisper voice, scheduled runs), whether a
+plug-in may add a server route or only a panel, a command and an exporter, and whether the Jev router link is read
+first. If the kickoff does not say, ask first. Add-ons stay optional, so the core still needs only Node. Q49 builds in
+`apps/` and changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit the
+thirty-third batch" (`docs/backlog/things-that-bit/batch-33.md`) and the thirty-second's first.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-third batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-fourth batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-31.md and
-   batch-32.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-32.md and
+   batch-33.md.
 3. The files the item names.
 
 First, before any brief:
@@ -31,11 +32,13 @@ First, before any brief:
 - Run git fetch origin main first: this clone is shallow and its origin/main can be stale.
 - Read the base commit before you write it into any brief, and push the working branch at it before dispatch.
 - Work the lean-subagent-dev way: a read-only plan check of the brief that builds the slice in a clone and tries
-  mutations of its own, and a fresh reviewer. Commits carry the harness's two attribution trailers.
+  mutations of its own, and a fresh reviewer that also tries mutations of its own aimed at weak spots. Commits carry
+  the harness's two attribution trailers.
 
 Rules that matter most:
 - Scripts and tests use the Node standard library only. Plain English, no em or en dashes; no tracked file over its
-  size limit.
+  size limit. No test may reach the real claude (it is installed in the container); test helpers set the fake in
+  process.env.
 - Every new test fails without the change: prove each with mutate.sh (it prints RESULT: CAUGHT) and report every
   "# tests" line. In a file that holds its own tests, anchor each sed pattern to the code line.
 - Before merging the builder's work, check `git log <base>..<branch>` on both the harness branch and any branch the

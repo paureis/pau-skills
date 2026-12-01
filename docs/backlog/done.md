@@ -76,6 +76,18 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-01: the thirty-third batch, Q48 the Skills Bench app, merged as
+  [pull request 117](https://github.com/paureis/pau-skills/pull/117), with no release (no plugin changed). The app in
+  the workbench direction on the owner's four answers: `node apps/skills-bench/app.mjs`, a server on 127.0.0.1 and its
+  API (slice 1), then the UI on that API (slice 2). Each slice had a read-only plan check that built spikes in a clone,
+  one builder, a fresh reviewer that tried its own mutations, and one fix round. 2,732 tests (2,662 before). With the
+  roster:
+  - Worked: the plan checks found 11 and 13 false assumptions (a chat test that could start the real claude, fetch
+    hiding traversal, an event stream that replays forever, fixtures with no data); the reviewers' mutations found ten
+    tests that guarded nothing and two must-fixes (a chat child left running at shutdown, a jobs popover off screen on a
+    phone); slice 2 starting from slice 1's merged API kept the browser check real.
+  - Did not: both builders wrote code before tests in places; the container restarted during a fix round (resumed with
+    SendMessage); macOS CI failed on a test file pair that differs only by case.
 - 2026-11-30: the thirty-second batch, Q47 Skills Bench design directions, merged as
   [pull request 115](https://github.com/paureis/pau-skills/pull/115), with no release (no plugin changed). Three
   clickable static prototypes in `apps/skills-bench/design/` (`workbench`, `paper`, `os`), each with the same seven
