@@ -87,10 +87,13 @@ export async function startApp(options = {}) {
   return {
     url: `http://127.0.0.1:${app.port}/`, port: app.port, runs, token: app.token, server, jobs,
     close,
-    /** Stops taking connections, stops every engine with SIGINT and waits for each (SIGTERM after graceMs). */
+    /**
+     * Stops taking connections, kills a running chat's process group and removes its scratch folder, and stops every
+     * engine with SIGINT, waiting for each (SIGTERM after graceMs).
+     */
     async shutdown(graceMs) {
       const closed = close();
-      await jobs.stopAll(graceMs);
+      await Promise.all([app.chat.stop(), jobs.stopAll(graceMs)]);
       await closed;
     },
   };

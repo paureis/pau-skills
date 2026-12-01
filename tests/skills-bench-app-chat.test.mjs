@@ -1,19 +1,25 @@
 // The Skills Bench app's side chat (apps/skills-bench/app/server/chat.mjs): the child is the chat fake (its log shows
 // the call), started with --tools and an empty string, --max-budget-usd and the model; the prompt comes over stdin and
-// holds the task; the scratch folder under the sandbox TMPDIR is removed; and a second chat at once gets 409.
+// holds the task; the scratch folder under the sandbox TMPDIR is removed; a second chat at once gets 409; a chat
+// that times out, or is cut short by the app's shutdown, has its whole process group killed and its scratch removed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { appSandbox, start, send, json, copyExperiment, CHAT_FAKE } from './fixtures/skills-bench/app/helpers.mjs';
-import { until } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
-import { chatArgv, chatCommand, chatPrompt, CONTEXT_MAX } from '../apps/skills-bench/app/server/chat.mjs';
+import {
+  appSandbox, start, send, json, copyExperiment, startCommand, exited, request, CHAT_FAKE, SETTINGS, PASS,
+} from './fixtures/skills-bench/app/helpers.mjs';
+import { until, alive } from './fixtures/skills-bench/engine/experiment/helpers.mjs';
+import { Chat, chatArgv, chatCommand, chatPrompt, CONTEXT_MAX } from '../apps/skills-bench/app/server/chat.mjs';
 
 const T = { timeout: 60000 };
 const ASK = { experiment: '2026-11-29', skill: 'bug-fix', task: 'off-by-one', question: 'Why did the with arm score higher?', model: 'fake-chat-model', auth: 'api-key' };
 
-/** The chat fake's log records. */
-const chats = (s) => (existsSync(s.log) ? readdirSync(s.log).filter((n) => n.endsWith('-chat.json')).map((n) => JSON.parse(readFileSync(join(s.log, n), 'utf8'))) : []);
+/** The chat fake's log records, each with its pid (from the file name). */
+const chats = (s) => (existsSync(s.log) ? readdirSync(s.log).filter((n) => n.endsWith('-chat.json'))
+  .map((n) => ({ pid: Number(n.split('-')[0]), ...JSON.parse(readFileSync(join(s.log, n), 'utf8')) })) : []);
+const scratches = (s) => readdirSync(s.tmp).filter((n) => n.startsWith('bench-chat-'));
+const PROMPT = { model: 'fake-chat-model', auth: 'api-key', prompt: 'q?' };
 
 async function setup(extraEnv = {}) {
   const s = appSandbox({ SKILL_EVAL_CLAUDE: CHAT_FAKE, ...extraEnv });
@@ -106,4 +112,44 @@ test('the command comes from the app env, and the context is capped at 60,000 ch
   const p = chatPrompt({ question: 'q?', skill: 'k', task: 't', prompt: 'do it', taskSummary: {}, runs });
   assert.ok(p.length < CONTEXT_MAX + 2000, String(p.length));
   assert.match(p, /context cut at 60000 characters/);
+});
+
+test('SIGTERM to the app during a chat kills the chat process group and removes its scratch folder', T, async () => {
+  const s = appSandbox({ SKILL_EVAL_CLAUDE: CHAT_FAKE, FAKE_ENGINE_MODE: 'hold' });
+  copyExperiment(s, '2026-11-29');
+  const app = startCommand(s, ['--port', '0', '--runs', s.runs, '--results', s.results, '--settings', SETTINGS, '--pass-env', ...PASS]);
+  await until(() => /127\.0\.0\.1:\d+\//.test(app.buf.stdout), 20000, 'the first line');
+  const port = Number(/127\.0\.0\.1:(\d+)\//.exec(app.buf.stdout)[1]);
+  const token = json(await request(port, { path: '/api/session' })).token;
+  send({ port, token }, '/api/chat', ASK).catch(() => {});
+  await until(() => chats(s).length === 1, 20000, 'the chat');
+  const [log] = chats(s);
+  assert.equal(scratches(s).length, 1, 'control: the scratch folder is there while the chat runs');
+  app.child.kill('SIGTERM');
+  const end = await exited(app);
+  assert.equal(end.code, 0, end.stderr);
+  await until(() => !alive(log.pid) && !alive(log.grandchild), 2000, 'the chat process group to go').catch(() => {});
+  assert.equal(alive(log.pid), false, 'the chat fake is gone');
+  assert.equal(alive(log.grandchild), false, 'its grandchild is gone');
+  assert.deepEqual(scratches(s), [], 'no scratch folder is left');
+});
+
+test('a chat past its timeout is a 504: its whole process group is killed, its scratch removed, and the next chat may start', T, async () => {
+  const s = appSandbox({ SKILL_EVAL_CLAUDE: CHAT_FAKE, FAKE_ENGINE_MODE: 'hold' });
+  const chat = new Chat({ env: s.env, passEnv: PASS, timeoutMs: 1500 });
+  await assert.rejects(chat.ask(PROMPT, null), (e) => e.status === 504);
+  const [log] = chats(s);
+  assert.equal(chat.busy, false);
+  assert.deepEqual(scratches(s), []);
+  await until(() => !alive(log.pid) && !alive(log.grandchild), 2000, 'the chat process group to go').catch(() => {});
+  assert.equal(alive(log.pid), false, 'the chat fake is gone');
+  assert.equal(alive(log.grandchild), false, 'its grandchild is gone: the whole group was killed');
+});
+
+test('a chat whose scratch folder cannot be made does not block the next chat', T, async () => {
+  const s = appSandbox({ SKILL_EVAL_CLAUDE: CHAT_FAKE });
+  const chat = new Chat({ env: { ...s.env, TMPDIR: join(s.dir, 'no-such-folder') }, passEnv: PASS });
+  await assert.rejects(chat.ask(PROMPT, null), (e) => e.code === 'ENOENT');
+  assert.equal(chat.busy, false);
+  await assert.rejects(chat.ask(PROMPT, null), (e) => e.status !== 409 && e.code === 'ENOENT');
 });

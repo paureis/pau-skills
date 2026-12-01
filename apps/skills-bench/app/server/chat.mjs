@@ -53,11 +53,18 @@ export function chatPrompt({ question, skill, task, prompt, taskSummary, runs })
   ].join('\n');
 }
 
+/** SIGKILL to a detached child's whole process group, so nothing it started keeps running. */
+function killGroup(child) {
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is gone */ }
+}
+
 /** The chats of one app: at most one at a time. */
 export class Chat {
   constructor({ env, passEnv, timeoutMs = CHAT_TIMEOUT_SEC * 1000 }) {
     Object.assign(this, { env, passEnv, timeoutMs });
     this.busy = false;
+    this.child = null;
+    this.asking = null;
   }
 
   /** Asks; resolves { reply, costMicros, modelReported, finished }. heldKey is the key set on the page, if any. */
@@ -69,8 +76,11 @@ export class Chat {
     const plan = claude.authPlan({ auth, env: authEnv });
     if (plan.problem) throw bad('auth', plan.problem);
     this.busy = true;
-    const scratch = mkdtempSync(join(this.env.TMPDIR || tmpdir(), 'bench-chat-'));
+    let scratch = null;
+    let settle;
+    this.asking = new Promise((r) => { settle = r; });
     try {
+      scratch = mkdtempSync(join(this.env.TMPDIR || tmpdir(), 'bench-chat-'));
       const home = join(scratch, 'home');
       mkdirSync(home);
       const env = childEnv(authEnv, plan.realHome ? authEnv.HOME : home, [...plan.passEnv, ...this.passEnv]);
@@ -85,9 +95,17 @@ export class Chat {
         finished: last.subtype === 'success' && !last.is_error,
       };
     } finally {
-      rmSync(scratch, { recursive: true, force: true });
+      if (scratch) rmSync(scratch, { recursive: true, force: true });
       this.busy = false;
+      settle();
     }
+  }
+
+  /** On shutdown: kills the running chat's process group and waits until its scratch folder is removed. */
+  async stop() {
+    if (!this.busy) return;
+    if (this.child) killGroup(this.child);
+    await this.asking;
   }
 
   /** One child in its own process group, the prompt on stdin; the group is killed at the timeout. */
@@ -96,14 +114,16 @@ export class Chat {
       let stdout = '';
       let timedOut = false;
       const child = spawn(file, args, { cwd, env, stdio: ['pipe', 'pipe', 'ignore'], detached: true });
+      this.child = child;
       const timer = setTimeout(() => {
         timedOut = true;
-        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is gone */ }
+        killGroup(child);
       }, this.timeoutMs);
       child.stdout.setEncoding('utf8').on('data', (d) => { if (stdout.length < STDOUT_MAX) stdout += d; });
       // A child that exits before it reads all of stdin closes the pipe: EPIPE is not a crash.
       child.stdin.on('error', () => {});
       child.stdin.end(input);
+      child.on('exit', () => { this.child = null; });
       child.on('error', (e) => { clearTimeout(timer); done({ stdout, code: null, signal: null, error: e.code ?? e.message, timedOut }); });
       child.on('close', (code, signal) => { clearTimeout(timer); done({ stdout, code, signal, error: null, timedOut }); });
     });
