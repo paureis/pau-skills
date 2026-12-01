@@ -43,7 +43,7 @@ Rules that hold everywhere:
   `apps/skills-bench/engine/adapter-checks.json`. See The check record gate.
 - `usdPerMillionTokens` (optional): the token prices of each model, for an adapter whose agent reports tokens, not
   dollars. An object from model id to `{ "input", "cachedInput", "output" }`, each a string of US dollars per million
-  tokens above 0. A model id is 1 to 200 letters, digits and `. _ : @ / [ ] -`, starting with a letter or digit. A
+  tokens above 0 with at most 6 decimals. A model id is 1 to 200 letters, digits and `. _ : @ / [ ] -`, starting with a letter or digit. A
   missing or unknown price is a problem. The price of the run's model goes to the adapter's `read`; claude reports
   dollars and does not use it.
 - `n`: runs per arm per task, 1 to 20. `hardStopFactor`: 1 to 10. `parallel`: runs at once, 1 to 100.
