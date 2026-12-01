@@ -34,15 +34,15 @@ function problems(patch) {
 const PRICE = { input: '1.25', cachedInput: '0.125', output: '10' };
 const RESULT = (extra) => JSON.stringify({ type: 'result', subtype: 'success', num_turns: 1, ...extra });
 
-test('the registry holds claude only, and adapterOf returns its object', () => {
-  assert.deepEqual([...ADAPTERS.keys()], ['claude']);
+test('the registry holds claude and codex, and adapterOf returns claude\'s object', () => {
+  assert.deepEqual([...ADAPTERS.keys()], ['claude', 'codex']);
   assert.ok(ADAPTERS instanceof Map);
   assert.equal(adapterOf('claude'), claude);
 });
 
 test('adapterOf refuses an unknown id, constructor and __proto__ with the list of ids', () => {
-  for (const id of ['codex', 'constructor', '__proto__', 'toString', '', undefined, 'Claude']) {
-    assert.throws(() => adapterOf(id), (e) => e.message === 'adapter must be "claude"', String(id));
+  for (const id of ['constructor', '__proto__', 'toString', '', undefined, 'Claude']) {
+    assert.throws(() => adapterOf(id), (e) => e.message === 'adapter must be "claude" or "codex"', String(id));
   }
 });
 
@@ -81,9 +81,9 @@ test('claude read ignores a token price: its cost is the reported dollars', () =
 });
 
 test('settings: an adapter that is not registered is refused with the ids, and auth is checked against every adapter', () => {
-  assert.deepEqual(problems({ adapter: 'codex' }), ['adapter must be "claude"']);
-  assert.deepEqual(problems({ adapter: 'constructor' }), ['adapter must be "claude"']);
-  assert.deepEqual(problems({ adapter: 'codex', auth: 'sso' }), ['adapter must be "claude"', 'auth must be "login" or "api-key"']);
+  assert.deepEqual(problems({ adapter: 'other' }), ['adapter must be "claude" or "codex"']);
+  assert.deepEqual(problems({ adapter: 'constructor' }), ['adapter must be "claude" or "codex"']);
+  assert.deepEqual(problems({ adapter: 'other', auth: 'sso' }), ['adapter must be "claude" or "codex"', 'auth must be "login" or "api-key"']);
 });
 
 test('settings: an auth the adapter does not take is refused', () => {

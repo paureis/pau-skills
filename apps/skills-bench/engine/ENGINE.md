@@ -14,7 +14,7 @@ prices, the seeded plan, `list` and `plan`), `engine/experiment.mjs` (run, the s
 uses the merged modules as they are: registry and tasks (REGISTRY.md), the adapter and run folders (ADAPTERS.md),
 and reading and reporting (STATS.md).
 The tests are `tests/skills-bench-engine-run.test.mjs`, `-run-adapter.test.mjs`, `-e2e.test.mjs`, `-resume.test.mjs`,
-`-adapters.test.mjs` and `-gate.test.mjs`, with a fake claude and stub adapters; they never call a model. Node 20+,
+`-adapters.test.mjs` and `-gate.test.mjs`, with a fake claude and stub adapters (codex's tests: CODEX.md); they never call a model. Node 20+,
 standard library only.
 
 Rules that hold everywhere:
@@ -35,8 +35,8 @@ Rules that hold everywhere:
 ```
 
 - `registry`: the registry file, relative to the repository root, or absolute.
-- `adapter`: an id in the adapter registry (`engine/adapters/index.mjs`), the default for `run --adapter`. Only
-  `"claude"` is registered now.
+- `adapter`: an id in the adapter registry (`engine/adapters/index.mjs`), the default for `run --adapter`:
+  `"claude"` or `"codex"` (`run --adapter codex`, CODEX.md).
 - `auth`: one of the auth modes of that adapter (claude: `"login"` or `"api-key"`), the default for `run --auth`. With
   an adapter that is not registered, it is checked against the modes of every registered adapter.
 - `adapterChecks` (optional): the check record file, relative to the repository root, or absolute. Default
@@ -45,7 +45,7 @@ Rules that hold everywhere:
   dollars. An object from model id to `{ "input", "cachedInput", "output" }`, each a string of US dollars per million
   tokens above 0 with at most 6 decimals. A model id is 1 to 200 letters, digits and `. _ : @ / [ ] -`, starting with a letter or digit. A
   missing or unknown price is a problem. The price of the run's model goes to the adapter's `read`; claude reports
-  dollars and does not use it.
+  dollars and does not use it. codex reports tokens: with no price for its model, a finished run is charged its hard stop.
 - `n`: runs per arm per task, 1 to 20. `hardStopFactor`: 1 to 10. `parallel`: runs at once, 1 to 100.
 - `usdPerRun`: the price of one run of each difficulty, a string of US dollars above 0.
 - `allowTools`: tool rules added to every task's own `allowTools`, without duplicates.
@@ -82,7 +82,7 @@ picked and recorded. `--adapter` picks the adapter (default: the settings' `adap
 is refused (exit 1) with nothing written. `--auth` takes `login` or `api-key`; without it the auth is the settings'
 `auth` when the adapter takes it, else the adapter's first mode. A mode the adapter does not take is refused by its
 login plan. `--pass-env` passes more variables on to every run by name (it may not name `HOME` or an `ANTHROPIC_` or
-`CLAUDE_` variable other than the auth mode's own).
+`CLAUDE_` variable other than the auth mode's own; for codex, also an `OPENAI_` or `CODEX_` one).
 
 ```bash
 node apps/skills-bench/engine.mjs run --resume <experiment folder> --max-usd <x> [--adapter <id>] [--pass-env <NAME>...]
@@ -104,7 +104,7 @@ experiment folder instead. Exit 1 when the folder cannot be read. Problems with 
   default changes nothing. A difficulty without `--price` keeps its default.
 - The hard stop of a run is `hardStopFactor` x the price of its difficulty, given to the adapter as
   `maxBudgetMicros`. An adapter with `stopsOnCost` true has its agent stop itself there: claude takes it as
-  `--max-budget-usd` and checks it after a call, so one run can pass it. An adapter with `stopsOnCost` false is
+  `--max-budget-usd` and checks it after a call, so one run can pass it. An adapter with `stopsOnCost` false (codex) is
   stopped only by the task's timeout. Either way the engine records the real cost, says so in a note
   (`note: it cost $X, above its hard stop $Y`), and counts it in what is spent. When the spend passes the cap, the end
   line says `(over the cap: <id> checks the hard stop after a call)`, or for an adapter that does not stop on cost
@@ -250,6 +250,7 @@ needs none, and a claude run never reads the records file. The code is `engine/a
   record that failed refuses it, naming its date. A passing one is copied into `experiment.json` as `adapterCheck`.
 - An agent version other than the record's `agentVersion` is a `warning:` line, not a refusal.
 - The gate runs after the login check and before anything is written.
+- The `adapter-check` command, which runs the canary check and appends a record, pass or fail: CODEX.md.
 
 ## Cleanup
 

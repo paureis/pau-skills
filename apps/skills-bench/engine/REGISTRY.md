@@ -68,7 +68,7 @@ Kept from contract 1:
 - `slug` has letters, digits and `-` only, and no META_WORDS word in any form, whatever `allowWords` says.
 - `prompt.txt` is not empty, does not start with `/`, and holds no META_WORDS word outside `allowWords`.
 - `start/` exists, with no `.git`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `AGENTS.override.md`, none of
-  every registered adapter's project folders (`.claude` for claude), and no file or folder name with a META_WORDS
+  every registered adapter's project folders (`.claude` for claude, `.agents` and `.codex` for codex), and no file or folder name with a META_WORDS
   word outside `allowWords`.
 - `grade.mjs` exists in the tasks folder.
 - `rubric.md`, when present, passes skill-eval's rubric check (3 to 6 numbered criteria) and holds only numbered
