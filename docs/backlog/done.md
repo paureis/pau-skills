@@ -2,61 +2,12 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-Earlier work is in three files: 2026-10-17 to 2026-10-19 (the first six batches) in
+Earlier work is in four files: 2026-10-17 to 2026-10-19 (the first six batches) in
 [done-2026-10-17-to-19.md](done-2026-10-17-to-19.md), 2026-10-20 to 2026-10-25 (the seventh to the twelfth batches)
-in [done-2026-10-20-to-25.md](done-2026-10-20-to-25.md), and 2026-10-29 to 2026-11-06 (the thirteenth batch to Q20)
-in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md).
+in [done-2026-10-20-to-25.md](done-2026-10-20-to-25.md), 2026-10-29 to 2026-11-06 (the thirteenth batch to Q20)
+in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), and 2026-11-18 to 2026-11-24 (the eighteenth to the
+twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
 
-- 2026-11-18: the eighteenth batch, Q24 verification ideas from the Claude Code team, merged as
-  [pull request 76](https://github.com/paureis/pau-skills/pull/76) (decision 26). Four slices on the roster: the
-  diff-triggered checklist, property and differential tests beside it, rules from the merge base with REVIEW.md and
-  the `RULES` flag on the checklist's merge, and geppetto roster 6 merged last with the installed copies. Every brief
-  had a read-only plan check that built the slice in a clone, every slice a fresh reviewer and one fix round. 1,892
-  tests (1,807 before); 11 skills changed, no hook. Q25 (Claude Code mods) was added to the backlog. With the roster:
-  - Worked: plan checks that prototyped each slice found the hostile git settings, the rules file triggering itself and
-    a REVIEW.md loophole before any builder started; reviewers that ran their own mutations found tests that could not
-    fail in every slice; a separate roster slice merged last kept one reviewer for the whole batch.
-  - Did not: the builders came back in the background, so `eng-lead` only planned and launched, and the main session
-    started the reviewers and sent the fix rounds; the owner's profile README could not be updated from the session
-    (the repository is outside its access).
-
-- 2026-11-23: the nineteenth batch, Q21 a subagent watchdog, merged as
-  [pull request 79](https://github.com/paureis/pau-skills/pull/79) (decisions 22, 23 and 30), with Q26 parked and Q27
-  added (decisions 28 and 29). One slice on the roster: a new `subagent-watchdog` hook (agent-orchestration 0.13.0,
-  `pau-skills-hooks` 0.6.0). A read-only plan check built the slice in a clone, a headless prototype (0.02 US dollars)
-  settled six hook facts, one builder built it test first, a fresh reviewer and one fix round followed. 1,946 tests
-  (1,892 before); 89 mutations caught. With the roster:
-  - Worked: `eng-lead` raised five questions the settled design had not covered, which the owner answered in one
-    prompt; the plan check found six blockers before any code (false asks on healthy runs, a test that could not
-    fail, a planted folder link that prune would follow); the prototype showed that TaskStop fires no SubagentStop and
-    a failed command fires PostToolUseFailure, so the brief was right before the build; the reviewer found the one
-    must-fix (parallel Agent calls read as stuck) by driving the hook through eng-lead's own way of working.
-  - Did not: the builder came back in the background again, so `eng-lead` only planned and launched; the orchestrator
-    committed decision 30 without running the suite and pushed `decisions.md` over its size limit, which the merge's
-    test run caught.
-- 2026-11-24: Q27 Claude Ship and our skills, merged as
-  [pull request 80](https://github.com/paureis/pau-skills/pull/80) (decision 29). `lean-subagent-dev` and `safe-merge`
-  name `/ship`; option 3 needed nothing (the local `/code-review` reads no `REVIEW.md`). Two prose edits made by the
-  orchestrator, one fresh reviewer, one fix. With the roster:
-  - Worked: reading the docs before the brief turned option 3 into a finding instead of a build; the reviewer, with the
-    docs facts as its contract, found the one real gap (a merge after `/ship` pushed unchecked fixes).
-  - Did not: `eng-lead`, the plan check and a builder were skipped as too heavy for two paragraphs; the kickoff asked
-    for the full roster.
-- 2026-11-24: the twentieth batch, Q28 some skills typed only again, Q29 friction-review, Q30 small additions from
-  upstream and Q31 patch notes, merged as [pull request 83](https://github.com/paureis/pau-skills/pull/83)
-  (decisions 31 and 32). Seven skills became typed only, friction-review is new, nine skills took a few lines each
-  from mattpocock/skills at abeeaf9, and each batch now ships a GitHub Release (v0.22.0 first). Two `eng-lead` runs
-  planned seven slices (Q28, Q29, then S1, S2 with S4, S3 and S5 in parallel); every brief had a read-only plan check
-  that built it in a clone, every slice a fresh reviewer and one fix round. 2,034 tests (1,946 before). With the
-  roster:
-  - Worked: the owner's rule for skills that go together, applied to a full start map, cut the typed-only list from 14
-    to 7 with only two "type /name" pointers; plan checks that measured sizes and read the installed binary
-    (`worktree.bgIsolation`, the question tool's limits) before any builder started; reviewers that built hostile
-    fixtures found two privacy leaks in friction-review and an image bypass in the release check; four builders in
-    parallel on disjoint files, with the shared files kept by the orchestrator, merged with no conflict.
-  - Did not: eng-lead's size targets were already broken at the base; builders wrote code before tests for parts of
-    friction-review's CLI; `gh api markdown` is refused from a session, so emoji shortcodes were not rendered before
-    the merge; an inline `node -e` payload broke on an apostrophe in the orchestrator's own CHANGELOG edit.
 - 2026-11-26: between batches, `compact-snapshot` stops a third compaction (decision 38), released as v0.26.0. Built
   directly at the owner's request. A probe showed a PreCompact `{"decision":"block"}` stops `/compact`; a live run of
   three `/compact` calls in one session ran two and refused the third with the reason. 2,130 tests; seven mutations,
@@ -76,6 +27,20 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-01: the thirty-fourth batch, Q49 Skills Bench plug-ins and the Obsidian export, merged as
+  [pull request 119](https://github.com/paureis/pau-skills/pull/119), with no release (no plugin changed). On the
+  owner's scope: a plug-in system in the app (a panel, a command and an exporter; fixed core routes, no plug-in route;
+  off until turned on in Settings; the core writes every exported file) and the Obsidian export as its first add-on.
+  Two slices in order (core, then obsidian on the merged core). Each had a read-only plan check that built a spike in
+  a clone, one builder, a fresh reviewer with its own mutations, and one fix round. 2,827 tests (2,732 before). With
+  the roster:
+  - Worked: the plan checks found 9 and 23 problems before any build (a partial write, a plug-in named `constructor`
+    that set a flag on Object, run file names that could inject Markdown, money pooled over two skills); the core
+    reviewer's 45 mutations found two must-fixes (names the engine accepts blocked a whole export) and six unguarded
+    rules; the obsidian reviewer's hostile inputs (159 notes) passed a fence scanner and PyYAML.
+  - Did not: the core builder wrote most tests after the code; the second plan check's findings on the core contract
+    arrived after the core builder started, so they went as a message mid-build; 11 of 17 reviewer mutations survived
+    the obsidian tests before the fix round; the 128 MB cap did not hold until fixed text was reserved.
 - 2026-12-01: the thirty-third batch, Q48 the Skills Bench app, merged as
   [pull request 117](https://github.com/paureis/pau-skills/pull/117), with no release (no plugin changed). The app in
   the workbench direction on the owner's four answers: `node apps/skills-bench/app.mjs`, a server on 127.0.0.1 and its

@@ -104,10 +104,12 @@ under "Work items" below.
 - [Things that bit the thirty-first batch](backlog/things-that-bit/batch-31.md)
 - [Things that bit the thirty-second batch](backlog/things-that-bit/batch-32.md)
 - [Things that bit the thirty-third batch](backlog/things-that-bit/batch-33.md)
+- [Things that bit the thirty-fourth batch](backlog/things-that-bit/batch-34.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
   [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
-  [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), and the thirteenth batch to Q20 in
-  [done-2026-10-29-to-11-06.md](backlog/done-2026-10-29-to-11-06.md).
+  [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), the thirteenth batch to Q20 in
+  [done-2026-10-29-to-11-06.md](backlog/done-2026-10-29-to-11-06.md), and the eighteenth to twentieth in
+  [done-2026-11-18-to-24.md](backlog/done-2026-11-18-to-24.md).
 
 ## Work items
 
@@ -175,10 +177,12 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q46 the Skills Bench engine](backlog/q46.md) (done)
 - [Q47 Skills Bench design directions](backlog/q47.md) (done)
 - [Q48 the Skills Bench app](backlog/q48.md) (done)
-- [Q49 Skills Bench plug-ins and the first add-ons](backlog/q49.md)
+- [Q49 Skills Bench plug-ins and the first add-ons](backlog/q49.md) (done)
 - [Q50 Skills Bench runner adapters for other agents](backlog/q50.md)
 - [Q51 Skills Bench in its own repository](backlog/q51.md)
 - [Q52 what Q46 left: the rest of the arm leak, and two flaky tests](backlog/q52.md)
+- [Q53 Skills Bench scheduled runs](backlog/q53.md)
+- [Q54 Skills Bench voice with Whisper](backlog/q54.md)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
@@ -237,8 +241,10 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
 37. Done: the thirty-first batch, Q46 the Skills Bench engine (pull request 114, release v0.27.3).
 38. Done: the thirty-second batch, Q47 Skills Bench design directions (pull request 115, no release).
 39. Done: the thirty-third batch, Q48 the Skills Bench app (pull request 117, no release).
-40. **Next:** Q49 Skills Bench plug-ins and the first add-ons, then Q50 and Q51 in order: other runner adapters, its own
-    repository, then Q52 the engine follow-ups. The kickoff in [backlog/kickoff.md](backlog/kickoff.md) runs Q49.
-    Parked: Q25 and Q26.
+40. Done: the thirty-fourth batch, Q49 Skills Bench plug-ins and the Obsidian export (pull request 119, no release).
+41. **Next:** Q50 Skills Bench runner adapters for other agents, then Q51 its own repository, Q52 the engine
+    follow-ups, Q53 scheduled runs and Q54 Whisper voice, in that order (the owner's Q49 answers put scheduled runs
+    in a later batch with their own design and voice last). The kickoff in [backlog/kickoff.md](backlog/kickoff.md)
+    runs Q50. Parked: Q25 and Q26.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

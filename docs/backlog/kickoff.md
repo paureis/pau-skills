@@ -2,27 +2,30 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-third batch (Q48 the Skills Bench app, pull request 117, no release) is done. Next: **Q49** Skills
-Bench plug-ins and the first add-ons (decision 39), then Q50 to Q52. Fill the item below with "Q49 Skills Bench
-plug-ins and the first add-ons (docs/backlog/q49.md), on the app in apps/skills-bench/app/". Before any brief, the
-owner settles the scope: which add-ons Q49 builds first (Obsidian export, Whisper voice, scheduled runs), whether a
-plug-in may add a server route or only a panel, a command and an exporter, and whether the Jev router link is read
-first. If the kickoff does not say, ask first. Add-ons stay optional, so the core still needs only Node. Q49 builds in
+The thirty-fourth batch (Q49 Skills Bench plug-ins and the Obsidian export, pull request 119, no release) is done.
+Next: **Q50** Skills Bench runner adapters for other agents (decision 39), then Q51 to Q54. Fill the item below with
+"Q50 Skills Bench runner adapters for other agents (docs/backlog/q50.md), on the engine in apps/skills-bench/engine/".
+Before any brief, the owner settles the scope: which agent comes first (Codex, or an agent that loads skills and runs
+OpenRouter models), how it logs in (its own key through the environment's network secrets, never in a file), and what
+counts as proof that the agent really loads and follows `SKILL.md` (a check the adapter must pass before it is added;
+sending a prompt to a model tests the model, not the skill). If the kickoff does not say, ask first. No test may reach
+a real agent or model: every adapter test uses a fake in process.env, as the claude adapter's do. Q50 builds in
 `apps/` and changes no plugin, so it should not bump versions; say so in the PR. Read "Things that bit the
-thirty-third batch" (`docs/backlog/things-that-bit/batch-33.md`) and the thirty-second's first.
+thirty-fourth batch" (`docs/backlog/things-that-bit/batch-34.md`) and the thirty-third's first, and run every
+slice's plan check before the first builder starts.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-fourth batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-fifth batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-32.md and
-   batch-33.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-33.md and
+   batch-34.md.
 3. The files the item names.
 
 First, before any brief:
