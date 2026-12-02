@@ -184,7 +184,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q50 Skills Bench runner adapters for other agents](backlog/q50.md) (done)
 - [Q51 Skills Bench in its own repository](backlog/q51.md) (done)
 - [Q52 what Q46 left: the rest of the arm leak, and a flaky test](backlog/q52.md) (done)
-- [Q53 Skills Bench scheduled runs](backlog/q53.md) (moved to paureis/skills-bench)
+- [Q53 Skills Bench scheduled runs](backlog/q53.md) (done in paureis/skills-bench)
 - [Q54 Skills Bench voice with Whisper](backlog/q54.md) (moved to paureis/skills-bench)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
