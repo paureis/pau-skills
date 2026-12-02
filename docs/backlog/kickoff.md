@@ -3,7 +3,9 @@
 [Back to the backlog index](../BACKLOG.md)
 
 The thirty-seventh batch (Q52 the rest of the arm leak in skill-eval and its flaky test, pull request 124, release
-v0.27.4) is done. No planned item is left in "Order". The owner picks the next one: a new idea (it gets its own
+v0.27.4) is done. No planned item is left in "Order" here; Q53 is done in paureis/skills-bench (pull requests 6 and 7), and its next
+items there are issue 4 (Whisper voice) and issue 8 (app polish, the owner's request of 2026-12-02). The owner picks
+the next one: a new idea (it gets its own
 `docs/backlog/q<n>.md` first) or a parked item (Q25 Claude Code mods, Q26 our hooks under Code Mode). Fill the item
 below with it. Start the batch in a new session opened in the repository folder, so `.claude/settings.json` sets the
 spawn depth to 3. Read "Things that bit the thirty-seventh batch" (`docs/backlog/things-that-bit/batch-37.md`) and the
