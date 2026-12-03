@@ -2,27 +2,26 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-seventh batch (Q52 the rest of the arm leak in skill-eval and its flaky test, pull request 124, release
-v0.27.4) is done. No planned item is left in "Order" here; Q53 is done in paureis/skills-bench (pull requests 6 and 7), and its next
-items there are issue 4 (Whisper voice) and issue 8 (app polish, the owner's request of 2026-12-02). The owner picks
-the next one: a new idea (it gets its own
-`docs/backlog/q<n>.md` first) or a parked item (Q25 Claude Code mods, Q26 our hooks under Code Mode). Fill the item
-below with it. Start the batch in a new session opened in the repository folder, so `.claude/settings.json` sets the
-spawn depth to 3. Read "Things that bit the thirty-seventh batch" (`docs/backlog/things-that-bit/batch-37.md`) and the
-thirty-sixth's first, and run every slice's plan check before the first builder starts.
+The thirty-eighth batch (Skills Bench issue 8, app polish: paureis/skills-bench pull requests 9, 10 and 11, no release
+here) is done. No planned item is left in "Order" here; the next item in paureis/skills-bench is issue 4 (Whisper
+voice). The owner picks the next one: a new idea (it gets its own `docs/backlog/q<n>.md` first), a parked item (Q25
+Claude Code mods, Q26 our hooks under Code Mode) or a skills-bench issue. Fill the item below with it. Start the batch
+in a new session opened in the repository folder, so `.claude/settings.json` sets the spawn depth to 3. Read "Things
+that bit the thirty-eighth batch" (`docs/backlog/things-that-bit/batch-38.md`) and the thirty-seventh's first, and run
+every slice's plan check before the first builder starts.
 
 For a new item, the owner starts the batch with this message, with the item filled in:
 
 ```text
-You are the orchestrator for the thirty-eighth batch in this repository: <item and its backlog file>. Do not build it
+You are the orchestrator for the thirty-ninth batch in this repository: <item and its backlog file>. Do not build it
 yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
 /lean-subagent-dev first (it is typed only since Q28).
 
 Before anything else, read these in full:
 1. CLAUDE.md and docs/ADDING-A-SKILL.md.
 2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-36.md and
-   batch-37.md.
+   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-37.md and
+   batch-38.md.
 3. The files the item names.
 
 First, before any brief:
@@ -30,6 +29,7 @@ First, before any brief:
   40), and tell me both values. Tell eng-lead to hand back at once with the builder's agent ID if it runs in the
   background; you start the reviewer and send the fix round.
 - Run git fetch origin main first: this clone is shallow and its origin/main can be stale.
+- Run the full test suite on every real merge before pushing it, not only on a trial merge.
 - Read the base commit before you write it into any brief, and push the working branch at it before dispatch.
 - Work the lean-subagent-dev way: a read-only plan check of the brief that builds the slice in a clone and tries
   mutations of its own, and a fresh reviewer that also tries mutations of its own aimed at weak spots. Commits carry
