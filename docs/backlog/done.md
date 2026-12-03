@@ -27,6 +27,9 @@ twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-03: the thirty-eighth batch, Skills Bench issue 8 app polish, merged in paureis/skills-bench as pull
+  requests 9, 10 and 11, with no release here. A Workbench app, then a stress test by eight testers and five fix
+  slices. What worked and what did not: [skills-bench-issue-8.md](skills-bench-issue-8.md).
 - 2026-12-01: the thirty-seventh batch, Q52 the rest of the arm leak in skill-eval and its flaky test, merged as
   [pull request 124](https://github.com/paureis/pau-skills/pull/124), released as v0.27.4. Two slices in parallel,
   each with a plan check that built it in a clone, one builder, a fresh reviewer and one fix round. 2,293 tests (2,269
