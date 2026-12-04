@@ -188,6 +188,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q53 Skills Bench scheduled runs](backlog/q53.md) (done in paureis/skills-bench)
 - [Q54 Skills Bench voice with Whisper](backlog/q54.md) (moved to paureis/skills-bench)
 - [Skills Bench issue 8: app polish](backlog/skills-bench-issue-8.md) (done in paureis/skills-bench)
+- [Skills Bench issue 4: voice with Whisper](backlog/skills-bench-issue-4.md) (in progress in paureis/skills-bench)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
