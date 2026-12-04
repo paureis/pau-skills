@@ -46,3 +46,9 @@ Things that bit Skills Bench issue 4 (voice with Whisper, in paureis/skills-benc
 - An automated safety check refused one builder's inline python edit to voice.js as undermining oversight. The
   builder made the same edit with the Edit tool. A reviewer then read the whole diff and found nothing that weakens a
   check, a test, logging or the user's control.
+- macOS CI failed 10 tests that passed on Linux: macOS adds `__CF_USER_TEXT_ENCODING` to every child process's
+  environment, and its temp folder is long enough that the whisper messages shorten a path. `tempDir` in
+  `tests/helpers.mjs` now uses `/tmp`, and the env checks drop `__CF_` keys only. To catch this before CI, run the
+  suite once with a long `TMPDIR`.
+- The proxy refused deleting the batch's remote branches (`git push --delete` gave 403), so the six `voice/*`
+  branches are still on paureis/skills-bench. They are all merged; the owner can delete them on GitHub.
