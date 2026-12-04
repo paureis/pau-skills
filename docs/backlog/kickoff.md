@@ -60,6 +60,8 @@ screenshots), what the reviews, the tester and the audit found, and anything I n
 Ubuntu and macOS (Node 20 and 22) and every review is clean, merge it yourself. After the merge: close the items it
 finished (issue 12, or comment what is left), add docs/backlog/skills-bench-issue-12.md and
 docs/backlog/things-that-bit/batch-40.md in pau-skills, update docs/BACKLOG.md, and write the next kickoff here.
+docs/BACKLOG.md and docs/backlog/done.md are both close to 20,000 bytes: move the oldest done entries to a new dated
+done file before adding one, as the earlier done files were split.
 ```
 
 ## The fifth batch's kickoff, as a template
