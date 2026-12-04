@@ -46,7 +46,8 @@ How to work (the lean-subagent-dev way):
 Rules that matter most:
 - Node 20+ standard library only, no dependencies. No test reaches a real agent, whisper or the network.
 - Run every test and mutant under NODE_OPTIONS=--max-old-space-size=2048, and browser tests with
-  NODE_PATH=/opt/node-tools/node_modules. Run the full suite on every real merge before pushing it.
+  NODE_PATH=/opt/node-tools/node_modules. Run the full suite on every real merge before pushing it, and once with a
+  long TMPDIR before the pull request (macOS temp folders are long; see batch-39.md).
 - Prove every new test with bash <pau-skills>/skills/verification/mutation-test/mutate.sh (it prints RESULT: CAUGHT).
 - No em or en dashes, plain English. No tracked file over 20,000 bytes; every app/ui file strictly under (index.html,
   docks.js, API.md and PLUGINS.md are close to the limit). Strict CSP, no inline style or script, every motion time a
