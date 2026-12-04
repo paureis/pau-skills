@@ -27,6 +27,9 @@ twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
   - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
     first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
     rule in SKILL.md instead of code.
+- 2026-12-04: the thirty-ninth batch, Skills Bench issue 4 voice with Whisper, merged in paureis/skills-bench as
+  pull request 13, with no release here. Three slices, two polish branches after a tester pass and a WCAG audit, and
+  a final branch. 1,323 tests. What worked and what did not: [skills-bench-issue-4.md](skills-bench-issue-4.md).
 - 2026-12-03: the thirty-eighth batch, Skills Bench issue 8 app polish, merged in paureis/skills-bench as pull
   requests 9, 10 and 11, with no release here. A Workbench app, then a stress test by eight testers and five fix
   slices. What worked and what did not: [skills-bench-issue-8.md](skills-bench-issue-8.md).

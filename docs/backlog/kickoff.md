@@ -2,57 +2,67 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The thirty-eighth batch (Skills Bench issue 8, app polish: paureis/skills-bench pull requests 9, 10 and 11, no release
-here) is done. No planned item is left in "Order" here; the next item in paureis/skills-bench is issue 4 (Whisper
-voice). The owner picks the next one: a new idea (it gets its own `docs/backlog/q<n>.md` first), a parked item (Q25
-Claude Code mods, Q26 our hooks under Code Mode) or a skills-bench issue. Fill the item below with it. Start the batch
-in a new session opened in the repository folder, so `.claude/settings.json` sets the spawn depth to 3. Read "Things
-that bit the thirty-eighth batch" (`docs/backlog/things-that-bit/batch-38.md`) and the thirty-seventh's first, and run
-every slice's plan check before the first builder starts.
+The thirty-ninth batch (Skills Bench issue 4, voice with Whisper, in paureis/skills-bench; no release here) is done.
+The next item is paureis/skills-bench issue 12: app polish from developer tools and AI platforms, plus what the
+voice batch left for later. Start it in a new session that has both repositories (paureis/pau-skills and
+paureis/skills-bench). Read "Things that bit the thirty-ninth batch" (`docs/backlog/things-that-bit/batch-39.md`)
+and the thirty-eighth's first, and run every slice's plan check before the first builder starts.
 
-For a new item, the owner starts the batch with this message, with the item filled in:
+The owner starts the batch with this message:
 
 ```text
-You are the orchestrator for the thirty-ninth batch in this repository: <item and its backlog file>. Do not build it
-yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
-/lean-subagent-dev first (it is typed only since Q28).
+You are the orchestrator for the fortieth batch: paureis/skills-bench issue 12, app polish from developer tools and
+AI platforms, with every comment on the issue (the items the voice batch left for later). The work happens in
+paureis/skills-bench; the batch is recorded in paureis/pau-skills. Do not build it yourself; run the roster in
+.claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type /lean-subagent-dev first.
 
-Before anything else, read these in full:
-1. CLAUDE.md and docs/ADDING-A-SKILL.md.
-2. The item's backlog file, decision 29 (docs/backlog/decisions.md), docs/backlog/how-to-run-a-batch.md ("With the
-   roster", steps 8 and 10 with the patch notes), docs/RELEASES.md, and docs/backlog/things-that-bit/batch-37.md and
-   batch-38.md.
-3. The files the item names.
+First, run this and tell me both values before anything else:
+  echo "depth=$CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH autocompact=$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
+They should read 3 and 40. If they do not, say so and carry on: you then start every builder, reviewer, plan check
+and tester yourself.
 
-First, before any brief:
-- Check CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH (it should read 3) and CLAUDE_AUTOCOMPACT_PCT_OVERRIDE (it should read
-  40), and tell me both values. Tell eng-lead to hand back at once with the builder's agent ID if it runs in the
-  background; you start the reviewer and send the fix round.
-- Run git fetch origin main first: this clone is shallow and its origin/main can be stale.
-- Run the full test suite on every real merge before pushing it, not only on a trial merge.
-- Read the base commit before you write it into any brief, and push the working branch at it before dispatch.
-- Work the lean-subagent-dev way: a read-only plan check of the brief that builds the slice in a clone and tries
-  mutations of its own, and a fresh reviewer that also tries mutations of its own aimed at weak spots. Commits carry
-  the harness's two attribution trailers.
+Then read these in full:
+1. In skills-bench: CLAUDE.md, README.md, APP.md, app/VOICE.md, app/PLUGINS.md, and issue 12 with all its comments
+   (gh api repos/paureis/skills-bench/issues/12 and .../issues/12/comments).
+2. In pau-skills: CLAUDE.md, docs/backlog/skills-bench-issue-4.md, docs/backlog/how-to-run-a-batch.md ("With the
+   roster"), and docs/backlog/things-that-bit/batch-38.md and batch-39.md.
+
+Before any brief:
+- Settle with me which items of issue 12 go in this batch and which wait, and ask me anything only I can decide (for
+  example the whisper language setting: a setting, or detection from the model name).
+- Run git fetch origin main in both clones first; a clone can be shallow and its origin/main stale.
+- Read the base commit before you write it into a brief, and push the working branch at it before dispatch.
+
+How to work (the lean-subagent-dev way):
+- A read-only plan check of each brief that builds the slice in a clone and tries mutations of its own.
+- One builder per slice in its own worktree; the builder commits in small steps and never pushes. You push each
+  builder's branch as soon as it reports, and check git log on both the harness branch and the brief's branch.
+- A fresh reviewer per slice and per fix round, with mutations of its own aimed at weak spots, until a round finds
+  nothing that must or should be fixed.
+- Before the pull request: a new-user tester pass (keyboard, mouse, touch, 360 px and 4K, light and dark, reduced
+  motion) and a WCAG 2.1 AA audit, then fix what they find.
+- Commits carry the harness's two attribution trailers.
 
 Rules that matter most:
-- Scripts and tests use the Node standard library only. Plain English, no em or en dashes; no tracked file over its
-  size limit. No test may reach the real claude (it is installed in the container); test helpers set the fake in
-  process.env.
-- Every new test fails without the change: prove each with mutate.sh (it prints RESULT: CAUGHT) and report every
-  "# tests" line. In a file that holds its own tests, anchor each sed pattern to the code line.
-- Before merging the builder's work, check `git log <base>..<branch>` on both the harness branch and any branch the
-  brief named.
-- Run npm test before every commit, docs included. Bump every plugin whose files changed and the bundle, and add
-  release notes, unless the change is tests and CI only; say which in the PR.
-- Every brief names the builder's own scratch folder under /tmp and, for a child session, its own branch. A refused
-  tool call is reported, never worked around, and never routed through a script file.
-- The builder commits and never pushes. You push the working branch and open the PR. When CI is green on Linux, macOS
-  and the validate job and every review is clean, merge it yourself.
+- Node 20+ standard library only, no dependencies. No test reaches a real agent, whisper or the network.
+- Run every test and mutant under NODE_OPTIONS=--max-old-space-size=2048, and browser tests with
+  NODE_PATH=/opt/node-tools/node_modules. Run the full suite on every real merge before pushing it, and once with a
+  long TMPDIR before the pull request (macOS temp folders are long; see batch-39.md).
+- Prove every new test with bash <pau-skills>/skills/verification/mutation-test/mutate.sh (it prints RESULT: CAUGHT).
+- No em or en dashes, plain English. No tracked file over 20,000 bytes; every app/ui file strictly under (index.html,
+  docks.js, API.md and PLUGINS.md are close to the limit). Strict CSP, no inline style or script, every motion time a
+  token, Reduce motion respected.
+- vendor/ and results/ are never edited.
+- Every brief names the builder's own scratch folder under /tmp. A refused tool call is reported, never resent in
+  another form; making the same edit with the Edit or Write tool after a refused shell edit is allowed and reported.
 
-When the PR is open, tell me in plain words what changed, what the review found, and anything I need to decide. After
-the merge, ship any changed skills (step 10), mark the item done in docs/backlog/ with what worked and what did not,
-and write the next kickoff here.
+When the pull request is open in skills-bench, tell me in plain words what changed (with before and after
+screenshots), what the reviews, the tester and the audit found, and anything I need to decide. When CI is green on
+Ubuntu and macOS (Node 20 and 22) and every review is clean, merge it yourself. After the merge: close the items it
+finished (issue 12, or comment what is left), add docs/backlog/skills-bench-issue-12.md and
+docs/backlog/things-that-bit/batch-40.md in pau-skills, update docs/BACKLOG.md, and write the next kickoff here.
+docs/BACKLOG.md and docs/backlog/done.md are both close to 20,000 bytes: move the oldest done entries to a new dated
+done file before adding one, as the earlier done files were split.
 ```
 
 ## The fifth batch's kickoff, as a template
