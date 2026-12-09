@@ -111,6 +111,7 @@ under "Work items" below.
 - [Things that bit the thirty-eighth batch](backlog/things-that-bit/batch-38.md)
 - [Things that bit the thirty-ninth batch](backlog/things-that-bit/batch-39.md)
 - [Things that bit the fortieth batch](backlog/things-that-bit/batch-40.md)
+- [Things that bit the forty-first batch](backlog/things-that-bit/batch-41.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; it links the five older done
   files (`backlog/done-<dates>.md`).
 
@@ -189,6 +190,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Skills Bench issue 8: app polish](backlog/skills-bench-issue-8.md) (done in paureis/skills-bench)
 - [Skills Bench issue 4: voice with Whisper](backlog/skills-bench-issue-4.md) (done in paureis/skills-bench)
 - [Skills Bench issue 12: app polish](backlog/skills-bench-issue-12.md) (done in paureis/skills-bench)
+- [Skills Bench issue 2: engine follow-ups](backlog/skills-bench-issue-2.md) (done in paureis/skills-bench)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
@@ -258,7 +260,9 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
 45. Done: the thirty-ninth batch, Skills Bench issue 4 voice with Whisper (skills-bench pull request 13, no release).
 46. Done: the fortieth batch, Skills Bench issue 12 app polish (skills-bench pull request 14, no release). What it
     left stays on the issue.
-47. **Next:** the forty-first batch, paureis/skills-bench issue 2: engine follow-ups from Q46 and Q50. The kickoff
-    in [backlog/kickoff.md](backlog/kickoff.md) starts it.
+47. Done: the forty-first batch, Skills Bench issue 2 (skills-bench pull request 15, release v0.27.5).
+48. **Next, once the owner agrees:** the forty-second batch, what skills-bench issue 12 left, with Unslop as the
+    design guide. The kickoff in [backlog/kickoff.md](backlog/kickoff.md) starts it.
+49. Later: `skill-eval-triggers-count.mjs` rounds cost with `Math.round(x * 1e6)`, not exactly half up.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).
