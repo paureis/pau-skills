@@ -153,12 +153,16 @@ describe('refusals', () => {
     }
   });
 
-  test('a run root below a CLAUDE.md (directly or through a link), inside a git work tree, or with a meta word in its path, is refused', () => {
+  test('a run root below a CLAUDE.md (directly or through a link) or a .codex folder, inside a git work tree, or with a meta word in its path, is refused', () => {
     const lists = writeLists({ 'tidy-notes': { should: ['tidy a'] } });
     const above = scratch();
     writeFileSync(join(above, 'CLAUDE.md'), '# rules\n');
     const below = join(above, 'below');
     mkdirSync(below);
+    const codex = scratch();
+    mkdirSync(join(codex, '.codex'));
+    const belowCodex = join(codex, 'below');
+    mkdirSync(belowCodex);
     const link = join(scratch(), 'ln');
     symlinkSync(below, link);
     const meta = join(scratch(), 'scoring');
@@ -167,7 +171,8 @@ describe('refusals', () => {
     assert.equal(spawnSync('git', ['init', '-q', repoDir]).status, 0);
     const inRepo = join(repoDir, 'tmp');
     mkdirSync(inRepo);
-    for (const [tmp, re] of [[below, /CLAUDE\.md/], [link, /CLAUDE\.md/], [meta, /"score"/], [inRepo, /inside the git work tree .*git rev-parse/]]) {
+    const loads = (name) => new RegExp(`${name}; set TMPDIR to a folder with no Claude Code or Codex files`);
+    for (const [tmp, re] of [[below, loads('CLAUDE\\.md')], [link, loads('CLAUDE\\.md')], [belowCodex, loads('\\.codex')], [meta, /"score"/], [inRepo, /inside the git work tree .*git rev-parse/]]) {
       const r = trig(base(lists), { tmp });
       assert.equal(r.code, 1, tmp);
       assert.match(r.stderr, re, tmp);

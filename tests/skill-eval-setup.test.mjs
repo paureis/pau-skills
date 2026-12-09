@@ -250,6 +250,7 @@ describe('setup', () => {
       const r = runNode(SCRIPT, { args: ['setup', join(base, 'lab'), '--root', join(parent, 'work', 'here'), '--task', join(FIX, 'task'), '--variant', `a=${join(FIX, 'variant-a')}`, '--variant', `b=${join(FIX, 'variant-b')}`, '--prompt', p] });
       assert.equal(r.code, 1, r.stdout);
       assert.match(r.stderr, new RegExp(marker.replaceAll('.', '\\.')));
+      assert.match(r.stderr, /Claude Code or Codex files/);
       assert.ok(!existsSync(join(base, 'lab')));
     });
   }
