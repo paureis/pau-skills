@@ -261,8 +261,8 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
 46. Done: the fortieth batch, Skills Bench issue 12 app polish (skills-bench pull request 14, no release). What it
     left stays on the issue.
 47. Done: the forty-first batch, Skills Bench issue 2 (skills-bench pull request 15, release v0.27.5).
-48. **Next, once the owner agrees:** the forty-second batch, what skills-bench issue 12 left, with Unslop as the
-    design guide. The kickoff in [backlog/kickoff.md](backlog/kickoff.md) starts it.
+48. **Next:** the forty-second batch, what skills-bench issue 12 left, with Unslop as the design guide (the
+    owner agreed on 2026-12-09). The kickoff in [backlog/kickoff.md](backlog/kickoff.md) starts it.
 49. Later: `skill-eval-triggers-count.mjs` rounds cost with `Math.round(x * 1e6)`, not exactly half up.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

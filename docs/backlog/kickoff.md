@@ -3,8 +3,8 @@
 [Back to the backlog index](../BACKLOG.md)
 
 The forty-first batch (Skills Bench issue 2, engine follow-ups, in paureis/skills-bench; release v0.27.5 here) is
-done. The next item, once the owner agrees, is what paureis/skills-bench issue 12 left, with Unslop as the design
-guide. Start it in a new session that has both repositories (paureis/pau-skills and paureis/skills-bench). Read
+done. The next item, agreed by the owner on 2026-12-09, is what paureis/skills-bench issue 12 left, with Unslop as
+the design guide. Start it in a new session that has both repositories (paureis/pau-skills and paureis/skills-bench). Read
 "Things that bit the forty-first batch" (`docs/backlog/things-that-bit/batch-41.md`) and the fortieth's first, and
 run every slice's plan check before the first builder starts.
 
