@@ -165,8 +165,11 @@ function writeParts(dir, parts) {
   return warnings;
 }
 
-/** Files Claude Code reads from a folder and every folder above the working directory. */
-export const INHERITED = ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', '.claude'];
+/**
+ * Files Claude Code reads from a folder and every folder above the working directory, and the ones Codex reads:
+ * AGENTS.override.md, project config in .codex/ and skills in .agents/skills/.
+ */
+export const INHERITED = ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md', '.claude', '.agents', '.codex'];
 
 /** The INHERITED files in `dir` (if it exists) and in every folder above it, as absolute paths. */
 export function inheritedConfig(dir) {

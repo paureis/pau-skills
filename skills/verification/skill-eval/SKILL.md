@@ -102,13 +102,12 @@ node "${CLAUDE_SKILL_DIR}/skill-eval.mjs" setup "$LAB" --root "$ROOT" --task <ta
 `setup` refuses, before writing anything: a meta word in a prompt, in the working folder's path or in a file or
 folder name of the task or a variant; a link (or any special file) in the task or a variant, since a copied link
 points back at the original and every run would share it; variants with different skill names; a typed prompt
-(`/<name>`) for a variant with no skill; more than 26 runs; a root that is not new and empty, or that has Claude
-Code files in it or above it; a lab, task, variant or prompt under the root. It copies the task and the variants
-into `$LAB/source/`, then for each variant makes N folders, each a copy of the task (without `.git`) with that
-variant in `.claude/skills/<name>/`, a fresh git repository with one commit by a neutral author, and an empty HOME
-beside it. Runs get random four character ids and a shuffled order, so neither an id nor its place says which
-variant it has. On a failure it removes what it made. It prints the run count: say it again if it differs from
-what the user agreed.
+(`/<name>`) for a variant with no skill; more than 26 runs; a root that is not new and empty, or that has Claude Code
+or Codex files in it or above it; a lab, task, variant or prompt under the root. It copies the task and the variants
+into `$LAB/source/`, then for each variant makes N folders, each a copy of the task (without `.git`) with that variant
+in `.claude/skills/<name>/`, a fresh git repository with one commit by a neutral author, and an empty HOME beside it.
+Runs get random four character ids and a shuffled order, so neither an id nor its place says which variant it has. On
+a failure it removes what it made. It prints the run count: say it again if it differs from what the user agreed.
 
 Then write the rubric into `$LAB/rubric.md` (the template is there), with a `Task:` line that fits every variant.
 

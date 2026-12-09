@@ -289,7 +289,7 @@ async function triggers(o, out, err) {
   try {
     const inherited = inheritedConfig(root);
     if (inherited.length) {
-      return refuse(`a run under ${root} would also load ${inherited.join(', ')}; set TMPDIR to a folder with no Claude Code files in it or above it`);
+      return refuse(`a run under ${root} would also load ${inherited.join(', ')}; set TMPDIR to a folder with no Claude Code or Codex files in it or above it`);
     }
     const repo = git(root, ['rev-parse', '--show-toplevel']);
     if (repo.status === 0) {

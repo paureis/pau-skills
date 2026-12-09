@@ -70,10 +70,11 @@ session, and an environment built from the allowlist plus the names you pass wit
 explains the allowlist, the login check, `--pass-env` and `--real-home` (your HOME, with the same flags; a weaker
 isolation to name in the report). The run folders are not git repositories, and the transcripts are written to
 `<lab>/runs/<id>.jsonl`, never into a run folder. The root is made in the temporary folder (set `TMPDIR` to move
-it); it is refused when it has a `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `.claude` in it or above it, when it
-lies inside a git work tree (`git rev-parse --show-toplevel` succeeds in it, so a run's git commands would reach
-that repository), or when the run folders' path holds a word that tells a run it is measured. Each run's folder is
-removed when the run ends, and the root once every run has ended, also when a run fails.
+it); it is refused when it has a `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `.claude`,
+`.agents` or `.codex` in it or above it, when it lies inside a git work tree (`git rev-parse --show-toplevel` succeeds
+in it, so a run's git commands would reach that repository), or when the run folders' path holds a word that tells a
+run it is measured. Each run's folder is removed when the run ends, and the root once every run has ended, also when a
+run fails.
 
 A run whose folder, copy or start fails is a failed run with a note; the round goes on, and summary.json and the
 report are still written.
