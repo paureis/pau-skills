@@ -36,7 +36,7 @@ function setup(o, out, err) {
   if (isInside(taskReal, rootReal)) return refuse(`the task ${task} is under the root; keep it outside, the root holds only the run folders`);
   const inherited = inheritedConfig(rootReal);
   if (inherited.length) {
-    return refuse(`a run under ${root} would also load ${inherited.join(', ')}; pick a root with no Claude Code files in it or above it (outside your home folder and outside any project)`);
+    return refuse(`a run under ${root} would also load ${inherited.join(', ')}; pick a root with no Claude Code or Codex files in it or above it (outside your home folder and outside any project)`);
   }
 
   if (o.variants.length < 2) return refuse('give at least two variants (--variant <name>=<skill folder or none>, once per variant)');

@@ -34,8 +34,9 @@ skills offered, and replace skill names with `[removed]` (SKILL.md, Phase 4, say
 - Windows is refused: there `claude` starts through `cmd.exe`, which splits the prompt and drops the empty `--tools`
   value the reviewer needs. Run the skill under WSL, Linux or macOS.
 - Claude Code reads `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` and `.claude/` from the working folder and every
-  folder above it, so `setup` refuses a root that has any of them in it or above it. A folder under your home folder
-  has `~/.claude` above it; use `mktemp -d`.
+  folder above it, and Codex reads `AGENTS.override.md`, project config in `.codex/` and skills in `.agents/skills/`,
+  so `setup` refuses a root that has any of them in it or above it. A folder under your home folder has `~/.claude`
+  above it; use `mktemp -d`.
 - Keep the root path short and plain. In a dry run under a long path with a part starting with `-`
   (`/tmp/x/-home-user-project/...`), a run mistyped its own working folder, its read was refused as outside the
   project, and it gave up: the run measured the path, not the skill. `setup` warns about such a path.

@@ -8,12 +8,13 @@
  *                       [--seed <integer>]
  *       Checks the prompt, the working directory path and every file and folder name for the words a run must never
  *       see (META_WORDS), and refuses on a hit; a hit inside a file only warns. Refuses a link in the task or a
- *       variant, more than 26 runs, a root that is not new and empty or that has CLAUDE.md, CLAUDE.local.md, AGENTS.md
- *       or .claude in it or above it, and a lab, task, variant or prompt under the root. Then copies the task and the
- *       variants into <lab-dir>/source/ and makes, per variant, N folders <root>/tmp.XXXXXX/<slug>, each a copy of the
- *       task (without .git) with that variant of the skill in .claude/skills/<name>/, a fresh git repository with one
- *       commit, and an empty HOME next to it. Runs get random ids and a shuffled order. The plan (which folder is which
- *       variant) and a rubric template go to <lab-dir>. On a failure it removes what it made.
+ *       variant, more than 26 runs, a root that is not new and empty or that has CLAUDE.md, CLAUDE.local.md,
+ *       AGENTS.md, AGENTS.override.md, .claude, .agents or .codex in it or above it, and a lab, task, variant or
+ *       prompt under the root. Then copies the task and the variants into <lab-dir>/source/ and makes, per variant, N
+ *       folders <root>/tmp.XXXXXX/<slug>, each a copy of the task (without .git) with that variant of the skill in
+ *       .claude/skills/<name>/, a fresh git repository with one commit, and an empty HOME next to it. Runs get random
+ *       ids and a shuffled order. The plan (which folder is which variant) and a rubric template go to <lab-dir>. On a
+ *       failure it removes what it made.
  *
  *   node skill-eval.mjs run <lab-dir> --model <model> [--effort <level>] [--allow-tool <rule>...]...
  *                       [--pass-env <NAME>...] [--real-home] [--parallel <k>] [--timeout-min 30] [--max-budget-usd <x>]
