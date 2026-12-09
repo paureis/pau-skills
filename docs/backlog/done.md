@@ -9,6 +9,12 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), 2026-11-18 to 202
 twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md), and 2026-11-26 to 2026-11-27 (the
 twenty-third to the twenty-sixth batches) in [done-2026-11-26-to-27.md](done-2026-11-26-to-27.md).
 
+- 2026-12-09: the forty-first batch, Skills Bench issue 2 engine follow-ups, merged in paureis/skills-bench as
+  pull request 15, with skill-eval's Codex config names here as
+  [pull request 129](https://github.com/paureis/pau-skills/pull/129), released as v0.27.5. Five slices (skill-eval,
+  codex sandbox and skillStarted, money and a Windows job, prices and the app, the vendored copy); the Windows job
+  found two real bugs on its first run. 1,528 tests there. What worked and what did not:
+  [skills-bench-issue-2.md](skills-bench-issue-2.md).
 - 2026-12-08: the fortieth batch, Skills Bench issue 12 app polish, merged in paureis/skills-bench as pull request
   14, with no release here. Seven slices (look, touch, a choice setting, setup progress, plug-in isolation, and two
   accessibility slices after a tester pass and a WCAG audit). 1,475 tests. What worked and what did not:

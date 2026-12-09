@@ -2,19 +2,19 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The fortieth batch (Skills Bench issue 12, app polish, in paureis/skills-bench; no release here) is done. The next
-item is paureis/skills-bench issue 2: engine follow-ups from Q46 and Q50. Start it in a new session that has both
-repositories (paureis/pau-skills and paureis/skills-bench). Read "Things that bit the fortieth batch"
-(`docs/backlog/things-that-bit/batch-40.md`) and the thirty-ninth's first, and run every slice's plan check before
-the first builder starts.
+The forty-first batch (Skills Bench issue 2, engine follow-ups, in paureis/skills-bench; release v0.27.5 here) is
+done. The next item, once the owner agrees, is what paureis/skills-bench issue 12 left, with Unslop as the design
+guide. Start it in a new session that has both repositories (paureis/pau-skills and paureis/skills-bench). Read
+"Things that bit the forty-first batch" (`docs/backlog/things-that-bit/batch-41.md`) and the fortieth's first, and
+run every slice's plan check before the first builder starts.
 
 The owner starts the batch with this message:
 
 ```text
-You are the orchestrator for the forty-first batch: paureis/skills-bench issue 2, engine follow-ups from Q46 and
-Q50, with every comment on the issue. The work happens in paureis/skills-bench; the batch is recorded in
-paureis/pau-skills. Do not build it yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and
-integrate the work. Type /lean-subagent-dev first.
+You are the orchestrator for the forty-second batch: what paureis/skills-bench issue 12 left (app polish), with every
+comment on the issue. The work happens in paureis/skills-bench; the batch is recorded in paureis/pau-skills. Do not
+build it yourself; run the roster in .claude/agents/ (eng-lead, builder, reviewer) and integrate the work. Type
+/lean-subagent-dev first.
 
 First, run this and tell me both values before anything else:
   echo "depth=$CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH autocompact=$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
@@ -22,17 +22,22 @@ They should read 3 and 40. If they do not, say so and carry on: you then start e
 check yourself.
 
 Then read these in full:
-1. In skills-bench: CLAUDE.md, README.md, engine/ENGINE.md, and issue 2 with all its comments
-   (gh api repos/paureis/skills-bench/issues/2 and .../issues/2/comments).
-2. In pau-skills: CLAUDE.md, docs/backlog/q46.md, docs/backlog/q50.md, docs/backlog/skills-bench-issue-12.md,
-   docs/backlog/how-to-run-a-batch.md ("With the roster"), and docs/backlog/things-that-bit/batch-39.md and
-   batch-40.md.
+1. In skills-bench: CLAUDE.md, README.md, app/ and its docs, and issue 12 with all its comments
+   (gh api repos/paureis/skills-bench/issues/12 and .../issues/12/comments).
+2. In pau-skills: CLAUDE.md, docs/backlog/skills-bench-issue-12.md, docs/backlog/skills-bench-issue-2.md,
+   docs/backlog/how-to-run-a-batch.md ("With the roster"), and docs/backlog/things-that-bit/batch-40.md and
+   batch-41.md.
+3. Unslop (https://github.com/heydamir/unslop): add it read-only with add_repo and clone it. It is CC BY 4.0: anything
+   taken from it is credited in NOTICE. Use it as the design guide toward the quality bar of T3 Code, the Codex
+   desktop app and the Claude desktop app: a calm, professional, customizable and modular app, not decoration.
 
 Before any brief:
-- Settle with me which items of issue 2 go in this batch and which wait, and ask me anything only I can decide (for
-  example the codex token prices, and whether the Windows git check needs a Windows CI job).
+- Settle with me which issue 12 items go in this batch, and what "customizable and modular" means for the app (for
+  example density, themes, which panels show), and ask me anything only I can decide.
 - Run git fetch origin main in both clones first; a clone can be shallow and its origin/main stale.
 - Read the base commit before you write it into a brief, and push the working branch at it before dispatch.
+- A worktree builder cannot run git on another clone: stage any file it needs from pau-skills or Unslop in its
+  scratch folder yourself.
 
 How to work (the lean-subagent-dev way):
 - A read-only plan check of each brief that builds the slice in a clone and tries mutations of its own.
@@ -41,7 +46,9 @@ How to work (the lean-subagent-dev way):
 - A fresh reviewer per slice and per fix round, with mutations of its own aimed at weak spots, until a round finds
   nothing that must or should be fixed. If a slice passes five rounds, set the bar to MUST only and list what is
   left as known limits.
-- Commits carry the harness's two attribution trailers.
+- Run the new-user tester and the WCAG audit on the merge of the earlier waves, before the last wave, so their
+  findings are slices of their own.
+- Commits, merge commits included, carry the harness's two attribution trailers.
 
 Rules that matter most:
 - Node 20+ standard library only, no dependencies. No test reaches a real agent (claude, codex) or the network.
@@ -49,18 +56,18 @@ Rules that matter most:
   NODE_PATH=/opt/node-tools/node_modules. Run the full suite on every real merge before pushing it, and once with a
   long TMPDIR before the pull request.
 - Prove every new test with bash <pau-skills>/skills/verification/mutation-test/mutate.sh (it prints RESULT: CAUGHT).
-- No em or en dashes, plain English. No tracked file over 20,000 bytes (engine/ENGINE.md is close to the limit).
-- vendor/ and results/ are never edited; a change to skill-eval is made in pau-skills and copied as
-  vendor/skill-eval/SOURCE.md says.
+- No em or en dashes, plain English. No tracked file over 20,000 bytes (app/ui/shell.js and engine/ENGINE.md are
+  close to the limit).
+- vendor/ and results/ are never edited.
 - Every brief names the builder's own scratch folder under /tmp. A refused tool call is reported, never resent in
   another form; making the same edit with the Edit or Write tool after a refused shell edit is allowed and reported.
 
 When the pull request is open in skills-bench, tell me in plain words what changed, what the reviews found, and
-anything I need to decide. When CI is green on Ubuntu and macOS (Node 20 and 22) and every review is clean, merge it
-yourself. After the merge: close the items it finished (issue 2, or comment what is left), add
-docs/backlog/skills-bench-issue-2.md and docs/backlog/things-that-bit/batch-41.md in pau-skills, update
-docs/BACKLOG.md and docs/backlog/done.md, and write the next kickoff here. The items issue 12 left are still on that
-issue; ask me whether they come next.
+anything I need to decide, with screenshots before and after. When CI is green on Ubuntu, macOS and Windows and every
+review is clean, merge it yourself. After the merge: close the items it finished (issue 12, or comment what is left),
+add docs/backlog/skills-bench-issue-12-<n>.md and docs/backlog/things-that-bit/batch-42.md in pau-skills, update
+docs/BACKLOG.md (it is near its size limit: move the oldest Order lines to a file of their own first) and
+docs/backlog/done.md, and write the next kickoff here.
 ```
 
 ## The fifth batch's kickoff, as a template
