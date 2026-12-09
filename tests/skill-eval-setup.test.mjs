@@ -238,17 +238,18 @@ describe('setup', () => {
     assert.equal(r.code, 0, r.stderr);
   });
 
-  for (const marker of ['CLAUDE.md', 'AGENTS.md', 'CLAUDE.local.md', '.claude']) {
+  for (const marker of ['CLAUDE.md', 'AGENTS.md', 'CLAUDE.local.md', '.claude', 'AGENTS.override.md', '.agents', '.codex']) {
     test(`refuses a root with ${marker} in a parent folder, which every run would load`, () => {
       const base = scratch();
       const parent = join(base, 'shop');
       mkdirSync(parent);
-      if (marker === '.claude') mkdirSync(join(parent, '.claude', 'skills'), { recursive: true });
+      if (marker === '.claude' || marker === '.agents') mkdirSync(join(parent, marker, 'skills'), { recursive: true });
+      else if (marker === '.codex') mkdirSync(join(parent, marker));
       else writeFileSync(join(parent, marker), '# notes\n');
       const p = writePrompt(base, '/tidy-notes clean notes.txt');
       const r = runNode(SCRIPT, { args: ['setup', join(base, 'lab'), '--root', join(parent, 'work', 'here'), '--task', join(FIX, 'task'), '--variant', `a=${join(FIX, 'variant-a')}`, '--variant', `b=${join(FIX, 'variant-b')}`, '--prompt', p] });
       assert.equal(r.code, 1, r.stdout);
-      assert.match(r.stderr, new RegExp(marker.replace('.', '\\.')));
+      assert.match(r.stderr, new RegExp(marker.replaceAll('.', '\\.')));
       assert.ok(!existsSync(join(base, 'lab')));
     });
   }
