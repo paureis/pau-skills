@@ -2,31 +2,17 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-Earlier work is in four files: 2026-10-17 to 2026-10-19 (the first six batches) in
+Earlier work is in five files: 2026-10-17 to 2026-10-19 (the first six batches) in
 [done-2026-10-17-to-19.md](done-2026-10-17-to-19.md), 2026-10-20 to 2026-10-25 (the seventh to the twelfth batches)
 in [done-2026-10-20-to-25.md](done-2026-10-20-to-25.md), 2026-10-29 to 2026-11-06 (the thirteenth batch to Q20)
-in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), and 2026-11-18 to 2026-11-24 (the eighteenth to the
-twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
+in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), 2026-11-18 to 2026-11-24 (the eighteenth to the
+twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md), and 2026-11-26 to 2026-11-27 (the
+twenty-third to the twenty-sixth batches) in [done-2026-11-26-to-27.md](done-2026-11-26-to-27.md).
 
-- 2026-11-26: between batches, `compact-snapshot` stops a third compaction (decision 38), released as v0.26.0. Built
-  directly at the owner's request. A probe showed a PreCompact `{"decision":"block"}` stops `/compact`; a live run of
-  three `/compact` calls in one session ran two and refused the third with the reason. 2,130 tests; seven mutations,
-  all caught.
-- 2026-11-27: the twenty-fifth batch, Q35 `wizard`, merged as
-  [pull request 102](https://github.com/paureis/pau-skills/pull/102) and released as v0.27.0. A new model-invoked
-  skill in session-discipline, adapted from mattpocock/skills: a JSON steps file the person runs with `wizard.mjs run`,
-  checked step by step, and `status` for the agent afterwards; the script never takes a value. One slice: `eng-lead`
-  planned it, a read-only plan check built a rough version in a clone and ran its own mutations, one builder, one fresh
-  reviewer, one cold run (headless, empty HOME, 0.66 and 0.07 US dollars), one fix round and a second look. 2,170 tests
-  (2,130 before), 22 mutations caught. With the roster:
-  - Worked: the plan check closed six gaps before the build (a URL with a password in an error message, a test that
-    could not see a browser being opened, proxy variables in the local server tests); the reviewer found a real hang
-    (a streaming URL) and three ways a value could still be printed, all fixed in one round; the cold run showed the
-    skill start on its own, wait for the yes, never run `run` and leak the planted value nowhere, and found six
-    instruction gaps the review could not.
-  - Did not: the harness branch of the worktree held no commits (the builder used the brief's branch name), so the
-    first merge did nothing; Windows was never run; a token in a command check's argv is still printed, covered by a
-    rule in SKILL.md instead of code.
+- 2026-12-08: the fortieth batch, Skills Bench issue 12 app polish, merged in paureis/skills-bench as pull request
+  14, with no release here. Seven slices (look, touch, a choice setting, setup progress, plug-in isolation, and two
+  accessibility slices after a tester pass and a WCAG audit). 1,475 tests. What worked and what did not:
+  [skills-bench-issue-12.md](skills-bench-issue-12.md).
 - 2026-12-04: the thirty-ninth batch, Skills Bench issue 4 voice with Whisper, merged in paureis/skills-bench as
   pull request 13, with no release here. Three slices, two polish branches after a tester pass and a WCAG audit, and
   a final branch. 1,323 tests. What worked and what did not: [skills-bench-issue-4.md](skills-bench-issue-4.md).
@@ -151,46 +137,3 @@ twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md).
   - Did not: builders again could not reach a scratch clone through git (the worktree guard), so references to the
     plan checker's draft were unusable; the cold run's subagents made no tool calls, so the watchdog's in-subagent
     paths were not exercised live.
-- 2026-11-27: the twenty-sixth batch, Q34, Q36 and Q39, merged as
-  [pull request 104](https://github.com/paureis/pau-skills/pull/104) and released as v0.27.1. Three small follow-ups
-  as three slices in parallel worktrees: a `UserPromptExpansion` row in rule-to-hook's HOOK-EVENTS.md, the split rule
-  in the file-size-guard recipe, lazy-senior's REVIEW.md and the roster builder (roster 8), and two hook fixes
-  (`compact-snapshot` shows this session's newest snapshot; the watchdog skips agent files with no frontmatter). Each
-  brief had a read-only plan check, each slice a fresh reviewer, and one cold run (headless, empty HOME, real hooks,
-  0.04 US dollars) covered Q39. 2,180 tests (2,170 before). With the roster:
-  - Worked: the plan checks fixed two briefs before any build (a done-when that could not be met as written, and
-    mutants for the BOM, the cap and trimEnd that would have survived); the Q34 reviewer checked every fact in the row
-    against the binary; the Q39 reviewer found two surviving mutants, closed in one fix round; the cold run showed the
-    base failing both Q39 items and the change passing them.
-  - Did not: the Q34 and Q36 reviews found nothing to fix, so their cost bought only confidence; the cold run found
-    that Claude Code's YAML parser is looser than the watchdog's, which no probe had asked (Q42).
-- 2026-11-26: the twenty-fourth batch, Q38 subagent-watchdog fixes and a compaction count, merged as
-  [pull request 98](https://github.com/paureis/pau-skills/pull/98) and released as v0.25.0. Hooks only. Two slices in
-  parallel: S1 the watchdog (an edit counts wherever the file is, a project or user agent whose definition cannot edit
-  is read-only, a call in flight for two hours is dropped, two status lines), S2 `compact-snapshot` (a compaction count
-  stored at PreCompact and a hand-off line from the second compaction, option `handoffAfter`). Item 6, the ask log,
-  was not built, by decision. Probes before planning settled that the new compact_boundary line is not on disk when
-  SessionStart compact fires (manual and auto) and that SubagentStart's agent_type is the definition's `name:` line.
-  Each brief had a read-only plan check that built the slice in a clone, each slice a fresh reviewer and one fix
-  round, and one cold run covered both (empty HOME, real hooks). 2,122 tests (2,062 before). With the roster:
-  - Worked: the plan checks found real gaps before any build (S2 undercounted two compactions with no reply between
-    them, which led to storing the count at PreCompact; S1's probe as written was refused and its logic file needed a
-    split); each reviewer found one real defect (S2 a count leaking from another session, S1 a broken project
-    definition letting a home one mark an editor read-only), both fixed in one round; the cold run showed an edit
-    outside the project reset the count from 5 to 0 and the second compaction print the hand-off line.
-  - Did not: a single note per agent cannot show a reset in a live run, so the reset was read from a replay of the
-    recorded events; hooks/README.md ended 14 bytes under its limit.
-- 2026-11-26: the twenty-third batch, Q37 reframe and sharpen from pstack, merged as
-  [pull request 96](https://github.com/paureis/pau-skills/pull/96) and released as v0.24.0. `reframe` is new and
-  upstream's newer `sharpen` replaces ours, both typed only, both bodies byte for byte as pstack at 41e4009; only the
-  descriptions and the attribution lines are ours, and `tests/pstack-verbatim.test.mjs` compares the bodies with
-  committed copies of upstream. One slice: `eng-lead` planned it, a read-only plan check built it in a clone, one
-  builder, one fresh reviewer, no fix round, and a cold run of each skill (0.13 and 0.21 US dollars). 2,062 tests (2,054
-  before). With the roster:
-  - Worked: the plan check found two weak assertions (a presence-only frontmatter check, a splitter that could cut at
-    the last `---`) before the build, and both mutants were caught after it; a narrow exception that let the builder
-    edit only the two typed-skill lists kept the slice's suite green, so every mutation ran on a passing control; the
-    cold run settled that text after `/sharpen` reaches a body with no `$ARGUMENTS`.
-  - Did not: the cloud network refused every page fetch, so `reframe`'s link check was never exercised (it cut every
-    citation, as its body says); the orchestrator's README edits went 90 tokens over the file's limit and had to be
-    cut back to 7 bytes under.

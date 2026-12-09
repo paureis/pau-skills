@@ -110,11 +110,9 @@ under "Work items" below.
 - [Things that bit the thirty-seventh batch](backlog/things-that-bit/batch-37.md)
 - [Things that bit the thirty-eighth batch](backlog/things-that-bit/batch-38.md)
 - [Things that bit the thirty-ninth batch](backlog/things-that-bit/batch-39.md)
-- [Done](backlog/done.md): finished work by date, with what worked and what did not; the first six batches are in
-  [done-2026-10-17-to-19.md](backlog/done-2026-10-17-to-19.md), the seventh to twelfth in
-  [done-2026-10-20-to-25.md](backlog/done-2026-10-20-to-25.md), the thirteenth batch to Q20 in
-  [done-2026-10-29-to-11-06.md](backlog/done-2026-10-29-to-11-06.md), and the eighteenth to twentieth in
-  [done-2026-11-18-to-24.md](backlog/done-2026-11-18-to-24.md).
+- [Things that bit the fortieth batch](backlog/things-that-bit/batch-40.md)
+- [Done](backlog/done.md): finished work by date, with what worked and what did not; it links the five older done
+  files (`backlog/done-<dates>.md`).
 
 ## Work items
 
@@ -190,6 +188,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Q54 Skills Bench voice with Whisper](backlog/q54.md) (moved to paureis/skills-bench)
 - [Skills Bench issue 8: app polish](backlog/skills-bench-issue-8.md) (done in paureis/skills-bench)
 - [Skills Bench issue 4: voice with Whisper](backlog/skills-bench-issue-4.md) (done in paureis/skills-bench)
+- [Skills Bench issue 12: app polish](backlog/skills-bench-issue-12.md) (done in paureis/skills-bench)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
@@ -257,7 +256,9 @@ a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents lin
     release v0.27.4).
 44. Done: the thirty-eighth batch, Skills Bench issue 8 app polish (skills-bench pull requests 9 to 11, no release).
 45. Done: the thirty-ninth batch, Skills Bench issue 4 voice with Whisper (skills-bench pull request 13, no release).
-46. **Next:** the fortieth batch, paureis/skills-bench issue 12: app polish from developer tools and AI platforms,
-    with what the voice batch left for later. The kickoff in [backlog/kickoff.md](backlog/kickoff.md) starts it.
+46. Done: the fortieth batch, Skills Bench issue 12 app polish (skills-bench pull request 14, no release). What it
+    left stays on the issue.
+47. **Next:** the forty-first batch, paureis/skills-bench issue 2: engine follow-ups from Q46 and Q50. The kickoff
+    in [backlog/kickoff.md](backlog/kickoff.md) starts it.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).
