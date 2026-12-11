@@ -51,4 +51,12 @@ describe('money', () => {
     assert.equal(money(40), '$40.00');
     for (const v of [0, null, undefined]) assert.equal(money(v), '$0.00');
   });
+
+  test('rounds once, straight to cents, so just under a half cent goes down', () => {
+    assert.equal(money(0.004999512), '$0.00');
+    assert.equal(money(0.0149995), '$0.01');
+    assert.equal(money(0.45499985), '$0.45');
+    assert.equal(money(0.005), '$0.01');
+    assert.equal(money(0.0049999999), '$0.00');
+  });
 });
