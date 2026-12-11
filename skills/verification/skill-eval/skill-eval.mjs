@@ -90,7 +90,7 @@ export {
   extractActions, finalSection, renderActions, MIN_CRITERIA, MAX_RUNS, MAX_CRITERIA, validateRubric, withoutComments,
   rubricTemplate, parseScores, disagreements, variantMeans,
 } from './skill-eval-core.mjs';
-export { parseArgs, isInside, INHERITED, inheritedConfig, parseUsdMicros, microsArg, microsUsd } from './skill-eval-files.mjs';
+export { parseArgs, isInside, INHERITED, inheritedConfig, parseUsdMicros, usdMicros, microsArg, microsUsd } from './skill-eval-files.mjs';
 
 /**
  * The names to replace for a transcript: in a lab's runs folder, the skill under test from plan.json and every name

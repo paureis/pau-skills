@@ -249,7 +249,8 @@ function buildRun(run, plan, lab) {
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const mtime = (f) => statSync(f).mtimeMs;
-const money = (v) => `$${(v || 0).toFixed(2)}`;
+/** A dollar amount for people, "$1.01" for 1.005, rounded once through usdMicros; "$0.00" for none. */
+const money = (v) => microsUsd(usdMicros(v || 0));
 
 // ---------------------------------------------------------------------------------------------------------------
 // Money for the triggers mode: whole micro-dollars (1 US dollar is 1,000,000), never a float
@@ -260,6 +261,23 @@ function parseUsdMicros(text) {
   const m = /^(\d{1,9})(?:\.(\d{1,6}))?$/.exec(String(text));
   if (!m) return null;
   return Number(m[1]) * 1_000_000 + Number((m[2] || '').padEnd(6, '0'));
+}
+
+/**
+ * 0.0001245 as 125: a JS number of US dollars as whole micro-dollars, rounded once, half up, from its shortest decimal
+ * form (String(v), which is what the JSON said), with integer arithmetic only. A float multiply would give 124 here.
+ * Null for anything but a finite, non-negative number, and for a result past a safe integer.
+ */
+function usdMicros(v) {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null;
+  const m = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(v));
+  if (!m) return null;
+  const digits = m[1] + (m[2] || '');
+  const point = m[1].length + Number(m[3] || 0) + 6;
+  const whole = point > 0 ? digits.slice(0, point).padEnd(point, '0') : '0';
+  const next = point >= 0 ? digits[point] || '0' : '0';
+  const micros = BigInt(whole) + (next >= '5' ? 1n : 0n);
+  return micros <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(micros) : null;
 }
 
 const splitMicros = (micros) => [(micros - (micros % 1_000_000)) / 1_000_000, micros % 1_000_000];
@@ -278,6 +296,6 @@ function microsUsd(micros) {
   return `$${(cents - (cents % 100)) / 100}.${String(cents % 100).padStart(2, '0')}`;
 }
 
-export { parseUsdMicros, microsArg, microsUsd };
+export { parseUsdMicros, usdMicros, microsArg, microsUsd };
 
 export { realOrPlanned, isEmptyOrMissing, isFreeFolder, writeParts, walk, readText, gitEnv, git, ignoredManifest, HOME_NAME, buildRun, readJson, mtime, money };
