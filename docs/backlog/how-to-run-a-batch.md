@@ -6,6 +6,9 @@ The first batch (P0.2 to P0.4, N1 to N4, merged as pull request 6) was run this 
 session is the orchestrator; it follows `lean-subagent-dev` (type `/lean-subagent-dev` at the start) and builds
 nothing itself except the integration.
 
+From the forty-second batch on, keep the review loop short: see "Keeping a batch fast" at the end. It wins over any
+older kickoff that says to review until a round is clean.
+
 From the seventh batch on, the batch runs on the roster in `.claude/agents/` (installed by `geppetto` in the sixth
 batch); see "With the roster" after step 10. The steps stay; what changes is who does steps 2, 3, 5 and 6.
 
@@ -111,3 +114,30 @@ opens the pull request and does steps 8 to 10. The agents take the rest:
   they test what a skill does in a fresh session.
 - Record what worked and what did not under the batch's own "Things that bit" list (a file in `docs/backlog/things-that-bit/`), and change the roster through
   `geppetto` (roster files first, then the installed copies).
+
+## Keeping a batch fast (from batch 42)
+
+Batch 42 ran per-slice review loops to a clean round, up to five rounds a slice, and took two long sessions. These rules
+keep the same quality bar with far fewer rounds. They win over "until a round finds nothing" in older kickoffs.
+
+- **Reviews.** One fresh reviewer per slice after the build, then one fix round, sent to the same builder. Then
+  merge the wave and run one combined reviewer on the merged head. It checks the fix-round ranges and the
+  cross-slice interactions that no slice could test on its own. From the fix round on, only MUST and SHOULD findings
+  get fixed; COULD findings go to the pull request as known limits. A third round happens only for a MUST, and goes
+  to the owner if it repeats.
+- **Plan checks stay.** In batch 42 they found 8 or 9 false assumptions per brief, each cheaper to fix in the brief
+  than in a fix round. Keep them read-only, and prototype only the risky items.
+- **Builders.** Run targeted tests while working, and the full suite once, after the last commit, not before every
+  commit. Prove each new test with `mutate.sh`, plus the mutants a review names. No extra mutants beyond those.
+- **Merges.** Merge the slices locally, one `git merge --no-ff` each, running the slices' own tests after each merge.
+  Run one full suite on the final merge before pushing. Run it in the background, and read the `# fail` count
+  from the log: a pipe through `grep` hides the suite's exit code. The Stop hook's "unpushed commits" nag waits for
+  that run.
+- **Briefs.** Name each file's byte budget for files near 20,000 bytes, the lines each slice owns in shared docs
+  (APP.md, WINDOW.md, KEYS.md), and the test lines another slice owns. Most fix-round friction in batch 42 came
+  from these three.
+- **Browser tests.** CI has no Playwright, so browser tests skip there. Run the full suite once in a clone at a short
+  path, as short as the main checkout's. Text that prints the checkout path changes the page height.
+- **Long TMPDIR.** Name its folders with neutral words: the engine refuses "test", "check" and other meta words
+  in a run's path, on purpose.
+- **No status pings.** Never message a running subagent to ask how it is going; wait for its report.
