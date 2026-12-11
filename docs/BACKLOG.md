@@ -112,6 +112,8 @@ under "Work items" below.
 - [Things that bit the thirty-ninth batch](backlog/things-that-bit/batch-39.md)
 - [Things that bit the fortieth batch](backlog/things-that-bit/batch-40.md)
 - [Things that bit the forty-first batch](backlog/things-that-bit/batch-41.md)
+- [Things that bit the forty-second batch](backlog/things-that-bit/batch-42.md)
+- [Things that bit the forty-fourth batch](backlog/things-that-bit/batch-44.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; it links the five older done
   files (`backlog/done-<dates>.md`).
 
@@ -215,8 +217,9 @@ Items 1 to 40 are done (the first thirty-four batches); they are listed in
 48. Done: the forty-second batch, what skills-bench issue 12 left, with Unslop as the design guide (skills-bench
     pull request 16, no release).
 49. Done: the forty-third batch, `skill-eval` rounds cost exactly half up (pull request 134, release v0.27.7).
-50. **Next:** in paureis/skills-bench, the test "voice during a running job" in
-    `tests/skills-bench-app-ui-browser-voice-run.test.mjs` (from line 29; its "each state said once" assertion is at
-    line 87) is flaky; it failed 3 of 4 runs at batch 42's base. Find the cause with `flaky-test-hunt`.
+50. Done: the forty-fourth batch, the flaky browser test "voice during a running job" in paureis/skills-bench
+    (skills-bench pull request 18, no release).
+
+The Order is empty: no planned item is left. Q25 and Q26 stay parked. A new idea goes here as item 51.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

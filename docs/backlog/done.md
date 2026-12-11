@@ -9,6 +9,14 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), 2026-11-18 to 202
 twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md), and 2026-11-26 to 2026-11-27 (the
 twenty-third to the twenty-sixth batches) in [done-2026-11-26-to-27.md](done-2026-11-26-to-27.md).
 
+- 2026-12-11: the forty-fourth batch, Order item 50, merged in paureis/skills-bench as
+  [pull request 18](https://github.com/paureis/skills-bench/pull/18), with no release here. The browser test "voice
+  during a running job" failed when the microphone and its worklet took over 300 ms to start: the app then says
+  "Asking for the microphone.", a fourth line the test did not expect. The test now takes the fake microphone before
+  the press and hands the page a clone, so the device's start is outside the timer. No assertion and no product code
+  changed. Run the fast way with lean-subagent-dev at a tight budget: flaky-test-hunt's measurements first, my own
+  plan check, one builder, one reviewer (six claims, all PASS, two COULD findings left as known limits), no fix
+  round. 1,795 tests. What bit: [batch-44.md](things-that-bit/batch-44.md).
 - 2026-12-11: the forty-third batch, Order item 49, merged as
   [pull request 134](https://github.com/paureis/pau-skills/pull/134) and released as v0.27.7. `skill-eval` reads
   `total_cost_usd` as exact micro-dollars, half up, from its decimal digits, and its cost lines round straight to
