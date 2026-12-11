@@ -3,6 +3,15 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-11: batch 43, skill-eval rounds cost exactly half up
+
+- `skill-eval` (`verification` 0.16.4): the triggers mode read a run's `total_cost_usd` with
+  `Math.round(x * 1e6)`, and the float multiply is not exact: 0.0001245 dollars came out as 124 micro-dollars, not
+  125. It now reads the number's shortest decimal form and rounds once, half up, with integer arithmetic. A negative,
+  non-finite or non-number cost counts as unknown, so the cap charges that run its hard stop instead of lowering the
+  amount spent. The cost lines of the run, setup and blind modes round the same way, straight to cents, so 1.005
+  dollars prints $1.01, not $1.00. The bundle goes to 0.27.7.
+
 ## 2026-12-11: harness audit, four hooks that got in the way
 
 An audit of the instructions and hooks a session loads (the "unhobbling agent harnesses" review) found four places
