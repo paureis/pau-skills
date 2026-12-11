@@ -1,16 +1,20 @@
 #!/usr/bin/env node
-// Session and agent hook: add the lazy-senior ruleset to the context of every session and every subagent. The rules
+// Session hook: add the lazy-senior ruleset to the context of every session, and of every subagent when asked. The rules
 // ask for the smallest complete change: first ask whether the code needs to exist, then reuse the codebase, the
 // standard library or an installed dependency, and finish every caller and test the change must reach.
 //
 // Why: an agent asked for a small feature tends to write a layer, an option and a helper nobody asked for, or stops
 // at the first file and leaves the callers broken. Written once in a skill, the rules only reach a session that
-// starts the skill; as a hook they reach every session, and every subagent too, since SessionStart context never
-// reaches a subagent. The text opens with "When you write or change code", so an agent that only reads or reviews
-// knows the rules are not for it.
+// starts the skill; as a hook they reach every session. The text opens with "When you write or change code", so an
+// agent that only reads or reviews knows the rules are not for it.
 //
-// Events: SessionStart (startup, resume, clear, compact) and SubagentStart, each answered with additionalContext.
-// Every other event, and input it does not understand, gets no output.
+// Subagents are off by default. SessionStart context never reaches a subagent, but most subagents only search, read or
+// review, and an agent that writes code (the geppetto roster's builder, for one) carries the same rules in its own
+// definition, so a copy in every subagent cost tokens and repeated itself. {"lazy-senior": {"subagents": true}} in
+// .claude/pau-skills.json adds the ruleset at SubagentStart too.
+//
+// Events: SessionStart (startup, resume, clear, compact), and SubagentStart with "subagents": true, each answered with
+// additionalContext. Every other event, and input it does not understand, gets no output.
 //
 // Reads the hook JSON on stdin and writes at most one single-line JSON on stdout. Always exits 0 and never writes to
 // stderr: it informs, it does not guard. It uses no network, starts no processes, reads only two files
@@ -24,7 +28,7 @@
 
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { loadConfig, hookEnabled, projectDir, readStdin } from '../lib/config.mjs';
+import { loadConfig, hookEnabled, hookOptions, projectDir, readStdin } from '../lib/config.mjs';
 
 export const RULESET = [
   'When you write or change code, make the smallest complete change.',
@@ -57,11 +61,15 @@ export const SIGNATURE =
 
 const EVENTS = new Set(['SessionStart', 'SubagentStart']);
 
-/** The hook's output object for a SessionStart or SubagentStart input, or null for anything else. Pure. */
-export function decide(json) {
+/**
+ * The hook's output object for a SessionStart input, or for a SubagentStart input when options.subagents is exactly
+ * true; null for anything else. Pure.
+ */
+export function decide(json, options = {}) {
   if (json === null || typeof json !== 'object') return null;
   const event = json.hook_event_name;
   if (!EVENTS.has(event)) return null;
+  if (event === 'SubagentStart' && options?.subagents !== true) return null;
   return { hookSpecificOutput: { hookEventName: event, additionalContext: RULESET + '\n' + SIGNATURE } };
 }
 
@@ -71,8 +79,9 @@ if (isMain) {
     let input = await readStdin();
     if (input.charCodeAt(0) === 0xfeff) input = input.slice(1);
     const json = JSON.parse(input);
-    const out = decide(json);
-    if (out !== null && hookEnabled('lazy-senior', loadConfig({ project: projectDir(json) }))) {
+    const config = loadConfig({ project: projectDir(json) });
+    const out = hookEnabled('lazy-senior', config) ? decide(json, hookOptions('lazy-senior', config)) : null;
+    if (out !== null) {
       process.stdout.write(JSON.stringify(out) + '\n');
     }
   } catch {

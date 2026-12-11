@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo, runNode, tempDir } from './helpers.mjs';
-import { decide, DEFAULT_RULE, blocks } from '../hooks/agent-orchestration/no-idle.mjs';
+import { decide, DEFAULT_RULE, blocks, projectHasOwn } from '../hooks/agent-orchestration/no-idle.mjs';
 
 const BOM = String.fromCharCode(0xfeff);
 const E_ACUTE = String.fromCharCode(0xe9); // non-ASCII on purpose, kept out of the source
@@ -171,4 +171,30 @@ test('as a process: garbage, empty and unrelated events are silent with exit 0',
 test('NO_IDLE_RULE replaces the rule text', () => {
   const r = runNode(HOOK, { input: JSON.stringify({ hook_event_name: 'SubagentStart' }), env: { ...isolated(), NO_IDLE_RULE: 'Custom rule.' } });
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, 'Custom rule. (via: start)');
+});
+
+// A project that registers its own no-idle hook in .claude/settings.json or settings.local.json.
+const ownHook = (dir, file, command) => {
+  mkdirSync(join(dir, '.claude'), { recursive: true });
+  writeFileSync(join(dir, '.claude', file), JSON.stringify({ hooks: { SubagentStart: [{ hooks: [{ type: 'command', command }] }] } }));
+};
+
+test('projectHasOwn: a project hook named no-idle counts, this plugin\'s own copy and other hooks do not', () => {
+  const a = tempDir(); ownHook(a, 'settings.json', 'node .claude/hooks/no-idle.mjs');
+  const b = tempDir(); ownHook(b, 'settings.local.json', 'bash "$CLAUDE_PROJECT_DIR/scripts/no_idle.sh"');
+  const c = tempDir(); ownHook(c, 'settings.json', 'node "${CLAUDE_PLUGIN_ROOT}/hooks/agent-orchestration/no-idle.mjs"');
+  const d = tempDir(); ownHook(d, 'settings.json', 'node .claude/hooks/log-agents.mjs');
+  const e = tempDir(); mkdirSync(join(e, '.claude')); writeFileSync(join(e, '.claude', 'settings.json'), '{ broken');
+  assert.equal(projectHasOwn(a), true);
+  assert.equal(projectHasOwn(b), true);
+  assert.equal(projectHasOwn(c), false);
+  assert.equal(projectHasOwn(d), false);
+  assert.equal(projectHasOwn(e), false);
+  assert.equal(projectHasOwn(tempDir()), false);
+});
+
+test('as a process: a project with its own no-idle hook gets no second copy at SubagentStart', () => {
+  const env = isolated();
+  ownHook(env.CLAUDE_PROJECT_DIR, 'settings.json', 'node .claude/hooks/no-idle.mjs');
+  silent(runNode(HOOK, { input: JSON.stringify({ hook_event_name: 'SubagentStart', agent_type: 'general-purpose' }), env }));
 });

@@ -61,8 +61,8 @@ For another marker word, such as TODO or HACK, search by hand with the project's
 ## The hook
 
 The `lazy-senior` hook comes with the planning plugin and with pau-skills-hooks (and the pau-skills bundle), not with
-this skill installed on its own. When it is installed, it adds the text of `RULES.md` to every session and every
-subagent, so the build rules apply without starting this skill. Turn it off with `"hooks": {"lazy-senior": false}` in
+this skill installed on its own. When it is installed, it adds the text of `RULES.md` to every session (and to every
+subagent with `{"lazy-senior": {"subagents": true}}`), so the build rules apply without starting this skill. Turn it off with `"hooks": {"lazy-senior": false}` in
 `.claude/pau-skills.json`. The skill works the same without the hook.
 
 ## Other skills

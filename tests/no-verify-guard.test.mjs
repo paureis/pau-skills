@@ -12,7 +12,13 @@ const DENY = ['git commit --no-verify -m "x"', 'git commit -n -m x', 'git commit
   'git -c commit.gpgsign=false commit -m x', 'git add . && git commit --no-verify -m wip', 'bash -c "git commit -n -m x"'];
 const PASS = ['git commit -m "skip with --no-verify next time"', 'git commit -mn', 'git commit -m "-n"', 'git commit -am fix',
   'git commit --amend --no-edit', 'git push origin feature', 'git log -n 5', 'ls -n && git commit -m x', 'HUSKY=1 git commit -m x',
-  'git commit -F msg.txt', 'git commit --message -n', 'git commit -m -n', 'npm run lint -- --no-verify', 'echo HUSKY=0'];
+  'git commit -F msg.txt', 'git commit --message -n', 'git commit -m -n', 'npm run lint -- --no-verify', 'echo HUSKY=0',
+  // Read-only subcommands run no hook, so the hook variables and -c settings in front of them skip nothing.
+  'SKIP=lint git status', 'HUSKY=0 git log --oneline', 'git -c core.hooksPath=/dev/null diff', 'git -c commit.gpgsign=false log',
+  'LEFTHOOK=0 git rev-parse HEAD'];
+
+// A subcommand outside the read-only list (an alias included) keeps every check.
+DENY.push('HUSKY=0 git ci -m x', 'SKIP=x git pull', 'git -c core.hooksPath=x checkout main');
 
 describe('no-verify guard: denies', () => { for (const c of DENY) test(c, () => assert.ok(check(c), c)); });
 describe('no-verify guard: passes', () => { for (const c of PASS) test(c, () => assert.equal(check(c), null, c)); });

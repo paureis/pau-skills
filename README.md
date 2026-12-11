@@ -145,7 +145,7 @@ context was compacted.
   so one phrase steers the work and every citation says which decision it changed.
 - `lazy-senior` writes the smallest complete change: first whether it needs to exist, then the codebase, the
   standard library and the installed dependencies, without ever cutting validation, security or a needed test. It reviews a change or a whole repository with bugs first and bloat last, and lists the `shortcut:` comments that mark
-  a known limit. Its hook, on by default, adds the rules to every session and subagent. Adapted from ponytail.
+  a known limit. Its hook, on by default, adds the rules to every session. Adapted from ponytail.
 
 ### 6. Several agents in one repository
 

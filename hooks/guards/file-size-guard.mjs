@@ -20,14 +20,20 @@
 // generator script run with node or python) is never checked here; the repository test is what catches those.
 //
 // Only files inside the project count (real paths, so a project reached through a link still counts). Skipped:
-// lockfiles by name, notebooks (.ipynb), minified files (*.min.*), binaries (a NUL byte), "@generated" or "DO NOT
+// lockfiles by name, notebooks (.ipynb), minified files (*.min.*), archives (below), binaries (a NUL byte), "@generated" or "DO NOT
 // EDIT" in the first 5 lines, paths git marks linguist-generated or linguist-vendored (git check-attr), git-ignored
 // paths (git check-ignore), and "ignorePaths". Without git, or outside a repository, the two git rules do not apply.
 // They run only for a change that would otherwise be refused, so a passing change reads one file and starts nothing.
 //
+// Archives: a text, log or data file (not code, not a test) whose name has the word archive or archives in it
+// (CHANGELOG-archive.md, decisions.archive.md) or that sits in a folder named archive or archives. The log recipe
+// below sends old entries to an archive file, and nobody reads one whole, so it may grow. "checkArchives": true
+// checks them like any other file.
+//
 // Options, in .claude/pau-skills.json (globs relative to the project root, or a file name alone; **, * and ?):
 //
-//   { "file-size-guard": { "maxTokens": 5000, "pathLimits": { "docs/big.md": 8000 }, "ignorePaths": ["fixtures/**"] } }
+//   { "file-size-guard": { "maxTokens": 5000, "pathLimits": { "docs/big.md": 8000 }, "ignorePaths": ["fixtures/**"],
+//     "checkArchives": false } }
 //
 // The first matching "pathLimits" glob wins. A value that is not a positive number falls back to the default.
 // Refuses with exit 2 and the message on stderr. Exits 0 on input it does not understand.
@@ -66,10 +72,20 @@ export function limitFor(rel, options = {}) {
   return base;
 }
 
-/** True for a path skipped by its name alone: a lockfile, a notebook, a minified file, or an "ignorePaths" glob. */
+/** True for an archive: a text, log or data file named archive(s), or in a folder named archive or archives. */
+export function isArchive(rel) {
+  if (!['log', 'document', 'data'].includes(kindOf(rel))) return false;
+  return /(^|[^a-z])archives?([^a-z]|$)/i.test(basename(rel)) || /(^|\/)archives?\//i.test(rel);
+}
+
+/**
+ * True for a path skipped by its name alone: a lockfile, a notebook, a minified file, an archive (unless
+ * "checkArchives" is true), or an "ignorePaths" glob.
+ */
 export function skippedByName(rel, options = {}) {
   const base = basename(rel);
   if (LOCKFILES.has(base) || /\.ipynb$/i.test(base) || /\.min\./i.test(base)) return true;
+  if (options.checkArchives !== true && isArchive(rel)) return true;
   return Array.isArray(options.ignorePaths) && options.ignorePaths.some((g) => matches(g, rel));
 }
 
@@ -190,7 +206,7 @@ export const RECIPES = {
     'write one test file per behaviour group, with a helpers module only when two or more of the new files share the setup.'],
   document: ['long document', 'make it a short index plus one file per section, each linked from the index.',
     'write a short index plus one file per section, each linked from the index.'],
-  log: ['log', 'keep recent entries and move older ones to an archive file by period (one per year or release), linked from the top.',
+  log: ['log', 'keep recent entries and move older ones to an archive file by period (one per year or release), linked from the top; a file named archive is not size-checked.',
     'keep recent entries in it and older ones in an archive file by period.'],
   skill: ['SKILL.md', 'keep its steps and move detail to a reference file next to it, named in the step that needs it.',
     'keep the steps in SKILL.md and put detail in a reference file next to it.'],

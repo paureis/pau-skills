@@ -162,7 +162,7 @@ derived from [mattpocock/skills](https://github.com/mattpocock/skills) or from
   the least code), with a new file only for a reason other than size, reviews a change or a repository in the order
   correct, safe, holds under load, tested, fast, lean,
   and lists `shortcut:` comments with `debt.mjs`. Hook: [`lazy-senior`](../hooks/planning/lazy-senior.mjs), which adds
-  the ruleset to every session and subagent.
+  the ruleset to every session.
 - **[engineering-principles](../skills/planning/engineering-principles/SKILL.md)** (adapted): An index of eleven named
   engineering principles (build the lever, model the domain, subtract before you add and more), each with when it
   applies, its rule and the sign you skipped it, and a reference file with the detail; steer with a name, and a

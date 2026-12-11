@@ -26,13 +26,20 @@
 //
 // Reads the hook JSON on stdin and writes at most one single-line, ASCII-only JSON on stdout. Always exits 0 and never
 // writes to stderr: it informs, it does not guard; on input it does not understand it stays silent (a hook that failed
-// closed would leave every session without agents). It uses no network, starts no processes, reads only two files
-// (~/.claude/pau-skills.json and the project's .claude/pau-skills.json, through loadConfig) and writes no files.
+// closed would leave every session without agents). It uses no network, starts no processes, reads only four files
+// (~/.claude/pau-skills.json and the project's .claude/pau-skills.json, through loadConfig, and the project's two
+// settings files, see below) and writes no files.
+//
+// A project that registers its own no-idle hook gets no second copy: when a SubagentStart or PreToolUse command in the
+// project's .claude/settings.json or .claude/settings.local.json names no-idle (or no_idle, noidle) and is not this
+// plugin's copy (under CLAUDE_PLUGIN_ROOT), this hook stays silent. A project hook with another name is not seen; turn
+// this one off there with "hooks": {"no-idle": false}. That reads two more files, the only other files it reads.
 //
 // The rule text can be replaced with the NO_IDLE_RULE environment variable (for example in the "env" block of
-// settings.json). Exported for tests: decide(), DEFAULT_RULE, blocks(), toAscii().
+// settings.json). Exported for tests: decide(), DEFAULT_RULE, blocks(), toAscii(), projectHasOwn().
 
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadConfig, hookEnabled, hookOptions, projectDir } from '../lib/config.mjs';
 
@@ -80,6 +87,25 @@ export function decide(json, rule = DEFAULT_RULE, options = {}) {
   return null;
 }
 
+/** True when the project's own Claude Code settings register a no-idle hook of their own (not this plugin's copy). */
+export function projectHasOwn(project) {
+  for (const file of ['settings.json', 'settings.local.json']) {
+    let settings;
+    try { settings = JSON.parse(readFileSync(join(project, '.claude', file), 'utf8').replace(/^\uFEFF/, '')); } catch { continue; }
+    for (const event of ['SubagentStart', 'PreToolUse']) {
+      const groups = settings?.hooks?.[event];
+      if (!Array.isArray(groups)) continue;
+      for (const g of groups) {
+        for (const h of Array.isArray(g?.hooks) ? g.hooks : []) {
+          const cmd = typeof h?.command === 'string' ? h.command : '';
+          if (/no[-_]?idle/i.test(cmd) && !cmd.includes('CLAUDE_PLUGIN_ROOT')) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 function readStdin() {
   return new Promise((resolve) => {
     let data = '';
@@ -97,8 +123,10 @@ if (isMain) {
     if (input.charCodeAt(0) === 0xfeff) input = input.slice(1);
     const rule = process.env.NO_IDLE_RULE && process.env.NO_IDLE_RULE.trim() ? process.env.NO_IDLE_RULE.trim() : DEFAULT_RULE;
     const json = JSON.parse(input);
-    const config = loadConfig({ project: projectDir(json) });
-    const out = hookEnabled('no-idle', config) ? decide(json, rule, hookOptions('no-idle', config)) : null;
+    const project = projectDir(json);
+    const config = loadConfig({ project });
+    const on = hookEnabled('no-idle', config) && !projectHasOwn(project);
+    const out = on ? decide(json, rule, hookOptions('no-idle', config)) : null;
     if (out !== null) process.stdout.write(toAscii(out) + '\n');
   } catch {
     // Input we do not understand: stay silent.

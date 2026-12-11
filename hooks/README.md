@@ -49,7 +49,7 @@ To remove every hook from one plugin, disable the plugin: `claude plugin disable
 | [`secret-guard`](guards/secret-guard.mjs) | guards | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Denies writing a credential into a file: known token formats, private keys, passwords in URLs, random-looking literals assigned to secret names | Denies |
 | [`file-size-guard`](guards/file-size-guard.mjs) | guards | PreToolUse (Write, Edit, MultiEdit) | Denies a change that leaves a file in the project over 5,000 tokens (bytes / 4) and larger than it was, with a split recipe for the file's kind | Denies |
 | [`destructive-guard`](guards/destructive-guard.mjs) | guards | PreToolUse (Bash, PowerShell) | Denies `rm -r` on the root, home, `..` or outside the project; force pushes to protected branches; `reset --hard`, `checkout .` or `stash clear` over uncommitted work; `git clean -f`; `DROP DATABASE`, `terraform destroy`, `kubectl delete ns` and similar | Denies |
-| [`no-verify-guard`](guards/no-verify-guard.mjs) | guards | PreToolUse (Bash, PowerShell) | Denies `--no-verify`, `commit -n`, `core.hooksPath` overrides, `HUSKY=0`, `SKIP=`, and skipped commit signing | Denies |
+| [`no-verify-guard`](guards/no-verify-guard.mjs) | guards | PreToolUse (Bash, PowerShell) | Denies `--no-verify`, `commit -n`, `core.hooksPath` overrides, `HUSKY=0`, `SKIP=`, and skipped commit signing, except before read-only ones like `git status` | Denies |
 | [`merge-guard`](guards/merge-guard.mjs) | guards | PreToolUse (Bash, PowerShell) | Denies a raw `gh pr merge`, and `gh pr close` with branch deletion, which close stacked PRs | Denies |
 | [`inline-backtick-guard`](guards/block-inline-backtick-payload.mjs) | guards | PreToolUse (Bash) | Denies `node -e`, `python -c` and similar when a backtick in the payload would be run by bash | Denies |
 | [`test-tamper-guard`](verification/test-tamper-guard.mjs) | verification | PreToolUse (Write, Edit, MultiEdit) | Asks before an edit to a test file adds a skip or focus marker or removes assertions, in 11 languages | Asks |
@@ -59,7 +59,7 @@ To remove every hook from one plugin, disable the plugin: `claude plugin disable
 | [`branch-context`](session-discipline/branch-context.mjs) | session-discipline | SessionStart | Prints branch, ahead/behind, uncommitted files, stashes, an unfinished merge or rebase, and a warning on a protected branch | No |
 | [`compact-snapshot`](session-discipline/compact-snapshot.mjs) | session-discipline | PreCompact, SessionStart (compact) | Saves your last messages, edited files, recent commands and the todo list before a compaction, and prints them after. From the second, tells the session to hand off, and blocks a third | Blocks a third |
 | [`skill-usage`](session-discipline/skill-usage.mjs) | session-discipline | PreToolUse (Skill), UserPromptExpansion | Records each skill start (time, name, typed or by the agent) for which-skill's usage report, and never the prompt | No |
-| [`lazy-senior`](planning/lazy-senior.mjs) | planning | SessionStart (startup, resume, clear, compact), SubagentStart | Adds the lazy-senior ruleset (the smallest complete change; never cut validation, error handling, security or accessibility; the project's instructions come first) to every session and every subagent as start-up context | No |
+| [`lazy-senior`](planning/lazy-senior.mjs) | planning | SessionStart (startup, resume, clear, compact); SubagentStart only with `subagents` | Adds the lazy-senior ruleset (the smallest complete change; never cut validation, error handling, security or accessibility; the project's instructions come first) to every session as start-up context | No |
 | [`no-idle`](agent-orchestration/no-idle.mjs) | agent-orchestration | SubagentStart; PreToolUse (Agent, Task) only with `rewritePrompt` | Adds "never end your turn waiting" to every subagent as start-up context | No |
 | [`subagent-watchdog`](agent-orchestration/subagent-watchdog.mjs) | agent-orchestration | PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, SubagentStart, SubagentStop | Inside a subagent, a note and then an ask when the same command reruns with no edit in between or many tool calls pass with no edit (an edit anywhere counts; read-only agents skip the no-edit rule); in the main session, one line per subagent running or just finished when one looks stuck or wasteful, at most every 5 minutes. Never stops an agent | Asks |
 
@@ -81,21 +81,19 @@ environment lookup such as `process.env` or `os.environ`.
 | `maxTokens` | `5000` | The limit in tokens (UTF-8 bytes / 4) for every file. Exactly the limit is not over it. |
 | `pathLimits` | `{}` | Globs (relative to the project, or a file name alone) mapped to a limit in tokens for the files that must be big, such as `{ "docs/api.md": 8000 }`. The first matching glob wins. |
 | `ignorePaths` | `[]` | Globs of files never checked. |
+| `checkArchives` | `false` | `true` also checks archives: text, log or data files named or in a folder named `archive(s)`. |
 
 A value that is not a positive number falls back to the default. It refuses a Write, Edit or MultiEdit when the file
 would be over its limit after the change and larger than before (a new file counts as 0 before), so a change that
 keeps an old big file the same size or smaller passes. Only files inside the project count. Always skipped: lockfiles
-(`package-lock.json`, `yarn.lock`, `Cargo.lock`, `poetry.lock`, `go.sum` and others), notebooks, `*.min.*`, binaries,
-files with `@generated` or `DO NOT EDIT` in their first 5 lines, paths marked `linguist-generated` or
+(`package-lock.json`, `yarn.lock`, `Cargo.lock`, `poetry.lock`, `go.sum` and others), notebooks, `*.min.*`,
+archives, binaries, files with `@generated` or `DO NOT EDIT` in their first 5 lines, paths marked `linguist-generated` or
 `linguist-vendored` in `.gitattributes`, and git-ignored paths. The two git rules run only for a change that would be
-refused; without git they do not apply. An edit the tool itself would refuse passes: an `old_string` that is not in
-the file, or is in it more than once without `replace_all`. Claude Code's Edit may match after turning CRLF line
-endings into LF; such an edit is not measured and passes. The message gives a recipe for the file's kind (code, test
-file, long document, log, SKILL.md, data file), worded for a new file or for one that grows, and asks the agent to
-tell you, instead of starting a large refactor, when splitting is not part of your task. It says to split only along a
-real boundary (the one its recipe names, a responsibility, a layer, a public interface), with one line in the old file
-that says where the parts went, and with none to ask you for a per-path limit instead. It also gives the `pathLimits`
-entry and the off switch as whole JSON files. A `pathLimits` glob without a `/` matches that file name in every
+refused; without git they do not apply. An edit the tool itself would refuse passes, and so does an Edit that only
+matches after CRLF line endings become LF. The message gives a recipe for the file's kind (code, test,
+document, log, SKILL.md, data), asks the agent to tell you when splitting is not part of your task, and says to split
+only along a real boundary, with a pointer left in the old file, or else to ask you for a per-path limit. It also
+gives the `pathLimits` entry and the off switch as JSON. A `pathLimits` glob without a `/` matches that file name in every
 folder, so a limit for the root `README.md` covers every `README.md`.
 
 It sees only the Write, Edit and MultiEdit tools. A file written by a Bash command (a heredoc, a redirect, or a
@@ -234,7 +232,8 @@ never started in the last 30 days.
 
 By default the rule arrives only as start-up context (SubagentStart), which reaches launches in the foreground, in the
 background, in a worktree and as a fork. `NO_IDLE_RULE` replaces the rule text; see
-[agent-orchestration](../skills/agent-orchestration/README.md).
+[agent-orchestration](../skills/agent-orchestration/README.md). It stays silent in a project whose own
+`.claude/settings*.json` registers a hook named `no-idle` (or `no_idle`); turn it off for one with another name.
 
 ### subagent-watchdog
 
@@ -243,10 +242,10 @@ Options `repeatNote`, `repeatAsk`, `noEditNote`, `noEditAsk` and `readOnlyAgents
 
 ### lazy-senior
 
-No options. On by default: installing the `planning` plugin, `pau-skills-hooks` or the bundle turns it on. Turn it
-off with `"hooks": {"lazy-senior": false}` in `.claude/pau-skills.json` (the user file or the project file), or for one
-session with `PAU_SKILLS_DISABLE=lazy-senior`. It adds about 1,800 characters to every session start and every
-subagent start. The text is the `lazy-senior` skill's `RULES.md`; a test keeps the two copies the same.
+On by default: installing the `planning` plugin, `pau-skills-hooks` or the bundle turns it on. Turn it off with
+`"hooks": {"lazy-senior": false}` in `.claude/pau-skills.json` (the user file or the project file), or for one session
+with `PAU_SKILLS_DISABLE=lazy-senior`. It adds about 1,800 characters to every session start. Option `subagents`
+(default `false`): `true` adds it to every subagent start too. The text is the `lazy-senior` skill's `RULES.md`; a test keeps the two copies the same.
 
 ### roadmap, merge-guard, inline-backtick-guard
 
