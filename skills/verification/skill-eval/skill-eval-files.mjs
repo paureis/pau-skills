@@ -249,8 +249,12 @@ function buildRun(run, plan, lab) {
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const mtime = (f) => statSync(f).mtimeMs;
-/** A dollar amount for people, "$1.01" for 1.005, rounded once through usdMicros; "$0.00" for none. */
-const money = (v) => microsUsd(usdMicros(v || 0));
+/** A dollar amount for people, "$1.01" for 1.005, rounded once, half up, straight to cents; "$0.00" for none. */
+function money(v) {
+  const cents = roundUsd(v || 0, 2);
+  if (cents === null) return 'unknown';
+  return `$${(cents - (cents % 100)) / 100}.${String(cents % 100).padStart(2, '0')}`;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Money for the triggers mode: whole micro-dollars (1 US dollar is 1,000,000), never a float
@@ -264,21 +268,24 @@ function parseUsdMicros(text) {
 }
 
 /**
- * 0.0001245 as 125: a JS number of US dollars as whole micro-dollars, rounded once, half up, from its shortest decimal
- * form (String(v), which is what the JSON said), with integer arithmetic only. A float multiply would give 124 here.
+ * A JS number of US dollars in units of 10^-places dollars, rounded once, half up, from its shortest decimal form
+ * (String(v), which is what the JSON said), by shifting the decimal point in the digit string: integer arithmetic only.
  * Null for anything but a finite, non-negative number, and for a result past a safe integer.
  */
-function usdMicros(v) {
+function roundUsd(v, places) {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null;
   const m = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(v));
   if (!m) return null;
   const digits = m[1] + (m[2] || '');
-  const point = m[1].length + Number(m[3] || 0) + 6;
+  const point = m[1].length + Number(m[3] || 0) + places;
   const whole = point > 0 ? digits.slice(0, point).padEnd(point, '0') : '0';
   const next = point >= 0 ? digits[point] || '0' : '0';
-  const micros = BigInt(whole) + (next >= '5' ? 1n : 0n);
-  return micros <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(micros) : null;
+  const units = BigInt(whole) + (next >= '5' ? 1n : 0n);
+  return units <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(units) : null;
 }
+
+/** 0.0001245 as 125: whole micro-dollars, half up. A float multiply would give 124 here. */
+const usdMicros = (v) => roundUsd(v, 6);
 
 const splitMicros = (micros) => [(micros - (micros % 1_000_000)) / 1_000_000, micros % 1_000_000];
 
