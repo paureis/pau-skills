@@ -1,7 +1,7 @@
 // skill-eval module, the triggers mode's pure part: reading one transcript, counting a round, the report text and the
 // comparison with an older summary. No file system, no child process. Every lookup by a name from input uses a Map or
 // Object.hasOwn, so a skill or tool named "constructor" is only a name.
-import { microsUsd } from './skill-eval-files.mjs';
+import { microsUsd, usdMicros } from './skill-eval-files.mjs';
 
 /** A skill name compared by the part after its last colon: "moving-kit:pack-boxes" is "pack-boxes". */
 const bare = (name) => String(name).split(':').pop();
@@ -45,7 +45,7 @@ export function readRun(text) {
     } else if (e.type === 'result') {
       x.finished = true;
       x.subtype = typeof e.subtype === 'string' ? e.subtype : null;
-      x.costMicros = typeof e.total_cost_usd === 'number' && Number.isFinite(e.total_cost_usd) ? Math.round(e.total_cost_usd * 1e6) : null;
+      x.costMicros = usdMicros(e.total_cost_usd);
     }
   }
   return x;
