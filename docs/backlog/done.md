@@ -9,6 +9,12 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), 2026-11-18 to 202
 twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md), and 2026-11-26 to 2026-11-27 (the
 twenty-third to the twenty-sixth batches) in [done-2026-11-26-to-27.md](done-2026-11-26-to-27.md).
 
+- 2026-12-11: the forty-third batch, Order item 49, merged as
+  [pull request 134](https://github.com/paureis/pau-skills/pull/134) and released as v0.27.7. `skill-eval` reads
+  `total_cost_usd` as exact micro-dollars, half up, from its decimal digits, and its cost lines round straight to
+  cents the same way. Run the fast way with lean-subagent-dev at a tight budget: my own plan check, one builder, one
+  reviewer, one fix round. The reviewer found one SHOULD (the first `money()` rounded twice, a design error in my
+  brief); the fix round closed it. 2,328 tests. The skills-bench vendor copy followed in its own pull request.
 - 2026-12-11: the forty-second batch, what Skills Bench issue 12 left, with Unslop as the design guide, merged in
   paureis/skills-bench as pull request 16, with no release here. Ten slices in three waves; the third came from a
   new-user tester and a WCAG audit. Wave 3 tried a faster way of working (one review and one fix round per slice,

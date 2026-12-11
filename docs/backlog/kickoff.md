@@ -2,46 +2,43 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The forty-second batch (what Skills Bench issue 12 left, with Unslop, in paureis/skills-bench pull request 16; no
-release here) is done. The next item is Order item 49: `skill-eval-triggers-count.mjs` rounds cost with
-`Math.round(x * 1e6)`, not exactly half up. It is small, so run it the fast way ("Keeping a batch fast" in
-`docs/backlog/how-to-run-a-batch.md`). Start it in a new session that has both repositories, because the script is
-vendored in paureis/skills-bench. Read "Things that bit the forty-second batch"
-(`docs/backlog/things-that-bit/batch-42.md`) first.
+The forty-third batch (`skill-eval` rounds cost exactly half up, pull request 134, release v0.27.7) is done. The next
+item is Order item 50, in paureis/skills-bench: the browser test "voice during a running job" is flaky. Run it the
+fast way ("Keeping a batch fast" in `docs/backlog/how-to-run-a-batch.md`). Start it in a new session that has both
+repositories, because the batch is recorded here and the fix lands there.
 
 The owner starts the batch with this message:
 
 ```text
-You are the orchestrator for the forty-third batch: Order item 49 in docs/BACKLOG.md. skill-eval-triggers-count.mjs
-rounds a run's cost with Math.round(total_cost_usd * 1e6), which is not exactly half up for some decimals (for
-example 0.0001245 * 1e6 is 124.49999999999999, so it rounds to 124, not 125).
+You are the orchestrator for the forty-fourth batch: Order item 50 in docs/BACKLOG.md. In paureis/skills-bench, the
+test "voice during a running job" in tests/skills-bench-app-ui-browser-voice-run.test.mjs (it starts at line 29; its
+"each state said once" assertion is at line 87) is flaky: it failed 3 of 4 runs at batch 42's base.
 The batch is recorded in paureis/pau-skills. Do not build it yourself; use the roster in .claude/agents/ (builder,
 reviewer). Type /lean-subagent-dev first, with a tight budget.
 
 First, run this and tell me both values before anything else:
   echo "depth=$CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH autocompact=$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
 
-Then read: CLAUDE.md; docs/ADDING-A-SKILL.md step 8; docs/backlog/how-to-run-a-batch.md, its end section "Keeping a
-batch fast" above all; and docs/backlog/things-that-bit/batch-42.md. Run git fetch origin main in both clones first.
+Then read: CLAUDE.md in both repositories; docs/backlog/how-to-run-a-batch.md, its end section "Keeping a batch
+fast" above all; skills/verification/flaky-test-hunt/SKILL.md; and docs/backlog/things-that-bit/batch-42.md (the
+browser test notes). Run git fetch origin main in both clones first.
 
 The fast way:
-- Do the plan check yourself, against the code, in a few minutes. Check whether skill-eval-core.mjs or other
-  skill-eval scripts round money the same way.
-- Start one builder in a worktree, test first. It proves the new test with
-  skills/verification/mutation-test/mutate.sh (RESULT: CAUGHT), runs targeted tests while working and the four
-  checks in CLAUDE.md once at the end. It commits and never pushes.
+- Measure first: run the test alone, repeatedly, with flaky-test-hunt's repeat.mjs, at a short checkout path, and
+  give me the failure rate before any fix. CI has no Playwright, so these local runs are the only evidence.
+- Do the plan check yourself, against the code, once the cause is known.
+- Start one builder in a worktree of paureis/skills-bench. It fixes the cause, never the assertion, and proves the
+  fix with enough clean runs (flaky-test-hunt says how many). It runs npm test and npm run scrub once at the end. It
+  commits and never pushes.
 - Run one fresh reviewer, then one fix round for MUST and SHOULD findings only. COULD findings go in the pull request
-  as known limits. Do not start a second review unless the fix round touched new code paths.
+  as known limits.
 - Read "# fail" from test logs, never the exit code of a pipe.
 
 Then:
-- Integrate: bump skill-eval and the pau-skills bundle in marketplace.json, add a CHANGELOG line and
-  docs/releases/v<bundle>.md, run the four checks, push and open the pull request. Merge it yourself when CI is green.
-- In paureis/skills-bench, update vendor/skill-eval as vendor/skill-eval/SOURCE.md says, in its own small pull
-  request, once the pau-skills one is merged.
-- After the merge, send me the skill-eval zip (step 10 of how-to-run-a-batch). Mark item 49 done in docs/BACKLOG.md
-  and docs/backlog/done.md, add docs/backlog/things-that-bit/batch-43.md only if something bit, and write the next
-  kickoff here: Order item 50, or tell me the backlog is empty.
+- Push and open the pull request in paureis/skills-bench. Merge it yourself when CI is green.
+- In paureis/pau-skills, mark item 50 done in docs/BACKLOG.md and docs/backlog/done.md, add
+  docs/backlog/things-that-bit/batch-44.md only if something bit, and write the next kickoff in
+  docs/backlog/kickoff.md, or tell me the backlog is empty. No plugin changes, so no version bump and no release.
 
 Rules: Node 20+ standard library only; no em or en dashes; plain English; no tracked file over 20,000 bytes. Commits,
 merge commits included, carry the harness's two attribution trailers.
