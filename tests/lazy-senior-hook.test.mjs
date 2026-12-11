@@ -1,9 +1,10 @@
 // The lazy-senior hook adds the lazy-senior ruleset as additionalContext at every SessionStart (startup, resume, clear,
-// compact) and every SubagentStart, and stays silent on every other event and on input it does not understand. The
+// compact), and at SubagentStart only with {"lazy-senior": {"subagents": true}}, and stays silent on every other event and on input it does not understand. The
 // skill's RULES.md holds the same text as the hook's RULESET, so the two copies never drift apart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { repo, runNode, tempDir } from './helpers.mjs';
 import { decide, RULESET, SIGNATURE } from '../hooks/planning/lazy-senior.mjs';
 
@@ -37,13 +38,22 @@ for (const source of ['startup', 'resume', 'clear', 'compact']) {
   });
 }
 
-test('SubagentStart, with and without agent_type: the ruleset as additionalContext', () => {
-  speaks(run(JSON.stringify({ hook_event_name: 'SubagentStart', agent_type: 'general-purpose' })), 'SubagentStart');
-  speaks(run(JSON.stringify({ hook_event_name: 'SubagentStart' })), 'SubagentStart');
+// A project whose .claude/pau-skills.json turns the subagent copy on.
+const withSubagents = (input) => {
+  const env = isolated();
+  mkdirSync(join(env.CLAUDE_PROJECT_DIR, '.claude'));
+  writeFileSync(join(env.CLAUDE_PROJECT_DIR, '.claude', 'pau-skills.json'), JSON.stringify({ 'lazy-senior': { subagents: true } }));
+  return runNode(HOOK, { input, env });
+};
+
+test('SubagentStart: silent by default, the ruleset with subagents: true', () => {
+  silent(run(JSON.stringify({ hook_event_name: 'SubagentStart', agent_type: 'general-purpose' })), 'default');
+  speaks(withSubagents(JSON.stringify({ hook_event_name: 'SubagentStart', agent_type: 'general-purpose' })), 'SubagentStart');
+  speaks(withSubagents(JSON.stringify({ hook_event_name: 'SubagentStart' })), 'SubagentStart');
 });
 
 test('a byte order mark before valid JSON is honoured', () => {
-  speaks(run(BOM + JSON.stringify({ hook_event_name: 'SubagentStart' })), 'SubagentStart');
+  speaks(run(BOM + JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' })), 'SessionStart');
 });
 
 test('every other event and every input it does not understand: silent, exit 0', () => {
@@ -64,10 +74,12 @@ test('every other event and every input it does not understand: silent, exit 0',
   for (const input of inputs) silent(run(input), input);
 });
 
-test('decide: an output object for the two start events, null for the rest', () => {
+test('decide: an output object for SessionStart, for SubagentStart only with subagents: true, null for the rest', () => {
   assert.deepEqual(decide({ hook_event_name: 'SessionStart', source: 'compact' }),
     { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: CONTEXT } });
-  assert.deepEqual(decide({ hook_event_name: 'SubagentStart' }),
+  assert.equal(decide({ hook_event_name: 'SubagentStart' }), null);
+  assert.equal(decide({ hook_event_name: 'SubagentStart' }, { subagents: 'yes' }), null);
+  assert.deepEqual(decide({ hook_event_name: 'SubagentStart' }, { subagents: true }),
     { hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: CONTEXT } });
   for (const x of [null, 5, 'SessionStart', [], {}, { hook_event_name: 'Stop' }, { hook_event_name: 'constructor' },
     { hook_event_name: 'hasOwnProperty' }, { hook_event_name: 'sessionstart' }]) {

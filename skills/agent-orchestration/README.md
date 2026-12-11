@@ -65,7 +65,9 @@ It is off by default, and only `true` turns it on. Even when it is on, it is ski
 because auto mode can refuse a call whose input a hook changed after review and ask for it again.
 
 To turn the hook off, set `{ "hooks": { "no-idle": false } }` in `.claude/pau-skills.json` or run with
-`PAU_SKILLS_DISABLE=no-idle`.
+`PAU_SKILLS_DISABLE=no-idle`. It stays silent on its own in a project whose `.claude/settings.json` or
+`.claude/settings.local.json` registers a hook command that names `no-idle` (or `no_idle`, `noidle`), so a project
+with its own copy does not get the rule twice. A project hook with another name needs the switch above.
 
 ### Known interaction
 

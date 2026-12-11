@@ -48,6 +48,18 @@ describe('file-size guard: skipped by name or content', () => {
     assert.ok(check(write(p, 'web/admin.js', big), p).reason);
   });
 
+  test('archives: a text, log or data file named archive or in an archive folder; never code', () => {
+    const p = tempDir();
+    for (const rel of ['CHANGELOG-archive.md', 'docs/decisions.archive.md', 'archive/2025.md', 'docs/archives/notes.txt',
+      'logs/archive_2024.log', 'data/archive.jsonl']) {
+      assert.equal(check(write(p, rel, big), p).reason, null, rel);
+    }
+    for (const rel of ['src/archive.ts', 'archive/export.py', 'lib/archiver.md', 'docs/archived-plan.md']) {
+      assert.ok(check(write(p, rel, big), p).reason, rel);
+    }
+    assert.ok(check(write(p, 'CHANGELOG-archive.md', big), p, { checkArchives: true }).reason, 'checkArchives: true');
+  });
+
   test('binaries: a NUL byte in the content', () => {
     const p = tempDir();
     assert.equal(check(write(p, 'img/x.dat', 'GIF89a\u0000' + big), p).reason, null);

@@ -3,6 +3,25 @@
 Versions are per plugin and live in `.claude-plugin/marketplace.json`. A change reaches users only when the version of
 the plugin they installed is bumped.
 
+## 2026-12-11: harness audit, four hooks that got in the way
+
+An audit of the instructions and hooks a session loads (the "unhobbling agent harnesses" review) found four places
+where the hooks cost tokens or blocked work for no gain. The bundle goes to 0.27.6.
+
+- `no-verify-guard` (`guards` 0.12.3): `HUSKY=0`, `SKIP=`, `LEFTHOOK=0`, `-c core.hooksPath` and
+  `-c commit.gpgsign=false` no longer deny a read-only git command (`status`, `log`, `diff`, `show` and the like), which
+  runs no hook. Any other subcommand, an alias included, keeps every check.
+- `file-size-guard` (`guards` 0.12.3): archives are skipped by default: a text, log or data file named `archive` or
+  `archives`, or in a folder of that name. Its own log recipe sends old entries to an archive file, which it then
+  refused as it grew. `"checkArchives": true` checks them again. Code and test files are never treated as archives.
+- `lazy-senior` hook (`planning` 0.13.2): no longer adds its ruleset to every subagent. Most subagents only search or
+  review, and the roster's builder carries the same rules in its definition. `{"lazy-senior": {"subagents": true}}`
+  turns the subagent copy back on. The skill, the hook README, `which-skill`'s `HOOKS.md` (`session-discipline`
+  0.18.2) and the READMEs say so.
+- `no-idle` (`agent-orchestration` 0.15.3): stays silent in a project whose own `.claude/settings.json` or
+  `.claude/settings.local.json` registers a hook named `no-idle` (or `no_idle`, `noidle`), so the rule no longer
+  arrives twice. `pau-skills-hooks` 0.9.3.
+
 ## 2026-12-09: skills-bench issue 2, skill-eval refuses Codex config files above a root
 
 - `skill-eval` (`verification` 0.16.3): `setup` and `triggers` also refuse a root with `AGENTS.override.md`, `.agents`

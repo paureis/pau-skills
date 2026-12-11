@@ -12,6 +12,10 @@
 //   - git commit --no-gpg-sign or -c commit.gpgsign=false (skipping required signing),
 //   - setting HUSKY=0, SKIP=... (pre-commit), LEFTHOOK=0, or PRE_COMMIT_ALLOW_NO_CONFIG=1 in front of a git command.
 //
+// The variables and the -c settings count only in front of a subcommand that can run a hook. In front of a read-only
+// one (READ_ONLY below: status, log, diff and the like) they skip nothing, so `SKIP=lint git status` passes. An alias
+// or any other subcommand keeps every check.
+//
 // Allowed: everything else, including `git commit -m "mention --no-verify in a message"` (quotes are understood) and
 // `git commit -mn` (the n is part of the message). `git commit -nm "msg"` is -n plus -m, and is denied.
 //
@@ -27,6 +31,11 @@ import { commands, gitSubcommand, shortHas } from '../lib/shell.mjs';
 export const NAME = 'no-verify-guard';
 
 const HOOK_ENV = { HUSKY: (v) => v === '0' || v === 'false', LEFTHOOK: (v) => v === '0' || v === 'false', SKIP: (v) => v.length > 0, PRE_COMMIT_ALLOW_NO_CONFIG: (v) => v === '1' };
+
+/** Subcommands that only read and never run a git hook. */
+const READ_ONLY = new Set(['status', 'log', 'diff', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'ls-remote', 'rev-parse',
+  'rev-list', 'describe', 'shortlog', 'cat-file', 'show-ref', 'for-each-ref', 'name-rev', 'merge-base', 'check-ignore',
+  'check-attr', 'whatchanged', 'range-diff', 'diff-tree', 'help', 'version']);
 
 /** Short option groups of `git commit` that take a value: everything after one of these letters is that value. */
 const COMMIT_VALUE_LETTERS = 'mFcCt';
@@ -52,10 +61,11 @@ function commitHasN(args) {
 export function check(command, options = {}) {
   for (const { program, args, env } of commands(command)) {
     if (program !== 'git') continue;
+    const { sub, rest, config } = gitSubcommand(args);
+    if (READ_ONLY.has(sub)) continue;
     for (const [name, bad] of Object.entries(HOOK_ENV)) {
       if (name in env && bad(env[name])) return `${name}=${env[name]} turns the git hooks off`;
     }
-    const { sub, rest, config } = gitSubcommand(args);
     if (config.some((c) => /^core\.hookspath=/i.test(c))) return 'git -c core.hooksPath points the hooks somewhere else for this command';
     if (!options.allowSigningBypass && config.some((c) => /^commit\.gpgsign=(false|0|no|off)$/i.test(c))) return 'git -c commit.gpgsign=false skips commit signing';
     if (['commit', 'push', 'merge', 'am', 'rebase', 'cherry-pick', 'revert'].includes(sub) && rest.includes('--no-verify')) return `git ${sub} --no-verify skips the hooks`;
