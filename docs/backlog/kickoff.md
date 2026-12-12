@@ -3,9 +3,48 @@
 [Back to the backlog index](../BACKLOG.md)
 
 The forty-fourth batch (the flaky browser test "voice during a running job", skills-bench pull request 18, no release)
-is done, and the Order in `docs/BACKLOG.md` is empty: no planned item is left, and Q25 and Q26 stay parked. There is
-no kickoff for a forty-fifth batch yet. When the owner adds item 51, write its kickoff here from the template below,
-and run it the fast way ("Keeping a batch fast" in `docs/backlog/how-to-run-a-batch.md`).
+is done. The next item is Order item 51, the first part of Skills Bench for regular use: a task set with spread. Start
+it in a new session that has both repositories, because the batch is recorded here and the work lands in
+paureis/skills-bench.
+
+The owner starts the batch with this message:
+
+```text
+You are the orchestrator for the forty-fifth batch: Order item 51 in docs/BACKLOG.md, Skills Bench for regular use,
+part 1: a task set with spread. The work lands in paureis/skills-bench; the batch is recorded in paureis/pau-skills.
+Do not build it yourself; use the roster in .claude/agents/ (eng-lead, builder, reviewer).
+
+First, run this and tell me both values before anything else:
+  echo "depth=$CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH autocompact=$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
+
+Then read: CLAUDE.md in both repositories; docs/backlog/skills-bench-regular-use.md (all of it);
+docs/backlog/how-to-run-a-batch.md, its end section "Keeping a batch fast" above all; in skills-bench, README.md,
+FINDINGS.md sections 4, 11 and 12, FORMAT.md, engine/REGISTRY.md and engine/ENGINE.md. Run git fetch origin main in
+both clones first.
+
+Before any plan, settle the four decisions in skills-bench-regular-use.md with me: comparing skills (keep the "never
+rank" rule, allow a ranking, or something in between), the money cap for the calibration round, the models, and the
+skills to try first. Ask them in one message, each with your recommendation.
+
+Then:
+- Plan with eng-lead: slices for the task fixes, the shared task pool (with a registry change so any skill can use
+  it), and the graders. Each brief names the files it owns, the byte budget of files near 20,000 bytes, and the test
+  lines another slice owns. Plan-check each brief with a read-only reviewer, then show me the plan and the cost.
+- Build the slices with builders in worktrees, one fresh reviewer per slice, one fix round for MUST and SHOULD only,
+  one combined review of the merged wave. COULD findings go in the pull request as known limits.
+- The calibration round costs real money and needs a logged-in claude (or an API key). This cloud session may have
+  neither: before the round, tell me where it will run, and if it must run on my computer, give me the exact
+  engine.mjs plan and run commands and the cap. Run plan before run.
+- Done when: at least 8 tasks per skill and 8 shared tasks have measured spread, the calibration numbers are
+  committed, and the plan for item 52 is sized from the new SD.
+
+Then push and open the pull request in paureis/skills-bench, and merge it yourself when CI is green. In
+paureis/pau-skills, mark item 51 done, add docs/backlog/things-that-bit/batch-45.md only if something bit, and write
+the kickoff for item 52 in docs/backlog/kickoff.md. Bump versions only if a pau-skills plugin changed.
+
+Rules: Node 20+ standard library only; no em or en dashes; plain English; no tracked file over 20,000 bytes; tasks in
+any language, never assume JavaScript. Commits, merge commits included, carry the harness's two attribution trailers.
+```
 
 ## The fifth batch's kickoff, as a template
 

@@ -194,6 +194,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Skills Bench issue 12: app polish](backlog/skills-bench-issue-12.md) (done in paureis/skills-bench)
 - [Skills Bench issue 12, the rest: app polish with Unslop](backlog/skills-bench-issue-12-2.md) (done in paureis/skills-bench)
 - [Skills Bench issue 2: engine follow-ups](backlog/skills-bench-issue-2.md) (done in paureis/skills-bench)
+- [Skills Bench for regular use](backlog/skills-bench-regular-use.md) (Order items 51 to 53)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
@@ -220,6 +221,9 @@ Items 1 to 40 are done (the first thirty-four batches); they are listed in
 50. Done: the forty-fourth batch, the flaky browser test "voice during a running job" in paureis/skills-bench
     (skills-bench pull request 18, no release).
 
-The Order is empty: no planned item is left. Q25 and Q26 stay parked. A new idea goes here as item 51.
+51. **Next:** Skills Bench for regular use, part 1: a task set with spread, calibrated by one small paid round. Settle
+    the four decisions in [skills-bench-regular-use.md](backlog/skills-bench-regular-use.md) first.
+52. Later: Skills Bench for regular use, part 2: the first real round on the engine, sized from item 51's spread.
+53. Later: Skills Bench for regular use, part 3: easy to use for fun (add a skill, pick a model, compare in the app).
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).
