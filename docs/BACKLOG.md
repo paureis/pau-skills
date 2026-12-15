@@ -114,6 +114,7 @@ under "Work items" below.
 - [Things that bit the forty-first batch](backlog/things-that-bit/batch-41.md)
 - [Things that bit the forty-second batch](backlog/things-that-bit/batch-42.md)
 - [Things that bit the forty-fourth batch](backlog/things-that-bit/batch-44.md)
+- [Things that bit the forty-fifth batch](backlog/things-that-bit/batch-45.md)
 - [Done](backlog/done.md): finished work by date, with what worked and what did not; it links the five older done
   files (`backlog/done-<dates>.md`).
 
@@ -194,7 +195,7 @@ Status: `todo`, `in progress`, `done`. Plugin is where the skill goes; "tier" in
 - [Skills Bench issue 12: app polish](backlog/skills-bench-issue-12.md) (done in paureis/skills-bench)
 - [Skills Bench issue 12, the rest: app polish with Unslop](backlog/skills-bench-issue-12-2.md) (done in paureis/skills-bench)
 - [Skills Bench issue 2: engine follow-ups](backlog/skills-bench-issue-2.md) (done in paureis/skills-bench)
-- [Skills Bench for regular use](backlog/skills-bench-regular-use.md) (Order items 51 to 53)
+- [Skills Bench for regular use](backlog/skills-bench-regular-use.md) (Order items 51 to 54)
 
 A new item gets its own file under `docs/backlog/` and a Contents line, and a new batch's list of things that bit is
 a new file `batch-<n>.md` in `docs/backlog/things-that-bit/` with a Contents line.
@@ -221,9 +222,10 @@ Items 1 to 40 are done (the first thirty-four batches); they are listed in
 50. Done: the forty-fourth batch, the flaky browser test "voice during a running job" in paureis/skills-bench
     (skills-bench pull request 18, no release).
 
-51. **Next:** Skills Bench for regular use, part 1: a task set with spread, calibrated by one small paid round. Settle
-    the four decisions in [skills-bench-regular-use.md](backlog/skills-bench-regular-use.md) first.
-52. Later: Skills Bench for regular use, part 2: the first real round on the engine, sized from item 51's spread.
+51. Done: the forty-fifth batch, Skills Bench for regular use, part 1: task set 2 and a shared pool, calibrated
+    (skills-bench pull request 19, no release). 11 of 24 tasks have spread; the rest is item 54.
+52. **Next:** Skills Bench for regular use, part 2: the first real round on the engine, sized from item 51's spread.
 53. Later: Skills Bench for regular use, part 3: easy to use for fun (add a skill, pick a model, compare in the app).
+54. Later: Skills Bench for regular use: spread for the 13 tasks item 51 left flat.
 
 When the batch is merged, update the skill and hook counts on the author's GitHub profile README (`paureis/paureis`).

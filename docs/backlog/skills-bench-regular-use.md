@@ -25,6 +25,12 @@ tool is built and tested, but it has not yet produced a result anyone can trust:
    and codex `gpt-6-sol`, the one model whose newest adapter check passed).
 4. **Skills.** Which skills to try first, beyond `tdd` and `bug-fix`.
 
+Settled by the owner on 2026-12-15, in item 51's session: (1) the middle way: skills that ran on the same shared tasks
+and model sit side by side, and a pairwise A minus B interval shows only when both ran on the same tasks and model; no
+order and no winner (item 53's work). (2) $50 for item 51's calibration. (3) Item 51 calibrated on
+`claude-sonnet-5-5` only; `claude-opus-5-5`, `claude-haiku-5-5` and codex `gpt-6-sol` come in item 52. (4) `tdd` and
+`bug-fix` on their own tasks, and `lazy-senior` on the shared pool.
+
 ## 51. A task set with spread
 
 Harder tasks, calibrated, so a round can tell a skill that helps from one that does not.
@@ -40,6 +46,9 @@ Harder tasks, calibrated, so a round can tell a skill that helps from one that d
   0); fix or drop the rest. Record the measured SD.
 - Done when: at least 8 tasks per skill and 8 shared tasks have measured spread, the calibration round's numbers are
   committed, and the plan for item 52 is sized from that SD, not from the pilot's.
+- Result (2026-12-15, skills-bench pull request 19): 11 of the 24 tasks have spread (5 tdd, 5 bug-fix, 1 pool), so the
+  first condition is not met. The SDs and the item 52 sizing are committed in skills-bench `calibration/2026-12-15/`.
+  The owner chose to ship and carry the 13 flat tasks to item 54.
 
 ## 52. The first real round on the engine
 
@@ -57,3 +66,14 @@ Harder tasks, calibrated, so a round can tell a skill that helps from one that d
 - A view across models and tasks for one skill, and, as decision 1 settles, across skills.
 - A short "try a skill" guide in the README.
 - Done when: the owner can go from "I found a skill" to a result in one sitting, with no editing of JSON.
+
+## 54. Spread for the flat tasks
+
+Item 51 left 13 of its 24 tasks with no spread on `claude-sonnet-5-5` without a skill (skills-bench
+`calibration/2026-12-15/README.md`): tdd `booking-refunds`, `page-window`, `promo-codes`; bug-fix `cabin-cleaning-fee`,
+`prune-keeps-too-few`, `stock-count-short` (never passes); the pool's `export-dates` and six tasks every run scores 1.
+
+- Harden or replace them. A second place named in the project's README did not work on the pool: the model reads it.
+  A rule the prompt states that a hasty run misses did work for tdd.
+- Recheck without the skill, with the measured prices, and update the calibration SDs.
+- Done when: at least 8 tasks per skill and 8 shared tasks have measured spread.

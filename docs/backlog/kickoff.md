@@ -2,45 +2,67 @@
 
 [Back to the backlog index](../BACKLOG.md)
 
-The forty-fourth batch (the flaky browser test "voice during a running job", skills-bench pull request 18, no release)
-is done. The next item is Order item 51, the first part of Skills Bench for regular use: a task set with spread. Start
-it in a new session that has both repositories, because the batch is recorded here and the work lands in
-paureis/skills-bench.
+The forty-fifth batch (Order item 51, Skills Bench for regular use, part 1: a task set with spread, in
+paureis/skills-bench) is done (skills-bench pull request 19, no release). The next item is Order item 52, the second part: the first real round on the engine,
+sized from item 51's spread. Start it in a new session that has both repositories, because the batch is recorded here
+and the round lands in paureis/skills-bench.
+
+Where item 51 left things:
+- The 24 tasks (8 for `tdd`, 8 for `bug-fix`, 8 shared) are in skills-bench `tasks/set-2/` and `tasks/shared/`.
+- Item 51 calibrated on `claude-sonnet-5-5` only: the owner chose Sonnet only, at a $50 cap. `claude-opus-5-5`,
+  `claude-haiku-5-5` and codex `gpt-6-sol` come in item 52.
+- The skills are pinned: `tdd` and `bug-fix` at pau-skills `de5b8afc`, `lazy-senior` at `ce5894fa`. The owner decides
+  before item 52 whether to move the pins.
+- Runs use `--auth login-empty-home`, so skills installed on the machine never reach the without arm
+  ([batch-45.md](things-that-bit/batch-45.md), "Calibration").
+- Size from the calibration SD (skills-bench `calibration/2026-12-15/README.md`): pooled score SD 0.103 for tdd,
+  0.066 for bug-fix and 0.024 for the pool, so 8, 4 and 2 runs per arm (n 4 for the pool is safer) to tell a 0.15
+  difference from zero. On `claude-sonnet-5-5` that is about $28 to $31 per model at the measured cost per run ($0.15
+  tdd, $0.07 bug-fix, $0.10 pool), before the with arm's cost of loading the skill. The other three models have no
+  measured cost or SD: run `adapter-check`, or a small without-only round, for each first.
+- The `engine.json` prices are two to three times the measured cost per run. Lower them, or the plan is refused under
+  a cap that would cover the real cost.
+- 11 of the 24 tasks have spread; the 13 flat ones are Order item 54. A task flat without the skill can still move
+  with it, unless every run already scores 1 (six pool tasks).
 
 The owner starts the batch with this message:
 
 ```text
-You are the orchestrator for the forty-fifth batch: Order item 51 in docs/BACKLOG.md, Skills Bench for regular use,
-part 1: a task set with spread. The work lands in paureis/skills-bench; the batch is recorded in paureis/pau-skills.
-Do not build it yourself; use the roster in .claude/agents/ (eng-lead, builder, reviewer).
+You are the orchestrator for the forty-sixth batch: Order item 52 in docs/BACKLOG.md, Skills Bench for regular use,
+part 2: the first real round on the engine, sized from item 51's spread. The round lands in paureis/skills-bench; the
+batch is recorded in paureis/pau-skills. Do not build it yourself; use the roster in .claude/agents/ (eng-lead,
+builder, reviewer).
 
 First, run this and tell me both values before anything else:
   echo "depth=$CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH autocompact=$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
 
 Then read: CLAUDE.md in both repositories; docs/backlog/skills-bench-regular-use.md (all of it);
-docs/backlog/how-to-run-a-batch.md, its end section "Keeping a batch fast" above all; in skills-bench, README.md,
-FINDINGS.md sections 4, 11 and 12, FORMAT.md, engine/REGISTRY.md and engine/ENGINE.md. Run git fetch origin main in
-both clones first.
+docs/backlog/kickoff.md (the part above this message); docs/backlog/how-to-run-a-batch.md, its end section "Keeping
+a batch fast" above all; docs/backlog/things-that-bit/batch-45.md; in skills-bench, README.md, FINDINGS.md section 14,
+calibration/2026-12-15/README.md, engine/ENGINE.md, engine/REGISTRY.md and tasks/shared/README.md. Run git
+fetch origin main in both clones first. Start every agent from a session whose working folder is inside the
+skills-bench clone: the builder's worktree fails outside it.
 
-Before any plan, settle the four decisions in skills-bench-regular-use.md with me: comparing skills (keep the "never
-rank" rule, allow a ranking, or something in between), the money cap for the calibration round, the models, and the
-skills to try first. Ask them in one message, each with your recommendation.
+Before any plan, settle these with me in one message, each with your recommendation:
+- the pins: keep tdd and bug-fix at pau-skills de5b8afc and lazy-senior at ce5894fa, or move them;
+- the money cap for this round;
+- the models: claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5 and codex gpt-6-sol, and which to drop if the cap
+  cannot cover all four at the size the calibration SD gives.
 
 Then:
-- Plan with eng-lead: slices for the task fixes, the shared task pool (with a registry change so any skill can use
-  it), and the graders. Each brief names the files it owns, the byte budget of files near 20,000 bytes, and the test
-  lines another slice owns. Plan-check each brief with a read-only reviewer, then show me the plan and the cost.
-- Build the slices with builders in worktrees, one fresh reviewer per slice, one fix round for MUST and SHOULD only,
-  one combined review of the merged wave. COULD findings go in the pull request as known limits.
-- The calibration round costs real money and needs a logged-in claude (or an API key). This cloud session may have
-  neither: before the round, tell me where it will run, and if it must run on my computer, give me the exact
-  engine.mjs plan and run commands and the cap. Run plan before run.
-- Done when: at least 8 tasks per skill and 8 shared tasks have measured spread, the calibration numbers are
-  committed, and the plan for item 52 is sized from the new SD.
+- Run engine.mjs plan first, for each model, with --auth login-empty-home for claude, and show me the runs per arm,
+  the cost and the cap before any paid run. Item 51 calibrated on Sonnet only: say what that SD means for the other
+  models, and whether a model needs its own small check first.
+- The round costs real money and needs a logged-in claude and codex (or API keys). Before it, tell me where it will
+  run, and if it must run on my computer, give me the exact plan and run commands and the cap.
+- Keep load low: start few agents at once while graders run, so Go and other slow grades do not time out.
+- Done when: a committed engine round exists under results/ with its REPORT.md, whose report says, per skill and per
+  model, whether the difference can be told from zero, with the error bars; README "Results so far" and FINDINGS.md
+  (or a new findings file) are updated.
 
 Then push and open the pull request in paureis/skills-bench, and merge it yourself when CI is green. In
-paureis/pau-skills, mark item 51 done, add docs/backlog/things-that-bit/batch-45.md only if something bit, and write
-the kickoff for item 52 in docs/backlog/kickoff.md. Bump versions only if a pau-skills plugin changed.
+paureis/pau-skills, mark item 52 done, add docs/backlog/things-that-bit/batch-46.md only if something bit, and write
+the kickoff for item 53 in docs/backlog/kickoff.md. Bump versions only if a pau-skills plugin changed.
 
 Rules: Node 20+ standard library only; no em or en dashes; plain English; no tracked file over 20,000 bytes; tasks in
 any language, never assume JavaScript. Commits, merge commits included, carry the harness's two attribution trailers.
