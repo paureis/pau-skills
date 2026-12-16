@@ -9,6 +9,14 @@ in [done-2026-10-29-to-11-06.md](done-2026-10-29-to-11-06.md), 2026-11-18 to 202
 twentieth batches) in [done-2026-11-18-to-24.md](done-2026-11-18-to-24.md), and 2026-11-26 to 2026-11-27 (the
 twenty-third to the twenty-sixth batches) in [done-2026-11-26-to-27.md](done-2026-11-26-to-27.md).
 
+- 2026-12-15: the forty-fifth batch, Order item 51, merged in paureis/skills-bench as
+  [pull request 19](https://github.com/paureis/skills-bench/pull/19), with no release here. Engine: task pools,
+  `--arm without` calibrations with spread columns, a `login-empty-home` auth mode, shell writes in the graders' steps.
+  Task set 2 (8 tdd, 8 bug-fix) and a shared pool of 8, in five languages; lazy-senior runs on the pool. A paid
+  calibration on `claude-sonnet-5-5` ($22.24 of $50): a first pass, a reviewed hardening of every flat task, a recheck
+  at 6 runs. 11 of 24 tasks have spread (pooled SD 0.103 tdd, 0.066 bug-fix, 0.024 pool), so the done-when was not
+  met; the owner shipped the SDs and carried the rest to item 54. Nine builder slices, a fresh reviewer each, one fix
+  round each, one combined review. 2,066 tests. What bit: [batch-45.md](things-that-bit/batch-45.md).
 - 2026-12-11: the forty-fourth batch, Order item 50, merged in paureis/skills-bench as
   [pull request 18](https://github.com/paureis/skills-bench/pull/18), with no release here. The browser test "voice
   during a running job" failed when the microphone and its worklet took over 300 ms to start: the app then says
